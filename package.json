@@ -1,0 +1,5 @@
+{
+  "name": "pact",
+  "private": true,
+  "workspaces": ["packages/*", "apps/*", "supabase/tests"]
+}
