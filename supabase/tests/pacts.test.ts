@@ -152,6 +152,22 @@ describe('pact drafting and signing', () => {
     expect([again.status, again.body.code]).toEqual([409, 'partner_missing']);
   });
 
+  it('signPact with a stale revision is pact_locked and does not sign', async () => {
+    const { a, b, forfeit } = await setup();
+    const pactId = (await save(a, forfeit)).body.data.pactId as string;
+    await save(b, forfeit);
+    const { data: before } = await admin.from('pacts').select('revision').eq('id', pactId).single();
+    const rev = before!.revision as number;
+    await save(b, forfeit, [{ title: 'Read', targetPerWeek: 2 }]); // bumps the revision
+    const stale = await callApi(a.client, 'signPact', { pactId, revision: rev }, { now: SUN });
+    expect([stale.status, stale.body.code]).toEqual([409, 'pact_locked']);
+    expect(stale.body.message).toBe('The pact changed. Review it and sign again.');
+    const { data: cur } = await admin.from('pacts').select('revision, signed_by').eq('id', pactId).single();
+    expect(cur!.signed_by).toEqual([]);
+    const ok = await callApi(a.client, 'signPact', { pactId, revision: cur!.revision }, { now: SUN });
+    expect(ok.body).toEqual({ ok: true, data: { status: 'draft' } });
+  });
+
   it("signPact on another couple's pact is not_found", async () => {
     const { a, forfeit } = await setup();
     const pactId = (await save(a, forfeit)).body.data.pactId as string;

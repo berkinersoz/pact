@@ -4,7 +4,7 @@ import { api, type ActionName, type ApiFailure } from './api';
 import { readPendingInvite } from './invite';
 import { supabase } from './supabase';
 import type {
-  ActiveForfeitRow, CommitmentRow, CoupleRow, ForfeitItemRow, HabitRow, MemberRow, PactRow, SeasonRow,
+  ActiveForfeitRow, CheckinRow, CommitmentRow, CoupleRow, ForfeitItemRow, HabitRow, MemberRow, PactRow, ReactionRow, RescueRow, SeasonRow,
 } from './types';
 
 // Reads go straight to the tables (RLS limits them to the caller's couple);
@@ -210,15 +210,54 @@ export function pickCurrentPact(pacts: readonly PactRow[], today: string): PactR
 export function useCurrentPact() {
   const couple = useCouple();
   const timezone = couple.data?.couple.timezone;
+  // Today is part of the key: after midnight the cached answer no longer applies.
+  const today = timezone ? localDate(new Date(), timezone) : null;
   return useQuery({
-    queryKey: [...queryKeys.currentPact, timezone],
+    queryKey: [...queryKeys.currentPact, timezone, today],
     enabled: !!timezone,
+    refetchOnWindowFocus: 'always',
     queryFn: async (): Promise<PactRow | null> => {
-      const today = localDate(new Date(), timezone!);
       const { data, error } = await supabase.from('pacts').select('*')
-        .gt('week_start', addWeeks(today, -1)).order('week_start');
+        .gt('week_start', addWeeks(today!, -1)).order('week_start');
       if (error) throw error;
-      return pickCurrentPact((data ?? []) as PactRow[], today);
+      return pickCurrentPact((data ?? []) as PactRow[], today!);
+    },
+  });
+}
+
+export type WeekData = {
+  habits: HabitRow[];
+  checkins: CheckinRow[];
+  reactions: ReactionRow[];
+  rescues: RescueRow[];
+};
+
+/** Habits, check-ins, reactions and rescues of one pact, both partners'. */
+export function useWeekData(pactId: string | undefined) {
+  return useQuery({
+    queryKey: [...queryKeys.pact, 'week', pactId],
+    enabled: !!pactId,
+    refetchOnWindowFocus: 'always',
+    queryFn: async (): Promise<WeekData> => {
+      const habits = await supabase.from('habits').select('*').eq('pact_id', pactId!).order('position');
+      if (habits.error) throw habits.error;
+      const rows = (habits.data ?? []) as HabitRow[];
+      const habitIds = rows.map((h) => h.id);
+      const [checkins, rescues] = await Promise.all([
+        supabase.from('checkins').select('*').in('habit_id', habitIds).order('local_date'),
+        supabase.from('rescues').select('*').eq('pact_id', pactId!),
+      ]);
+      if (checkins.error) throw checkins.error;
+      if (rescues.error) throw rescues.error;
+      const done = (checkins.data ?? []) as CheckinRow[];
+      const reactions = await supabase.from('reactions').select('*').in('checkin_id', done.map((c) => c.id));
+      if (reactions.error) throw reactions.error;
+      return {
+        habits: rows,
+        checkins: done,
+        reactions: (reactions.data ?? []) as ReactionRow[],
+        rescues: (rescues.data ?? []) as RescueRow[],
+      };
     },
   });
 }
