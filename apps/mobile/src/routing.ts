@@ -2,16 +2,24 @@
 export type EntryState = {
   session: boolean;
   inCouple: boolean;
+  /** In a couple whose other seat is filled. */
+  hasPartner: boolean;
   hasActiveSeason: boolean;
   pendingInvite: string | null;
 };
 
-/** Where a user belongs: no session → sign-in; no couple → onboarding; no Dream → dream/new; else the week. */
+/**
+ * Where a user belongs: no session → sign-in; a pending invite and no partner yet (no couple, or a
+ * solo couple: the backend lets a solo member join another couple) → join; no couple → onboarding;
+ * no partner → invite; no Dream → dream/new; else the week.
+ */
 export function entryRoute(s: EntryState): string {
   if (!s.session) return '/sign-in';
-  if (!s.inCouple) {
-    return s.pendingInvite ? `/onboarding/join?code=${encodeURIComponent(s.pendingInvite)}` : '/onboarding';
+  if (s.pendingInvite && (!s.inCouple || !s.hasPartner)) {
+    return `/onboarding/join?code=${encodeURIComponent(s.pendingInvite)}`;
   }
+  if (!s.inCouple) return '/onboarding';
+  if (!s.hasPartner) return '/onboarding/invite';
   if (!s.hasActiveSeason) return '/dream/new';
   return '/(tabs)/week';
 }
@@ -32,7 +40,12 @@ export function guardRedirect(s: EntryState | null, segments: readonly string[])
 
   const target = entryRoute(s);
   const root = stageRoot(target);
-  if (root !== '(tabs)') return first === root ? null : target;
+  if (root !== '(tabs)') {
+    if (first !== root) return target;
+    // A solo couple has no use for the create screen: send it to its invite.
+    if (target === '/onboarding/invite' && (second === undefined || second === 'index')) return target;
+    return null;
+  }
 
   // Set up: anything but the entry screens.
   const onEntryScreen =

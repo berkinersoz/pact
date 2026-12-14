@@ -7,6 +7,7 @@ let mockSession: { user: { id: string } } | null = null;
 let mockMe: { userId: string; member: object | null } | null = null;
 let mockSeason: object | null = null;
 let mockPending: string | null = null;
+let mockPartner: object | null = { user_id: 'u2' };
 
 jest.mock('../src/auth', () => ({ useSession: () => ({ session: mockSession, loading: false }) }));
 jest.mock('../src/queries', () => {
@@ -15,6 +16,7 @@ jest.mock('../src/queries', () => {
     useMe: () => ok(mockMe),
     useSeason: () => ok(mockSeason),
     usePendingInvite: () => ok(mockPending),
+    useCouple: () => ok(mockMe?.member ? { partner: mockPartner } : null),
   };
 });
 
@@ -26,6 +28,7 @@ const routes = {
   'i/[code]': screenStub('invite'),
   'onboarding/index': screenStub('onboarding'),
   'onboarding/join': screenStub('join'),
+  'onboarding/invite': screenStub('invite-screen'),
   'dream/new': screenStub('dream-new'),
   '(tabs)/week': screenStub('week'),
 };
@@ -35,6 +38,7 @@ beforeEach(() => {
   mockMe = null;
   mockSeason = null;
   mockPending = null;
+  mockPartner = { user_id: 'u2' };
 });
 
 test('no session goes to sign-in', async () => {
@@ -84,4 +88,21 @@ test('the invite link is left alone', async () => {
   await renderRouter(routes, { initialUrl: '/i/ABCDEFGH' });
   expect(screen.getByText('invite')).toBeTruthy();
   expect(screen).toHavePathname('/i/ABCDEFGH');
+});
+
+test('a couple without a partner goes to the invite screen', async () => {
+  mockSession = { user: { id: 'u1' } };
+  mockMe = { userId: 'u1', member: { couple_id: 'c1' } };
+  mockPartner = null;
+  await renderRouter(routes, { initialUrl: '/' });
+  await waitFor(() => expect(screen).toHavePathname('/onboarding/invite'));
+});
+
+test('a solo couple with a pending invite goes to join', async () => {
+  mockSession = { user: { id: 'u1' } };
+  mockMe = { userId: 'u1', member: { couple_id: 'c1' } };
+  mockPartner = null;
+  mockPending = 'ABCDEFGH';
+  await renderRouter(routes, { initialUrl: '/' });
+  await waitFor(() => expect(screen).toHavePathname('/onboarding/join'));
 });

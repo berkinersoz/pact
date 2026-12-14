@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '../src/auth';
 import { copy } from '../src/copy';
-import { useMe, usePendingInvite, useSeason } from '../src/queries';
+import { useCouple, useMe, usePendingInvite, useSeason } from '../src/queries';
 import { guardRedirect, type EntryState } from '../src/routing';
 import { Button, styles } from '../src/ui';
 
@@ -45,22 +45,23 @@ function Gate() {
 
   const me = useMe();
   const season = useSeason();
+  const couple = useCouple();
   const pending = usePendingInvite();
   const inCouple = !!me.data?.member;
 
   let state: EntryState | null = null;
   if (!loading) {
     if (!session) {
-      state = { session: false, inCouple: false, hasActiveSeason: false, pendingInvite: null };
+      state = { session: false, inCouple: false, hasPartner: false, hasActiveSeason: false, pendingInvite: null };
     } else if (
       // me.data must be this session's user, not rows cached before a sign-in.
-      me.isSuccess && me.data?.userId === userId && pending.isSuccess && (!inCouple || season.isSuccess)
+      me.isSuccess && me.data?.userId === userId && pending.isSuccess && (!inCouple || (season.isSuccess && couple.isSuccess))
     ) {
-      state = { session: true, inCouple, hasActiveSeason: !!season.data, pendingInvite: pending.data ?? null };
+      state = { session: true, inCouple, hasPartner: !!couple.data?.partner, hasActiveSeason: !!season.data, pendingInvite: pending.data ?? null };
     }
   }
 
-  const failed = !!session && (me.isError || season.isError || pending.isError);
+  const failed = !!session && (me.isError || season.isError || couple.isError || pending.isError);
   const ready = !!state || failed || (!loading && !session);
 
   const segments = useSegments();
@@ -84,6 +85,7 @@ function Gate() {
             onPress={() => {
               me.refetch();
               season.refetch();
+              couple.refetch();
               pending.refetch();
             }}
           />

@@ -78,9 +78,10 @@ export function useMe() {
 export type CoupleData = { couple: CoupleRow; members: MemberRow[]; partner: MemberRow | null };
 
 /** The caller's couple and both members, or null when not in a couple. */
-export function useCouple() {
+export function useCouple(options: { refetchInterval?: number } = {}) {
   return useQuery({
     queryKey: queryKeys.couple,
+    refetchInterval: options.refetchInterval,
     queryFn: async (): Promise<CoupleData | null> => {
       const user = await sessionUser();
       if (!user) return null;
@@ -97,6 +98,19 @@ export function useCouple() {
         members: rows,
         partner: rows.find((m) => m.user_id !== user.id) ?? null,
       };
+    },
+  });
+}
+
+/** `week_start` of every pact the couple has: Dream setup must not overlap them. */
+export function usePactWeekStarts() {
+  return useQuery({
+    queryKey: [...queryKeys.pact, 'weekStarts'],
+    queryFn: async (): Promise<string[]> => {
+      if (!(await sessionUser())) return [];
+      const { data, error } = await supabase.from('pacts').select('week_start');
+      if (error) throw error;
+      return (data ?? []).map((r) => (r as { week_start: string }).week_start);
     },
   });
 }

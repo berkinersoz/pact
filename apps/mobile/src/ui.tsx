@@ -16,11 +16,12 @@ export function Screen({ children }: { children: ReactNode }) {
   return <View style={styles.screen}>{children}</View>;
 }
 
-export function Button(props: { title: string; onPress: () => void; disabled?: boolean; variant?: 'primary' | 'link' }) {
+export function Button(props: { title: string; onPress: () => void; disabled?: boolean; variant?: 'primary' | 'link'; accessibilityLabel?: string }) {
   const link = props.variant === 'link';
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={props.accessibilityLabel}
       accessibilityState={{ disabled: !!props.disabled }}
       disabled={props.disabled}
       onPress={props.onPress}
