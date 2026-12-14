@@ -7,6 +7,7 @@ import * as createCouple from './createCouple.ts';
 import * as createInvite from './createInvite.ts';
 import * as proposeForfeit from './proposeForfeit.ts';
 import * as react from './react.ts';
+import * as rescue from './rescue.ts';
 import * as saveDraft from './saveDraft.ts';
 import * as setSettleSchedule from './setSettleSchedule.ts';
 import * as signPact from './signPact.ts';
@@ -34,4 +35,5 @@ export const actions: Record<string, Action> = {
   checkIn,
   undoCheckIn,
   react,
+  rescue,
 } as Record<string, Action>;
