@@ -6,6 +6,7 @@ import * as checkIn from './checkIn.ts';
 import * as confirmSettle from './confirmSettle.ts';
 import * as createCouple from './createCouple.ts';
 import * as createInvite from './createInvite.ts';
+import * as deleteAccount from './deleteAccount.ts';
 import * as proposeForfeit from './proposeForfeit.ts';
 import * as react from './react.ts';
 import * as rescue from './rescue.ts';
@@ -40,4 +41,5 @@ export const actions: Record<string, Action> = {
   rescue,
   confirmSettle,
   serveForfeit,
+  deleteAccount,
 } as Record<string, Action>;

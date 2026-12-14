@@ -79,8 +79,8 @@ export async function storedResults(pactId: string): Promise<SettlementResult> {
   dbFail(rescues.error);
   const rescueIds = (rescues.data ?? []).map((r) => r.id as string);
   const [created, repaid] = await Promise.all([
-    db.from('rescue_debts').select('owed_by, owed_to, rescue_id').in('rescue_id', rescueIds).order('created_at'),
-    db.from('rescue_debts').select('id, repaid_by_rescue_id').in('repaid_by_rescue_id', rescueIds),
+    db.from('rescue_debts').select('owed_by, owed_to, rescue_id').in('rescue_id', rescueIds).order('created_at').order('id'),
+    db.from('rescue_debts').select('id, repaid_by_rescue_id').in('repaid_by_rescue_id', rescueIds).order('id'),
   ]);
   dbFail(created.error);
   dbFail(repaid.error);

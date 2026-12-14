@@ -17,10 +17,12 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   if (ci.user_id !== c.userId) throw new ApiError('not_your_habit', 403, 'That is not your check-in.');
   assertPactOpen(pact, c.now);
 
-  const { error: dErr } = await db.from('checkins').delete().eq('id', ci.id);
+  const { data: rows, error: dErr } = await db.rpc('undo_check_in', { p_checkin: ci.id });
   dbFail(dErr);
-  if (ci.photo_path) {
-    const { error: rErr } = await db.storage.from('proofs').remove([ci.photo_path]);
+  const done = (rows as { photo_path: string | null }[] | null)?.[0];
+  if (!done) throw new ApiError('week_finalized', 409, 'This week is finalized.');
+  if (done.photo_path) {
+    const { error: rErr } = await db.storage.from('proofs').remove([done.photo_path]);
     if (rErr) console.error('proof cleanup failed', rErr.message);
   }
   const { count, error: cErr } = await db.from('checkins').select('id', { count: 'exact', head: true }).eq('habit_id', ci.habit_id);

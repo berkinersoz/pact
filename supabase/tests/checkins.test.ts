@@ -193,3 +193,41 @@ describe('react', () => {
     expect([r.status, r.body.code]).toEqual([404, 'not_found']);
   });
 });
+
+describe('locked check-in writes (R16a)', () => {
+  async function settle(pactId: string) {
+    const { error } = await admin.from('pacts').update({ status: 'settled', stamp: false }).eq('id', pactId);
+    expect(error).toBeNull();
+  }
+
+  it('check-in on a settled pact -> 409 week_finalized', async () => {
+    const { a, habitA, pactId } = await makeActivePact();
+    await settle(pactId);
+    const r = await callApi(a.client, 'checkIn', { habitId: habitA }, { now: THU });
+    expect([r.status, r.body.code]).toEqual([409, 'week_finalized']);
+  });
+
+  it('undo on a settled pact -> 409 week_finalized', async () => {
+    const { a, habitA, pactId } = await makeActivePact();
+    const ci = await callApi(a.client, 'checkIn', { habitId: habitA }, { now: THU });
+    await settle(pactId);
+    const r = await callApi(a.client, 'undoCheckIn', { checkinId: ci.body.data.checkinId }, { now: THU });
+    expect([r.status, r.body.code]).toEqual([409, 'week_finalized']);
+  });
+
+  it('the SQL write functions refuse a settled pact and write nothing', async () => {
+    const { a, habitA, pactId } = await makeActivePact();
+    const ok = await admin.rpc('check_in', { p_habit: habitA, p_user: a.id, p_date: '2027-01-07', p_photo: null });
+    expect(ok.error).toBeNull();
+    expect(ok.data).toHaveLength(1);
+    await settle(pactId);
+    const ci = await admin.rpc('check_in', { p_habit: habitA, p_user: a.id, p_date: '2027-01-06', p_photo: null });
+    expect(ci.error).toBeNull();
+    expect(ci.data).toEqual([]);
+    const un = await admin.rpc('undo_check_in', { p_checkin: ok.data[0].checkin_id });
+    expect(un.error).toBeNull();
+    expect(un.data).toEqual([]);
+    const { count } = await admin.from('checkins').select('id', { count: 'exact', head: true }).eq('habit_id', habitA);
+    expect(count).toBe(1);
+  });
+});

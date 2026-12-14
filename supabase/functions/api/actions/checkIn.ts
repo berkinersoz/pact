@@ -57,18 +57,12 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
     throw new ApiError('date_out_of_range', 400, 'You cannot check in on that date.');
   }
 
-  // Race-safe: the unique (habit_id, local_date) constraint decides; losers just read the winner's row.
-  const { error: iErr } = await db.from('checkins').upsert(
-    { habit_id: habit.id, user_id: c.userId, local_date: date, photo_path: p.photoPath ?? null },
-    { onConflict: 'habit_id,local_date', ignoreDuplicates: true },
-  );
+  // One SQL function takes a share lock on the pact (serialising with finalize_pact) and writes.
+  const { data: rows, error: iErr } = await db.rpc('check_in', {
+    p_habit: habit.id, p_user: c.userId, p_date: date, p_photo: p.photoPath ?? null,
+  });
   dbFail(iErr);
-  const { data: row, error: sErr } = await db.from('checkins')
-    .select('id, photo_path').eq('habit_id', habit.id).eq('local_date', date).single();
-  dbFail(sErr);
-  if (p.photoPath && !row.photo_path) {
-    const { error: uErr } = await db.from('checkins').update({ photo_path: p.photoPath }).eq('id', row.id).is('photo_path', null);
-    dbFail(uErr);
-  }
-  return { checkinId: row.id as string, count: await countFor(habit.id), target: habit.target_per_week as number };
+  const row = (rows as { checkin_id: string }[] | null)?.[0];
+  if (!row) throw new ApiError('week_finalized', 409, 'This week is finalized.');
+  return { checkinId: row.checkin_id, count: await countFor(habit.id), target: habit.target_per_week as number };
 }
