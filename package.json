@@ -1,5 +1,12 @@
 {
   "name": "pact",
   "private": true,
-  "workspaces": ["packages/*", "apps/*", "supabase/tests"]
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "supabase/tests"
+  ],
+  "devDependencies": {
+    "supabase": "^3.6.0"
+  }
 }
