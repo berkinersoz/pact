@@ -77,14 +77,68 @@ export async function makeCouple(
   return { a, b, coupleId };
 }
 
+/** Calls the API with the service-role key (as the cron job does). */
+export async function callService(
+  action: string,
+  params: object = {},
+  opts: { now?: Date | string } = {},
+): Promise<{ status: number; body: any }> {
+  const res = await fetch(`${env.url}/functions/v1/api`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      apikey: env.anon,
+      authorization: `Bearer ${env.service}`,
+      ...(opts.now ? { 'x-pact-now': new Date(opts.now).toISOString() } : {}),
+    },
+    body: JSON.stringify({ action, ...params }),
+  });
+  const text = await res.text();
+  let body: any;
+  try { body = JSON.parse(text); } catch { body = text; }
+  return { status: res.status, body };
+}
+
+type Couple = { a: TestUser; b: TestUser; coupleId: string };
+
+/** Drafts and signs a pact for `weekStart` (both partners, at `signAt`); returns its id and habit ids. */
+export async function addPact(
+  c: Couple,
+  o: { weekStart: string; signAt: Date | string; forfeitId: string; targetA?: number; targetB?: number },
+) {
+  let pactId = '';
+  for (const [u, title, target] of [[c.a, 'Run', o.targetA ?? 3], [c.b, 'Read', o.targetB ?? 3]] as const) {
+    const r = await callApi(u.client, 'saveDraft',
+      { weekStart: o.weekStart, habits: [{ title, targetPerWeek: target }], forfeitItemId: o.forfeitId }, { now: o.signAt });
+    if (r.status !== 200) throw new Error(`saveDraft failed: ${JSON.stringify(r.body)}`);
+    pactId = r.body.data.pactId;
+  }
+  for (const u of [c.a, c.b]) {
+    const r = await callApi(u.client, 'signPact', { pactId }, { now: o.signAt });
+    if (r.status !== 200) throw new Error(`signPact failed: ${JSON.stringify(r.body)}`);
+  }
+  const { data: hs } = await admin.from('habits').select('id, user_id').eq('pact_id', pactId);
+  const habitA = hs!.find((h) => h.user_id === c.a.id)!.id as string;
+  const habitB = hs!.find((h) => h.user_id === c.b.id)!.id as string;
+  return { pactId, habitA, habitB };
+}
+
 /** Couple with an ACTIVE pact for the week starting Mon 2027-01-04 (default London couple), signed Sun 2027-01-03.
- *  Each partner gets one habit (`Run` for a, `Read` for b) with the given weekly targets. */
+ *  Each partner gets one habit (`Run` for a, `Read` for b) with the given weekly targets.
+ *  With `schedule`, the couple's settle schedule is set first and `weekStart` must match it. */
 export async function makeActivePact(
-  opts: { premium?: boolean; timezone?: string; targetA?: number; targetB?: number } = {},
+  opts: {
+    premium?: boolean; timezone?: string; targetA?: number; targetB?: number;
+    schedule?: { weekday: number; time: string }; weekStart?: string;
+  } = {},
 ) {
   const SIGN_AT = new Date('2027-01-03T12:00:00Z');
-  const weekStart = '2027-01-04';
+  const weekStart = opts.weekStart ?? '2027-01-04';
   const c = await makeCouple(opts);
+  if (opts.schedule) {
+    const r = await callApi(c.a.client, 'setSettleSchedule', opts.schedule);
+    if (r.status !== 200) throw new Error(`setSettleSchedule failed: ${JSON.stringify(r.body)}`);
+  }
   const { data: items } = await admin.from('forfeit_items').select('id').eq('couple_id', c.coupleId).order('title').limit(1);
   const forfeitId = items![0]!.id as string;
   for (const u of [c.a, c.b]) {
@@ -93,19 +147,7 @@ export async function makeActivePact(
   }
   const s = await callApi(c.a.client, 'startSeason', { dreamTitle: 'Trip', firstWeekStart: weekStart }, { now: SIGN_AT });
   if (s.status !== 200) throw new Error(`startSeason failed: ${JSON.stringify(s.body)}`);
-  let pactId = '';
-  for (const [u, title, target] of [[c.a, 'Run', opts.targetA ?? 3], [c.b, 'Read', opts.targetB ?? 3]] as const) {
-    const r = await callApi(u.client, 'saveDraft',
-      { weekStart, habits: [{ title, targetPerWeek: target }], forfeitItemId: forfeitId }, { now: SIGN_AT });
-    if (r.status !== 200) throw new Error(`saveDraft failed: ${JSON.stringify(r.body)}`);
-    pactId = r.body.data.pactId;
-  }
-  for (const u of [c.a, c.b]) {
-    const r = await callApi(u.client, 'signPact', { pactId }, { now: SIGN_AT });
-    if (r.status !== 200) throw new Error(`signPact failed: ${JSON.stringify(r.body)}`);
-  }
-  const { data: hs } = await admin.from('habits').select('id, user_id').eq('pact_id', pactId);
-  const habitA = hs!.find((h) => h.user_id === c.a.id)!.id as string;
-  const habitB = hs!.find((h) => h.user_id === c.b.id)!.id as string;
-  return { ...c, pactId, weekStart, habitA, habitB };
+  const seasonId: string = s.body.data.seasonId;
+  const p = await addPact(c, { weekStart, signAt: SIGN_AT, forfeitId, targetA: opts.targetA, targetB: opts.targetB });
+  return { ...c, ...p, weekStart, forfeitId, seasonId };
 }
