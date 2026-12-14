@@ -269,6 +269,7 @@ export const copy = {
     premium_required: 'Custom forfeits are a Premium feature.',
     date_out_of_range: 'That week is no longer available. Go back and try again.',
     rescue_not_allowed: "A rescue isn't possible right now. Your partner may be on target or already rescued.",
+    no_active_season: 'Start a new Dream before setting up a weekly pact.',
     week_finalized: 'This week is finalized, so it can no longer change.',
     not_your_habit: "That one isn't yours to change.",
     settle_not_open: 'Settle-up has not opened yet.',

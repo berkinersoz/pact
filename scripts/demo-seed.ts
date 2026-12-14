@@ -41,7 +41,16 @@ function loadEnv(): Env {
 }
 
 const env = loadEnv();
-if (!/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/.test(env.url)) {
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1'];
+function isLocalUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return (u.protocol === 'http:' || u.protocol === 'https:') && LOCAL_HOSTS.includes(u.hostname);
+  } catch {
+    return false;
+  }
+}
+if (!isLocalUrl(env.url)) {
   throw new Error(`Refusing to seed ${env.url}: the demo seed is for a local Supabase only.`);
 }
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };

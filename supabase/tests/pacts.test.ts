@@ -237,6 +237,13 @@ describe('signature is tied to the content it validated', () => {
 });
 
 describe('weekStart must be inside the active season (R13)', () => {
+  it('no active season is no_active_season', async () => {
+    const { a, forfeit, seasonId } = await setup();
+    await admin.from('seasons').update({ status: 'missed' }).eq('id', seasonId);
+    const r = await save(a, forfeit);
+    expect([r.status, r.body.code]).toEqual([409, 'no_active_season']);
+  });
+
   it('a week before the first season week is date_out_of_range', async () => {
     const { a, forfeit, seasonId } = await setup();
     await admin.from('seasons').update({ first_week_start: '2027-01-11' }).eq('id', seasonId);

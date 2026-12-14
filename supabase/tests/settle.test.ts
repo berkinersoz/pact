@@ -261,6 +261,20 @@ describe('dream progress', () => {
   });
 });
 
+describe('dream progress: last week', () => {
+  it('settling the 8th week decides the season at once (settled weeks count as elapsed)', async () => {
+    const m = await makeActivePact({ targetA: 1, targetB: 1 });
+    // The pact (week of 2027-01-04) is season week 8; stamps in weeks 1-5 only.
+    await admin.from('seasons').update({ first_week_start: '2026-11-16' }).eq('id', m.seasonId);
+    for (const w of ['2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14']) {
+      await settledPact(m.coupleId, m.seasonId, w, true);
+    }
+    // Sunday evening of week 8: the date-based count is still 7 weeks, and nobody checked in.
+    await confirmBoth(m, SETTLE);
+    expect(await seasonStatusOf(m.seasonId)).toBe('missed');
+  });
+});
+
 describe('serveForfeit', () => {
   it('only the receiver can serve a forfeit', async () => {
     const m = await makeActivePact({ targetA: 1, targetB: 1 });

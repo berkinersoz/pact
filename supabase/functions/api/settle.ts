@@ -139,7 +139,7 @@ export function weeksElapsed(firstWeekStart: string, now: Date, tz: string): num
 export async function recomputeSeason(seasonId: string, now: Date): Promise<string> {
   const [season, pacts] = await Promise.all([
     db.from('seasons').select('status, stamps_needed, first_week_start, couples(timezone)').eq('id', seasonId).single(),
-    db.from('pacts').select('status, stamp').eq('season_id', seasonId),
+    db.from('pacts').select('status, stamp, week_start').eq('season_id', seasonId),
   ]);
   dbFail(season.error);
   dbFail(pacts.error);
@@ -148,7 +148,11 @@ export async function recomputeSeason(seasonId: string, now: Date): Promise<stri
   const tz = (s.couples as unknown as { timezone: string }).timezone;
   const stamps = (pacts.data ?? []).filter((p) => p.stamp === true).length;
   const pending = (pacts.data ?? []).filter((p) => p.status === 'active').length;
-  const elapsed = weeksElapsed(s.first_week_start as string, now, tz);
+  // A settled pact's week is over and decided, even before its last date has passed locally
+  // (settle-up opens on the last day): count it, and every week before it, as elapsed.
+  const settledWeeks = (pacts.data ?? []).filter((p) => p.status === 'settled')
+    .map((p) => seasonWeekIndex(s.first_week_start as string, p.week_start as string));
+  const elapsed = Math.min(SEASON_WEEKS, Math.max(weeksElapsed(s.first_week_start as string, now, tz), ...settledWeeks));
   let status = seasonStatus(stamps, s.stamps_needed as number, elapsed);
   // A week has ended before its pact is finalised (settle-up runs up to 18 hours
   // later): never call a season missed while an unsettled pact could still save it.

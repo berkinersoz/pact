@@ -6,6 +6,7 @@ import { dbFail } from '../errors.ts';
 export const schema = z.object({});
 
 const BATCH = 1000;
+const MAX_ROUNDS = 100;
 
 async function removeBatch(paths: string[]): Promise<void> {
   for (let i = 0; i < paths.length; i += BATCH) {
@@ -16,13 +17,16 @@ async function removeBatch(paths: string[]): Promise<void> {
 
 /** Removes every object whose name starts with `prefix` (any depth), until none remain. */
 async function removePrefix(prefix: string): Promise<void> {
-  for (;;) {
+  for (let round = 0; round < MAX_ROUNDS; round++) {
     const { data, error } = await db.rpc('storage_object_names', { p_prefix: prefix, p_limit: BATCH });
     if (error) throw new Error(`storage list: ${error.message}`);
     const names = (data as string[] | null) ?? [];
     if (names.length === 0) return;
     await removeBatch(names);
   }
+  // Objects that keep reappearing (or a remove that silently does nothing) must not loop forever.
+  console.error(`removePrefix: gave up after ${MAX_ROUNDS} rounds for prefix ${prefix}`);
+  throw new Error(`storage cleanup did not finish for prefix ${prefix}`);
 }
 
 /**

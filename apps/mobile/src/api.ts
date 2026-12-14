@@ -39,6 +39,7 @@ export type ErrorCode =
   | 'partner_missing'
   | 'target_too_high'
   | 'date_out_of_range'
+  | 'no_active_season'
   | 'week_finalized'
   | 'not_your_habit'
   | 'rescue_not_allowed'
