@@ -3,7 +3,9 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/
 import { api, type ActionName, type ApiFailure } from './api';
 import { readPendingInvite } from './invite';
 import { supabase } from './supabase';
-import type { ActiveForfeitRow, CoupleRow, MemberRow, PactRow, SeasonRow } from './types';
+import type {
+  ActiveForfeitRow, CommitmentRow, CoupleRow, ForfeitItemRow, HabitRow, MemberRow, PactRow, SeasonRow,
+} from './types';
 
 // Reads go straight to the tables (RLS limits them to the caller's couple);
 // writes go through api() and then invalidate the keys they affect.
@@ -18,6 +20,7 @@ export const queryKeys = {
   /** Prefix for the forfeit menu and the active (approved) forfeits. */
   forfeits: ['forfeits'],
   activeForfeits: ['forfeits', 'active'],
+  forfeitItems: ['forfeits', 'items'],
   invite: ['invite'],
   /** Prefix for settled weeks: week results, forfeits owed, rescue debts. */
   results: ['results'],
@@ -137,6 +140,58 @@ export function useActiveForfeits() {
       const { data, error } = await supabase.from('active_forfeits').select('*').order('title');
       if (error) throw error;
       return (data ?? []) as ActiveForfeitRow[];
+    },
+  });
+}
+
+/** Every forfeit of the couple (approved or not), so the menu can show approval state. */
+export function useForfeitItems() {
+  return useQuery({
+    queryKey: queryKeys.forfeitItems,
+    queryFn: async (): Promise<ForfeitItemRow[]> => {
+      if (!(await sessionUser())) return [];
+      const { data, error } = await supabase.from('forfeit_items').select('*').order('title');
+      if (error) throw error;
+      return (data ?? []) as ForfeitItemRow[];
+    },
+  });
+}
+
+export type SetupPact = {
+  /** All the couple's pacts, so a draft that turned active can be recognised. */
+  pacts: PactRow[];
+  /** The couple's draft pact, if one exists. */
+  draft: PactRow | null;
+  /** Both partners' commitments and habits for the draft. */
+  commitments: CommitmentRow[];
+  habits: HabitRow[];
+};
+
+/** The draft pact being set up, with both partners' saved sides; `refetchInterval` polls for the partner. */
+export function useSetupPact(options: { refetchInterval?: number | false } = {}) {
+  return useQuery({
+    queryKey: [...queryKeys.pact, 'setup'],
+    refetchInterval: options.refetchInterval,
+    queryFn: async (): Promise<SetupPact> => {
+      const empty: SetupPact = { pacts: [], draft: null, commitments: [], habits: [] };
+      if (!(await sessionUser())) return empty;
+      const pacts = await supabase.from('pacts').select('*').order('week_start');
+      if (pacts.error) throw pacts.error;
+      const rows = (pacts.data ?? []) as PactRow[];
+      const draft = rows.find((p) => p.status === 'draft') ?? null;
+      if (!draft) return { ...empty, pacts: rows };
+      const [commitments, habits] = await Promise.all([
+        supabase.from('commitments').select('*').eq('pact_id', draft.id),
+        supabase.from('habits').select('*').eq('pact_id', draft.id).order('position'),
+      ]);
+      if (commitments.error) throw commitments.error;
+      if (habits.error) throw habits.error;
+      return {
+        pacts: rows,
+        draft,
+        commitments: (commitments.data ?? []) as CommitmentRow[],
+        habits: (habits.data ?? []) as HabitRow[],
+      };
     },
   });
 }

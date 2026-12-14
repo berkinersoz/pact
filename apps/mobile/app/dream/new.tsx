@@ -24,6 +24,14 @@ export default function NewDream() {
   const [title, setTitle] = useState('');
   const [stamps, setStamps] = useState(DEFAULT_STAMPS);
 
+  if (couple.isError || existing.isError) {
+    return (
+      <Screen>
+        <Text style={styles.error}>{copy.errors.loadFailed}</Text>
+        <Button title={copy.errors.retry} onPress={() => { void couple.refetch(); void existing.refetch(); }} />
+      </Screen>
+    );
+  }
   if (!couple.data || !existing.data) return <Loading label={copy.loading} />;
 
   const { timezone, settle_weekday } = couple.data.couple;
@@ -48,9 +56,9 @@ export default function NewDream() {
         placeholder={t.titlePlaceholder} maxLength={MAX_TITLE} />
       <Text style={styles.label}>{t.stampsLabel}</Text>
       <View style={s.stepper}>
-        <Button title="−" accessibilityLabel={t.stampsLess} onPress={() => setStamps((n) => Math.max(MIN_STAMPS, n - 1))} disabled={stamps <= MIN_STAMPS} />
+        <Button title={t.stepLessGlyph} accessibilityLabel={t.stampsLess} onPress={() => setStamps((n) => Math.max(MIN_STAMPS, n - 1))} disabled={stamps <= MIN_STAMPS} />
         <Text accessibilityLabel={t.stampsValue} style={s.value}>{stamps}</Text>
-        <Button title="+" accessibilityLabel={t.stampsMore} onPress={() => setStamps((n) => Math.min(MAX_STAMPS, n + 1))} disabled={stamps >= MAX_STAMPS} />
+        <Button title={t.stepMoreGlyph} accessibilityLabel={t.stampsMore} onPress={() => setStamps((n) => Math.min(MAX_STAMPS, n + 1))} disabled={stamps >= MAX_STAMPS} />
       </View>
       {firstWeekStart && <Text style={styles.body}>{t.firstWeek(firstWeekStart)}</Text>}
       {start.error && <Text style={styles.error}>{errorMessage(start.error)}</Text>}

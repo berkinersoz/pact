@@ -3,6 +3,9 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { pickCurrentPact, queryKeys, useApiMutation } from '../src/queries';
 import type { PactRow } from '../src/types';
+import { flushQueryUpdates } from '../test-utils';
+
+afterEach(flushQueryUpdates);
 
 jest.mock('../src/supabase', () => ({ supabase: { auth: {}, from: jest.fn() } }));
 jest.mock('../src/api', () => ({
@@ -48,6 +51,7 @@ test('a mutation calls api() then invalidates the matching keys', async () => {
   });
 
   expect(api).toHaveBeenCalledWith('createCouple', { timezone: 'Europe/London', displayName: 'Sam' });
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
   await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.me }));
   expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.couple });
 });

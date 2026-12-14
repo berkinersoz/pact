@@ -35,18 +35,18 @@ export function SchedulePicker({ value, onChange }: { value: Schedule; onChange:
       <Text style={ui.label}>{copy.schedule.hourLabel}</Text>
       <View style={s.row}>
         {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
-          <Chip key={h} label={`Hour ${h}`} text={String(h)} selected={hour12 === h}
+          <Chip key={h} label={copy.schedule.hour(h)} text={String(h)} selected={hour12 === h}
             onPress={() => setTime(h, minute, pm)} />
         ))}
       </View>
       <Text style={ui.label}>{copy.schedule.minuteLabel}</Text>
       <View style={s.row}>
         {MINUTES.map((m) => (
-          <Chip key={m} label={`Minute ${m}`} text={`:${String(m).padStart(2, '0')}`} selected={minute === m}
+          <Chip key={m} label={copy.schedule.minute(m)} text={`:${String(m).padStart(2, '0')}`} selected={minute === m}
             onPress={() => setTime(hour12, m, pm)} />
         ))}
-        <Chip label="AM" text={copy.schedule.am} selected={!pm} onPress={() => setTime(hour12, minute, false)} />
-        <Chip label="PM" text={copy.schedule.pm} selected={pm} onPress={() => setTime(hour12, minute, true)} />
+        <Chip label={copy.schedule.am} text={copy.schedule.am} selected={!pm} onPress={() => setTime(hour12, minute, false)} />
+        <Chip label={copy.schedule.pm} text={copy.schedule.pm} selected={pm} onPress={() => setTime(hour12, minute, true)} />
       </View>
       <Text style={s.summary}>{`${WEEKDAYS[value.weekday]?.name ?? ''}`}</Text>
       <Text style={s.summary}>{formatTime12(value.time)}</Text>

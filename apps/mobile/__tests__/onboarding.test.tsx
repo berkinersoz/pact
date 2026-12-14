@@ -8,7 +8,7 @@ import Settings from '../app/settings';
 import { ApiFailure } from '../src/api';
 import { copy } from '../src/copy';
 import { PENDING_INVITE_KEY } from '../src/invite';
-import { Providers } from '../test-utils';
+import { flushQueryUpdates, Providers } from '../test-utils';
 
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
@@ -40,6 +40,8 @@ const coupleData = (partner: object | null) => ({
     partner,
   },
 });
+
+afterEach(flushQueryUpdates);
 
 beforeEach(async () => {
   jest.clearAllMocks();
@@ -90,14 +92,13 @@ describe('onboarding', () => {
     expect(screen.getByText('6:00 PM')).toBeTruthy(); // default Sunday 6:00 PM
     await fireEvent.changeText(screen.getByLabelText(copy.onboarding.nameLabel), 'Sam');
     await fireEvent.press(screen.getByLabelText('Friday'));
-    await fireEvent.press(screen.getByLabelText('Hour 8'));
-    await fireEvent.press(screen.getByLabelText('Minute 30'));
-    await fireEvent.press(screen.getByLabelText('PM'));
+    await fireEvent.press(screen.getByLabelText(copy.schedule.hour(8)));
+    await fireEvent.press(screen.getByLabelText(copy.schedule.minute(30)));
+    await fireEvent.press(screen.getByLabelText(copy.schedule.pm));
     expect(screen.getByText('8:30 PM')).toBeTruthy();
     await fireEvent.press(screen.getByText(copy.onboarding.create));
-    await waitFor(() =>
-      expect(api).toHaveBeenCalledWith('createCouple', expect.objectContaining({ schedule: { weekday: 5, time: '20:30' } })),
-    );
+    await flushQueryUpdates();
+    expect(api).toHaveBeenCalledWith('createCouple', expect.objectContaining({ schedule: { weekday: 5, time: '20:30' } }));
   });
 
   test('create is disabled without a name', async () => {
@@ -125,7 +126,8 @@ describe('invite screen', () => {
     api.mockResolvedValue(invite);
     mockCouple = coupleData({ user_id: 'u2', display_name: 'Alex' });
     await ui(<Invite />);
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'));
+    await flushQueryUpdates();
+    expect(mockReplace).toHaveBeenCalledWith('/');
   });
 });
 
@@ -168,6 +170,8 @@ describe('join', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'));
     expect(api).toHaveBeenCalledWith('acceptInvite', { code: 'ABCD2345', displayName: 'Alex' });
     expect(await AsyncStorage.getItem(PENDING_INVITE_KEY)).toBeNull();
+    // The mutation settles after the redirect: wait for it so no update lands outside act().
+    await waitFor(() => expect(screen.queryByText(copy.join.joining)).toBeNull());
   });
 
   test('a code that can never work is forgotten so the guard stops sending the user here', async () => {
@@ -189,9 +193,9 @@ describe('settings', () => {
     await ui(<Settings />);
     expect(screen.getByText('Changes start from your next pact.')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Friday'));
-    await fireEvent.press(screen.getByLabelText('Hour 8'));
-    await fireEvent.press(screen.getByLabelText('Minute 30'));
-    await fireEvent.press(screen.getByLabelText('PM'));
+    await fireEvent.press(screen.getByLabelText(copy.schedule.hour(8)));
+    await fireEvent.press(screen.getByLabelText(copy.schedule.minute(30)));
+    await fireEvent.press(screen.getByLabelText(copy.schedule.pm));
     await fireEvent.press(screen.getByText(copy.settings.save));
     await waitFor(() => expect(api).toHaveBeenCalledWith('setSettleSchedule', { weekday: 5, time: '20:30' }));
     expect(await screen.findByText(copy.settings.saved)).toBeTruthy();
@@ -206,9 +210,10 @@ describe('settings', () => {
     expect(screen.getByText(copy.settings.deleteConfirmBody)).toBeTruthy();
 
     await fireEvent.press(screen.getByText(copy.settings.deleteConfirm));
-    await waitFor(() => expect(api).toHaveBeenCalledWith('deleteAccount', {}));
-    await waitFor(() => expect(supabase.auth.signOut).toHaveBeenCalled());
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/sign-in'));
+    await flushQueryUpdates();
+    expect(api).toHaveBeenCalledWith('deleteAccount', {});
+    expect(supabase.auth.signOut).toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith('/sign-in');
   });
 
   test('cancelling the confirmation deletes nothing', async () => {
