@@ -76,3 +76,36 @@ export async function makeCouple(
   }
   return { a, b, coupleId };
 }
+
+/** Couple with an ACTIVE pact for the week starting Mon 2027-01-04 (default London couple), signed Sun 2027-01-03.
+ *  Each partner gets one habit (`Run` for a, `Read` for b) with the given weekly targets. */
+export async function makeActivePact(
+  opts: { premium?: boolean; timezone?: string; targetA?: number; targetB?: number } = {},
+) {
+  const SIGN_AT = new Date('2027-01-03T12:00:00Z');
+  const weekStart = '2027-01-04';
+  const c = await makeCouple(opts);
+  const { data: items } = await admin.from('forfeit_items').select('id').eq('couple_id', c.coupleId).order('title').limit(1);
+  const forfeitId = items![0]!.id as string;
+  for (const u of [c.a, c.b]) {
+    const r = await callApi(u.client, 'approveForfeit', { itemId: forfeitId });
+    if (r.status !== 200) throw new Error(`approveForfeit failed: ${JSON.stringify(r.body)}`);
+  }
+  const s = await callApi(c.a.client, 'startSeason', { dreamTitle: 'Trip', firstWeekStart: weekStart }, { now: SIGN_AT });
+  if (s.status !== 200) throw new Error(`startSeason failed: ${JSON.stringify(s.body)}`);
+  let pactId = '';
+  for (const [u, title, target] of [[c.a, 'Run', opts.targetA ?? 3], [c.b, 'Read', opts.targetB ?? 3]] as const) {
+    const r = await callApi(u.client, 'saveDraft',
+      { weekStart, habits: [{ title, targetPerWeek: target }], forfeitItemId: forfeitId }, { now: SIGN_AT });
+    if (r.status !== 200) throw new Error(`saveDraft failed: ${JSON.stringify(r.body)}`);
+    pactId = r.body.data.pactId;
+  }
+  for (const u of [c.a, c.b]) {
+    const r = await callApi(u.client, 'signPact', { pactId }, { now: SIGN_AT });
+    if (r.status !== 200) throw new Error(`signPact failed: ${JSON.stringify(r.body)}`);
+  }
+  const { data: hs } = await admin.from('habits').select('id, user_id').eq('pact_id', pactId);
+  const habitA = hs!.find((h) => h.user_id === c.a.id)!.id as string;
+  const habitB = hs!.find((h) => h.user_id === c.b.id)!.id as string;
+  return { ...c, pactId, weekStart, habitA, habitB };
+}
