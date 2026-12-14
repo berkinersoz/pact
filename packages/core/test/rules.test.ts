@@ -39,6 +39,9 @@ test('schedule change never overlaps the existing pact', () => {
   // Next Friday-ending week (Sat 9 .. Fri 15) overlaps, so the one after is offered.
   expect(setupWeekOptions('2027-01-06', 5, ['2027-01-04'])).toEqual(['2027-01-16']);
 });
+test('schedule change steps past consecutive existing pacts', () => {
+  expect(setupWeekOptions('2027-01-06', 5, ['2027-01-04', '2027-01-11'])).toEqual(['2027-01-23']);
+});
 test('check-in date must be inside the week, on/after activation, not in the future', () => {
   expect(checkinDateAllowed('2027-01-06', '2027-01-04', '2027-01-05', '2027-01-07')).toBe(true);
   expect(checkinDateAllowed('2027-01-04', '2027-01-04', '2027-01-05', '2027-01-07')).toBe(false);

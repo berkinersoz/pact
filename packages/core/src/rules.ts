@@ -49,7 +49,9 @@ export function setupWeekOptions(
   const next = addWeeks(current, 1);
   const options: string[] = [];
   if (today !== weekEnd(current) && free(current)) options.push(current);
-  options.push(free(next) ? next : addWeeks(next, 1));
+  let candidate = next;
+  while (!free(candidate)) candidate = addWeeks(candidate, 1);
+  options.push(candidate);
   return options;
 }
 
