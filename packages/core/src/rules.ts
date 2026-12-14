@@ -1,4 +1,4 @@
-import { addWeeks, weekDates, weekEnd, weekStartFor } from './time';
+import { addWeeks, weekDates, weekEnd, weekStartFor } from './time.ts';
 
 export type HabitDraft = { title: string; targetPerWeek: number };
 export type DraftError =
