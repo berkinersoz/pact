@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { actions } from './actions/index.ts';
-import { db, loadContext } from './db.ts';
+import { db, loadContext, now } from './db.ts';
 import { ApiError } from './errors.ts';
 
 const envelope = z.object({ action: z.string() }).loose();
@@ -45,7 +45,7 @@ async function handle(req: Request): Promise<Response> {
     throw new ApiError('invalid_input', 400, params.error.issues.map((i) => i.message).join('; '));
   }
 
-  const ctx = await loadContext(userId);
+  const ctx = await loadContext(userId, now(req));
   const data = await action.handler(ctx, params.data);
   return json(200, { ok: true, data: data ?? null });
 }

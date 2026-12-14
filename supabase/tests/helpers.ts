@@ -40,6 +40,7 @@ export async function callApi(
   client: SupabaseClient,
   action: string,
   params: object = {},
+  opts: { now?: Date | string } = {},
 ): Promise<{ status: number; body: any }> {
   const { data } = await client.auth.getSession();
   const res = await fetch(`${env.url}/functions/v1/api`, {
@@ -48,6 +49,7 @@ export async function callApi(
       'content-type': 'application/json',
       apikey: env.anon,
       authorization: `Bearer ${data.session?.access_token ?? ''}`,
+      ...(opts.now ? { 'x-pact-now': new Date(opts.now).toISOString() } : {}),
     },
     body: JSON.stringify({ action, ...params }),
   });

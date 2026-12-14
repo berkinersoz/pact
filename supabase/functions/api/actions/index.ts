@@ -5,7 +5,10 @@ import * as approveForfeit from './approveForfeit.ts';
 import * as createCouple from './createCouple.ts';
 import * as createInvite from './createInvite.ts';
 import * as proposeForfeit from './proposeForfeit.ts';
+import * as saveDraft from './saveDraft.ts';
 import * as setSettleSchedule from './setSettleSchedule.ts';
+import * as signPact from './signPact.ts';
+import * as startSeason from './startSeason.ts';
 import * as vetoForfeit from './vetoForfeit.ts';
 
 export type Action<S extends z.ZodType = z.ZodType> = {
@@ -22,4 +25,7 @@ export const actions: Record<string, Action> = {
   approveForfeit,
   proposeForfeit,
   vetoForfeit,
+  startSeason,
+  saveDraft,
+  signPact,
 } as Record<string, Action>;
