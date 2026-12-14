@@ -4,6 +4,8 @@ import {
   localDate,
   settleOpensAt,
   setupWeekOptions,
+  SEASON_WEEKS,
+  seasonWeekIndex,
   validateHabits,
 } from '../../../../packages/core/src/index.ts';
 import type { DraftError } from '../../../../packages/core/src/index.ts';
@@ -45,6 +47,16 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   let pact = (pacts ?? []).find((r) => r.week_start === p.weekStart);
 
   if (pact && pact.status !== 'draft') throw new ApiError('pact_locked', 409, 'This pact is already signed.');
+
+  const { data: season, error: sErr } = await db.from('seasons')
+    .select('id, first_week_start').eq('couple_id', c.coupleId).eq('status', 'active').maybeSingle();
+  dbFail(sErr);
+  if (!season) throw new ApiError('not_found', 404, 'Start a Dream first.');
+  // Ruling R13: the week must fall inside the Dream's 8 weeks.
+  const first = season.first_week_start as string;
+  if (p.weekStart < first || seasonWeekIndex(first, p.weekStart) > SEASON_WEEKS) {
+    throw new ApiError('date_out_of_range', 400, 'That week is outside your Dream season.');
+  }
   if (!pact) {
     const options = setupWeekOptions(today, couple!.settle_weekday, (pacts ?? []).map((r) => r.week_start as string));
     if (!options.includes(p.weekStart)) throw new ApiError('date_out_of_range', 400, 'Pick one of the weeks on offer.');
@@ -61,10 +73,6 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   if (!forfeit) throw new ApiError('forfeit_not_active', 409, 'Both of you need to approve that forfeit first.');
 
   if (!pact) {
-    const { data: season, error: sErr } = await db.from('seasons')
-      .select('id').eq('couple_id', c.coupleId).eq('status', 'active').maybeSingle();
-    dbFail(sErr);
-    if (!season) throw new ApiError('not_found', 404, 'Start a Dream first.');
     const time = String(couple!.settle_time).slice(0, 5);
     const { data: created, error } = await db.from('pacts').insert({
       couple_id: c.coupleId,
@@ -88,28 +96,19 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
     }
   }
 
-  // Claim the draft (still a draft) and clear signatures before touching habits.
-  const { data: claimed, error: uErr } = await db.from('pacts')
-    .update({ signed_by: [] }).eq('id', pact.id).eq('status', 'draft').select('id');
-  dbFail(uErr);
-  if (!claimed?.length) throw new ApiError('pact_locked', 409, 'This pact is already signed.');
-
-  const { data: old, error: oErr } = await db.from('habits')
-    .select('id').eq('pact_id', pact.id).eq('user_id', c.userId);
-  dbFail(oErr);
-  const { error: iErr } = await db.from('habits').insert(
-    p.habits.map((h, i) => ({
-      pact_id: pact!.id, user_id: c.userId, title: h.title.trim(), target_per_week: h.targetPerWeek, position: i,
-    })),
-  );
-  dbFail(iErr);
-  const oldIds = (old ?? []).map((h) => h.id as string);
-  if (oldIds.length) {
-    const { error: dErr } = await db.from('habits').delete().in('id', oldIds);
-    dbFail(dErr);
+  // One transaction under the pact row lock: status check, habits, commitment,
+  // revision bump and signature reset.
+  const { data: outcome, error: rErr } = await db.rpc('save_draft', {
+    p_pact: pact.id,
+    p_user: c.userId,
+    p_forfeit: p.forfeitItemId,
+    p_habits: p.habits.map((h) => ({ title: h.title.trim(), target_per_week: h.targetPerWeek })),
+  });
+  dbFail(rErr);
+  if (outcome === 'locked') throw new ApiError('pact_locked', 409, 'This pact is already signed.');
+  if (outcome === 'forfeit_not_active') {
+    throw new ApiError('forfeit_not_active', 409, 'Both of you need to approve that forfeit first.');
   }
-  const { error: kErr } = await db.from('commitments')
-    .upsert({ pact_id: pact.id, user_id: c.userId, forfeit_item_id: p.forfeitItemId });
-  dbFail(kErr);
+  if (outcome !== 'ok') throw new ApiError('not_found', 404, 'No such pact.');
   return { pactId: pact.id as string };
 }

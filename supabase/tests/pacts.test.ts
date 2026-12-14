@@ -161,6 +161,83 @@ describe('pact drafting and signing', () => {
   });
 });
 
+describe('signature is tied to the content it validated', () => {
+  it('sign_pact refuses a stale revision and bumps happen on every save', async () => {
+    const { a, b, forfeit } = await setup();
+    const pactId = (await save(a, forfeit)).body.data.pactId as string;
+    await save(b, forfeit);
+    const rev = async () => (await admin.from('pacts').select('revision').eq('id', pactId).single()).data!.revision as number;
+    const r0 = await rev();
+    expect(r0).toBe(2);
+    await save(b, forfeit, [{ title: 'Swim', targetPerWeek: 2 }]);
+    expect(await rev()).toBe(r0 + 1);
+
+    const stale = await admin.rpc('sign_pact', { p_pact: pactId, p_user: a.id, p_revision: r0, p_activation: WEEK });
+    expect(stale.error).toBeNull();
+    expect(stale.data).toEqual([{ outcome: 'changed', status: 'draft' }]);
+    expect((await admin.from('pacts').select('signed_by').eq('id', pactId).single()).data!.signed_by).toEqual([]);
+
+    const fresh = await admin.rpc('sign_pact', { p_pact: pactId, p_user: a.id, p_revision: r0 + 1, p_activation: WEEK });
+    expect(fresh.data).toEqual([{ outcome: 'ok', status: 'draft' }]);
+  });
+
+  it('a save after the first signature clears it, so the second signature cannot activate', async () => {
+    const { a, b, forfeit } = await setup();
+    const pactId = (await save(a, forfeit)).body.data.pactId as string;
+    await save(b, forfeit);
+    await callApi(a.client, 'signPact', { pactId }, { now: SUN });
+    await save(b, forfeit, [{ title: 'Swim', targetPerWeek: 2 }]);
+    const s = await callApi(b.client, 'signPact', { pactId }, { now: SUN });
+    expect(s.body).toEqual({ ok: true, data: { status: 'draft' } });
+    expect((await admin.from('pacts').select('status, signed_by').eq('id', pactId).single()).data)
+      .toEqual({ status: 'draft', signed_by: [b.id] });
+  });
+
+  it('save_draft on a non-draft pact is refused by the database', async () => {
+    const { a, b, forfeit } = await setup();
+    const pactId = (await save(a, forfeit)).body.data.pactId as string;
+    await save(b, forfeit);
+    await callApi(a.client, 'signPact', { pactId }, { now: SUN });
+    await callApi(b.client, 'signPact', { pactId }, { now: SUN });
+    const r = await admin.rpc('save_draft', {
+      p_pact: pactId, p_user: a.id, p_forfeit: forfeit, p_habits: [{ title: 'X', target_per_week: 1 }],
+    });
+    expect(r.data).toBe('locked');
+    const { data: hs } = await admin.from('habits').select('title').eq('pact_id', pactId).eq('user_id', a.id);
+    expect(hs!.map((h) => h.title)).toEqual(['Run']);
+  });
+
+  it('a forfeit vetoed after save blocks activation: forfeit_not_active, signatures cleared', async () => {
+    const { a, b, forfeit } = await setup();
+    const pactId = (await save(a, forfeit)).body.data.pactId as string;
+    await save(b, forfeit);
+    expect((await callApi(a.client, 'signPact', { pactId }, { now: SUN })).status).toBe(200);
+    await admin.from('forfeit_items').update({ vetoed_by: b.id }).eq('id', forfeit);
+    const r = await callApi(b.client, 'signPact', { pactId }, { now: SUN });
+    expect([r.status, r.body.code]).toEqual([409, 'forfeit_not_active']);
+    expect((await admin.from('pacts').select('status, signed_by').eq('id', pactId).single()).data)
+      .toEqual({ status: 'draft', signed_by: [] });
+  });
+});
+
+describe('weekStart must be inside the active season (R13)', () => {
+  it('a week before the first season week is date_out_of_range', async () => {
+    const { a, forfeit, seasonId } = await setup();
+    await admin.from('seasons').update({ first_week_start: '2027-01-11' }).eq('id', seasonId);
+    const r = await save(a, forfeit);
+    expect([r.status, r.body.code]).toEqual([400, 'date_out_of_range']);
+  });
+
+  it('week 9 of the season is date_out_of_range; week 8 is fine', async () => {
+    const { a, forfeit, seasonId } = await setup();
+    await admin.from('seasons').update({ first_week_start: '2026-11-09' }).eq('id', seasonId); // WEEK is week 9
+    const r = await save(a, forfeit);
+    expect([r.status, r.body.code]).toEqual([400, 'date_out_of_range']);
+    await admin.from('seasons').update({ first_week_start: '2026-11-16' }).eq('id', seasonId); // week 8
+    expect((await save(a, forfeit)).status).toBe(200);
+  });
+});
+
 describe('database guards', () => {
   it("a couple's pact date ranges can never overlap", async () => {
     const { a, forfeit, coupleId, seasonId } = await setup();
