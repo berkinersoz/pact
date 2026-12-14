@@ -22,6 +22,13 @@ export const copy = {
     resend: 'Send a new code',
     changeEmail: 'Use a different email',
   },
+  // Demo mode (EXPO_PUBLIC_DEMO=1, dev builds only).
+  demo: {
+    signInAs: (name: string) => `Demo: sign in as ${name}`,
+    switchTo: (name: string) => `Demo: switch to ${name}`,
+    switching: 'Switching…',
+    error: "Demo sign-in failed. Did you run `npm run demo:seed`?",
+  },
   invite: {
     opening: 'Opening your invite…',
     title: 'Invite your partner',

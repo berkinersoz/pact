@@ -7,6 +7,7 @@ jest.mock('../src/supabase', () => ({
     auth: {
       signInWithOtp: jest.fn(async () => ({ data: {}, error: null })),
       verifyOtp: jest.fn(async () => ({ data: { session: {} }, error: null })),
+      signInWithPassword: jest.fn(async () => ({ data: { session: {} }, error: null })),
     },
   },
 }));
@@ -14,6 +15,9 @@ jest.mock('../src/supabase', () => ({
 const { supabase } = jest.requireMock('../src/supabase');
 
 beforeEach(() => jest.clearAllMocks());
+afterEach(() => {
+  delete process.env.EXPO_PUBLIC_DEMO;
+});
 
 test('Send code calls signInWithOtp with the email, then shows the 6-digit code field', async () => {
   await render(<SignIn />);
@@ -62,4 +66,34 @@ test('a wrong code shows an error', async () => {
   await fireEvent.press(screen.getByText(copy.signIn.verify));
 
   expect(await screen.findByText(copy.signIn.codeError)).toBeTruthy();
+});
+
+describe('demo mode', () => {
+  test('flag off: no demo buttons render', async () => {
+    await render(<SignIn />);
+    expect(screen.queryByText(copy.demo.signInAs('Alex'))).toBeNull();
+    expect(screen.queryByText(copy.demo.signInAs('Sam'))).toBeNull();
+    expect(screen.queryByText(/Demo/)).toBeNull();
+  });
+
+  test('flag on: the buttons sign in with the demo credentials', async () => {
+    process.env.EXPO_PUBLIC_DEMO = '1';
+    await render(<SignIn />);
+    await fireEvent.press(screen.getByText('Demo: sign in as Alex'));
+    await waitFor(() =>
+      expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({ email: 'alex@demo.pact', password: 'pact-demo-1' }),
+    );
+    await fireEvent.press(screen.getByText('Demo: sign in as Sam'));
+    await waitFor(() =>
+      expect(supabase.auth.signInWithPassword).toHaveBeenLastCalledWith({ email: 'sam@demo.pact', password: 'pact-demo-1' }),
+    );
+  });
+
+  test('flag on: a failed demo sign-in shows the seed hint', async () => {
+    process.env.EXPO_PUBLIC_DEMO = '1';
+    supabase.auth.signInWithPassword.mockResolvedValueOnce({ data: {}, error: { message: 'Invalid login credentials' } });
+    await render(<SignIn />);
+    await fireEvent.press(screen.getByText('Demo: sign in as Alex'));
+    expect(await screen.findByText(copy.demo.error)).toBeTruthy();
+  });
 });

@@ -18,7 +18,10 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('../src/supabase', () => ({
-  supabase: { auth: { signOut: jest.fn(async () => ({ error: null })) }, from: jest.fn() },
+  supabase: {
+    auth: { signOut: jest.fn(async () => ({ error: null })), signInWithPassword: jest.fn(async () => ({ data: {}, error: null })) },
+    from: jest.fn(),
+  },
 }));
 jest.mock('../src/api', () => ({ ...jest.requireActual('../src/api'), api: jest.fn() }));
 let mockCouple: { data: unknown } = { data: null };
@@ -214,6 +217,38 @@ describe('settings', () => {
     expect(api).toHaveBeenCalledWith('deleteAccount', {});
     expect(supabase.auth.signOut).toHaveBeenCalled();
     expect(mockReplace).toHaveBeenCalledWith('/sign-in');
+  });
+
+  describe('demo mode', () => {
+    afterEach(() => {
+      delete process.env.EXPO_PUBLIC_DEMO;
+      mockMe = { data: { userId: 'u1', email: null, member: null } };
+    });
+
+    test('flag off: no switch button, even for a demo user', async () => {
+      mockMe = { data: { userId: 'u1', email: 'alex@demo.pact', member: null } };
+      await ui(<Settings />);
+      expect(screen.queryByText(/Demo/)).toBeNull();
+    });
+
+    test('flag on, signed in as Alex: "Demo: switch to Sam" signs out and signs in as Sam', async () => {
+      process.env.EXPO_PUBLIC_DEMO = '1';
+      mockMe = { data: { userId: 'u1', email: 'alex@demo.pact', member: null } };
+      await ui(<Settings />);
+      await fireEvent.press(screen.getByText('Demo: switch to Sam'));
+      await waitFor(() =>
+        expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({ email: 'sam@demo.pact', password: 'pact-demo-1' }),
+      );
+      expect(supabase.auth.signOut).toHaveBeenCalled();
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'));
+    });
+
+    test('flag on but not a demo user: no switch button', async () => {
+      process.env.EXPO_PUBLIC_DEMO = '1';
+      mockMe = { data: { userId: 'u1', email: 'someone@example.com', member: null } };
+      await ui(<Settings />);
+      expect(screen.queryByText(/Demo/)).toBeNull();
+    });
   });
 
   test('cancelling the confirmation deletes nothing', async () => {

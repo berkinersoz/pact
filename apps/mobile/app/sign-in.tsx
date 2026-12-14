@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, TextInput } from 'react-native';
 import { copy } from '../src/copy';
+import { DEMO_PASSWORD, DEMO_USERS, isDemo } from '../src/demo';
 import { supabase } from '../src/supabase';
 import { Button, Screen, styles } from '../src/ui';
 
@@ -36,6 +37,22 @@ export default function SignIn() {
     if (e) setError(t.codeError);
   }
 
+  async function demoSignIn(demoEmail: string) {
+    setBusy(true);
+    setError(null);
+    const { error: e } = await supabase.auth.signInWithPassword({ email: demoEmail, password: DEMO_PASSWORD });
+    setBusy(false);
+    if (e) setError(copy.demo.error);
+  }
+
+  const demo = isDemo() && step === 'email' && (
+    <>
+      {DEMO_USERS.map((u) => (
+        <Button key={u.email} variant="link" title={copy.demo.signInAs(u.name)} onPress={() => demoSignIn(u.email)} disabled={busy} />
+      ))}
+    </>
+  );
+
   return (
     <Screen>
       <Text style={styles.title}>{t.title}</Text>
@@ -59,6 +76,7 @@ export default function SignIn() {
           />
           {error && <Text style={styles.error}>{error}</Text>}
           <Button title={busy ? t.sending : t.sendCode} onPress={sendCode} disabled={!emailOk || busy} />
+          {demo}
         </>
       ) : (
         <>

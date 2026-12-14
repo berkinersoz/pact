@@ -7,6 +7,10 @@
     "supabase/tests"
   ],
   "devDependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "supabase": "^3.6.0"
+  },
+  "scripts": {
+    "demo:seed": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/demo-seed.ts"
   }
 }

@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 import { copy } from '../src/copy';
+import { DEMO_PASSWORD, demoPartnerOf, isDemo } from '../src/demo';
 import { errorMessage } from '../src/errors';
-import { useApiMutation, useCouple } from '../src/queries';
+import { useApiMutation, useCouple, useMe } from '../src/queries';
 import { SchedulePicker, type Schedule } from '../src/SchedulePicker';
 import { supabase } from '../src/supabase';
 import { Button, Loading, styles } from '../src/ui';
@@ -18,6 +20,23 @@ export default function Settings() {
   const remove = useApiMutation<unknown, Record<string, never>>('deleteAccount');
   const [edited, setEdited] = useState<Schedule | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const me = useMe();
+  const queryClient = useQueryClient();
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState(false);
+  const demoOther = isDemo() ? demoPartnerOf(me.data?.email) : null;
+
+  async function switchDemo(other: { email: string }) {
+    setSwitching(true);
+    setSwitchError(false);
+    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signInWithPassword({ email: other.email, password: DEMO_PASSWORD });
+    queryClient.getMutationCache().clear();
+    await queryClient.resetQueries();
+    setSwitching(false);
+    if (error) setSwitchError(true);
+    else router.replace('/' as never);
+  }
 
   if (!couple.data) return <Loading label={copy.loading} />;
   const saved = couple.data.couple;
@@ -44,6 +63,17 @@ export default function Settings() {
       {save.error && <Text style={styles.error}>{errorMessage(save.error)}</Text>}
       {save.isSuccess && <Text style={styles.body}>{t.saved}</Text>}
       <Button title={save.isPending ? t.saving : t.save} onPress={() => save.mutate(value)} disabled={save.isPending || !edited} />
+
+      {demoOther && (
+        <>
+          {switchError && <Text style={styles.error}>{copy.demo.error}</Text>}
+          <Button
+            title={switching ? copy.demo.switching : copy.demo.switchTo(demoOther.name)}
+            onPress={() => switchDemo(demoOther)}
+            disabled={switching}
+          />
+        </>
+      )}
 
       <Text style={[styles.label, { marginTop: 24 }]}>{t.accountHeading}</Text>
       {confirming ? (
