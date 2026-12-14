@@ -19,6 +19,7 @@ const shift = (date: string, days: number) => new Date(Date.parse(`${date}T00:00
 type Setup = { pacts: unknown[]; draft: unknown; commitments: unknown[]; habits: unknown[] };
 let mockPremium = false;
 let mockSetup: Setup;
+let mockSeason: unknown;
 const mockRefetch = jest.fn();
 let mockSetupOptions: { refetchInterval?: unknown } | undefined;
 jest.mock('../src/queries', () => ({
@@ -31,6 +32,7 @@ jest.mock('../src/queries', () => ({
       partner: { user_id: 'u2', display_name: 'Alex' },
     },
   }),
+  useSeason: () => ({ data: mockSeason, isError: false, isPending: false }),
   usePactWeekStarts: () => ({ data: [], isError: false }),
   useActiveForfeits: () => ({ data: [{ couple_id: 'c1', id: 'f1', title: 'Give a back rub' }, { couple_id: 'c1', id: 'f2', title: 'Cook dinner' }] }),
   useSetupPact: (o?: { refetchInterval?: unknown }) => {
@@ -67,10 +69,42 @@ beforeEach(() => {
   mockRefetch.mockReset();
   mockPremium = false;
   mockSetup = empty();
+  mockSeason = { id: 's1', status: 'active', first_week_start: shift(today, -14) };
   mockSetupOptions = undefined;
 });
 
 const ui = () => render(<Providers><PactSetup /></Providers>);
+
+describe('Dream season', () => {
+  test('without an active Dream the form is replaced by a "Start a new Dream" button', async () => {
+    mockSeason = { id: 's1', status: 'missed', first_week_start: shift(today, -14) };
+    await ui();
+    expect(screen.queryByLabelText(copy.pact.habitLabel(1))).toBeNull();
+    await fireEvent.press(screen.getByText(copy.pact.startDream));
+    expect(mockReplace).toHaveBeenCalledWith('/dream/new');
+  });
+
+  test('no Dream at all behaves the same', async () => {
+    mockSeason = null;
+    await ui();
+    expect(screen.getByText(copy.pact.noSeasonTitle)).toBeTruthy();
+  });
+
+  test("only weeks inside the Dream's 8 weeks are offered", async () => {
+    // The Dream's week 8 is the current week: next week is outside it, so there is no week choice.
+    const current = weekStartFor(today, mockSettleWeekday);
+    mockSeason = { id: 's1', status: 'active', first_week_start: addWeeks(current, -7) };
+    await ui();
+    expect(screen.queryByText(copy.pact.weekHeading)).toBeNull();
+    expect(screen.getByText(copy.pact.range(current, weekEnd(current)))).toBeTruthy();
+  });
+
+  test('a Dream with no week left inside it offers nothing', async () => {
+    mockSeason = { id: 's1', status: 'active', first_week_start: addWeeks(weekStartFor(today, mockSettleWeekday), -8) };
+    await ui();
+    expect(screen.getByText(copy.pact.noWeek)).toBeTruthy();
+  });
+});
 
 describe('habits', () => {
   test('free tier hides "Add habit" after one habit; premium allows three', async () => {

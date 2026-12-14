@@ -188,7 +188,9 @@ export function useHistory() {
       const results = await supabase.from('week_results').select('*').in('pact_id', rows.map((p) => p.id));
       if (results.error) throw results.error;
       const all = (results.data ?? []) as WeekResultRow[];
-      return rows.map((pact) => ({ pact, results: all.filter((r) => r.pact_id === pact.id) }));
+      // Settled pacts without results are drafts closed unsigned: nothing to show.
+      return rows.map((pact) => ({ pact, results: all.filter((r) => r.pact_id === pact.id) }))
+        .filter((w) => w.results.length > 0);
     },
   });
 }
@@ -231,8 +233,12 @@ export type SetupPact = {
 
 /** The draft pact being set up, with both partners' saved sides; `refetchInterval` polls for the partner. */
 export function useSetupPact(options: { refetchInterval?: number | false } = {}) {
+  const couple = useCouple();
+  const timezone = couple.data?.couple.timezone;
+  const today = timezone ? localDate(new Date(), timezone) : null;
   return useQuery({
-    queryKey: [...queryKeys.pact, 'setup'],
+    queryKey: [...queryKeys.pact, 'setup', timezone, today],
+    enabled: !!timezone,
     refetchInterval: options.refetchInterval,
     queryFn: async (): Promise<SetupPact> => {
       const empty: SetupPact = { pacts: [], draft: null, commitments: [], habits: [] };
@@ -240,7 +246,8 @@ export function useSetupPact(options: { refetchInterval?: number | false } = {})
       const pacts = await supabase.from('pacts').select('*').order('week_start');
       if (pacts.error) throw pacts.error;
       const rows = (pacts.data ?? []) as PactRow[];
-      const draft = rows.find((p) => p.status === 'draft') ?? null;
+      // A draft whose week has ended can never be signed (finalizeDue closes it): ignore it.
+      const draft = rows.find((p) => p.status === 'draft' && weekEnd(p.week_start) >= today!) ?? null;
       if (!draft) return { ...empty, pacts: rows };
       const [commitments, habits] = await Promise.all([
         supabase.from('commitments').select('*').eq('pact_id', draft.id),
@@ -268,8 +275,34 @@ export function pickCurrentPact(pacts: readonly PactRow[], today: string): PactR
   return next[0] ?? null;
 }
 
-/** The current pact, judged by today's date in the couple's time zone. */
-export function useCurrentPact() {
+/** What the week tab shows, from the couple's recent and upcoming pacts. */
+export type WeekView = {
+  /** The pact whose dates contain today, else the earliest upcoming draft. */
+  current: PactRow | null;
+  /** An active pact from an earlier week whose settle window is still open (it can cross midnight). */
+  settling: PactRow | null;
+  /** The next week's draft, once the current week is settled or settling. */
+  nextDraft: PactRow | null;
+  /** True when next week has no pact yet and the current week is settled or settling. */
+  needsNextSetup: boolean;
+};
+
+/** Settle window: settle_opens_at <= now < finalize_at, on an active pact. */
+export function isSettleOpen(p: PactRow, nowMs: number): boolean {
+  return p.status === 'active' && nowMs >= Date.parse(p.settle_opens_at) && nowMs < Date.parse(p.finalize_at);
+}
+
+export function pickWeekView(pacts: readonly PactRow[], today: string, nowMs: number): WeekView {
+  const current = pickCurrentPact(pacts, today);
+  const settling = pacts.find((p) => p.id !== current?.id && isSettleOpen(p, nowMs)) ?? null;
+  const done = !!current && (current.status === 'settled' || isSettleOpen(current, nowMs));
+  const later = done ? pacts.filter((p) => p.week_start > current!.week_start) : [];
+  const nextDraft = later.filter((p) => p.status === 'draft').sort((a, b) => a.week_start.localeCompare(b.week_start))[0] ?? null;
+  return { current, settling, nextDraft, needsNextSetup: done && later.length === 0 };
+}
+
+/** The couple's pacts from the last two weeks onwards, judged by today's date in their time zone. */
+export function useCurrentPacts() {
   const couple = useCouple();
   const timezone = couple.data?.couple.timezone;
   // Today is part of the key: after midnight the cached answer no longer applies.
@@ -278,11 +311,12 @@ export function useCurrentPact() {
     queryKey: [...queryKeys.currentPact, timezone, today],
     enabled: !!timezone,
     refetchOnWindowFocus: 'always',
-    queryFn: async (): Promise<PactRow | null> => {
+    queryFn: async (): Promise<PactRow[]> => {
+      // Two weeks back: last week's pact can still be settling after its last date has passed.
       const { data, error } = await supabase.from('pacts').select('*')
-        .gt('week_start', addWeeks(today!, -1)).order('week_start');
+        .gt('week_start', addWeeks(today!, -2)).order('week_start');
       if (error) throw error;
-      return pickCurrentPact((data ?? []) as PactRow[], today!);
+      return (data ?? []) as PactRow[];
     },
   });
 }

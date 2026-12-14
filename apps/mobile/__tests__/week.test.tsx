@@ -23,6 +23,7 @@ function mockBuilder(table: string) {
     select: () => b,
     order: () => b,
     eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), b),
+    limit: () => b,
     gt: (c: string, v: string) => (filters.push((r) => (r[c] as string) > v), b),
     in: (c: string, vs: unknown[]) => (filters.push((r) => vs.includes(r[c])), b),
     maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
@@ -67,6 +68,7 @@ function seed(over: Partial<Record<string, Row[]>> = {}) {
       { user_id: 'u1', couple_id: 'c1', display_name: 'Sam', created_at: '1' },
       { user_id: 'u2', couple_id: 'c1', display_name: 'Alex', created_at: '2' },
     ],
+    seasons: [{ id: 's1', couple_id: 'c1', dream_title: 'Trip', stamps_needed: 6, first_week_start: shift(today, -30), status: 'active', created_at: '' }],
     pacts: [pact()],
     habits: [habit('h1', 'u1', 'Run', 3), habit('h2', 'u2', 'Read', 2)],
     checkins: [],
@@ -100,6 +102,68 @@ describe('which card the week tab shows', () => {
     await ui();
     await fireEvent.press(await screen.findByText(copy.week.finishTitle));
     expect(mockPush).toHaveBeenCalledWith('/pact/setup');
+  });
+
+  test('without an active Dream the setup card becomes "Start a new Dream"', async () => {
+    seed({ pacts: [], seasons: [] });
+    await ui();
+    await fireEvent.press(await screen.findByText(copy.week.dreamTitle));
+    expect(mockPush).toHaveBeenCalledWith('/dream/new');
+  });
+
+  test("last week's pact still settling after midnight shows its settle card", async () => {
+    // The week ended yesterday; settle opened 6 hours ago and the pact finalizes in 6 more.
+    seed({
+      pacts: [pact({
+        id: 'p0', week_start: shift(today, -7), settle_opens_at: new Date(Date.now() - 6 * 3_600_000).toISOString(),
+        finalize_at: new Date(Date.now() + 6 * 3_600_000).toISOString(),
+      })],
+    });
+    await ui();
+    await fireEvent.press(await screen.findByText(copy.week.settleTitle));
+    expect(mockPush).toHaveBeenCalledWith('/settle/p0');
+    // And this week can still be set up.
+    expect(screen.getByText(copy.week.setupTitle)).toBeTruthy();
+  });
+
+  test('a past pact whose settle window has closed shows no settle card', async () => {
+    seed({
+      pacts: [pact({
+        id: 'p0', week_start: shift(today, -7), settle_opens_at: new Date(Date.now() - 30 * 3_600_000).toISOString(),
+        finalize_at: new Date(Date.now() - 1000).toISOString(),
+      })],
+    });
+    await ui();
+    await screen.findByText(copy.week.setupTitle);
+    expect(screen.queryByText(copy.week.settleTitle)).toBeNull();
+  });
+
+  test('once this week is settled, next week can be set up', async () => {
+    seed({ pacts: [pact({ status: 'settled' })] });
+    await ui();
+    await fireEvent.press(await screen.findByText(copy.week.nextTitle));
+    expect(mockPush).toHaveBeenCalledWith('/pact/setup');
+  });
+
+  test('settle open on the current week also offers next week\'s setup, beside the settle card', async () => {
+    seed({ pacts: [pact({ settle_opens_at: new Date(Date.now() - 3_600_000).toISOString() })] });
+    await ui();
+    expect(await screen.findByText(copy.week.settleTitle)).toBeTruthy();
+    expect(screen.getByText(copy.week.nextTitle)).toBeTruthy();
+  });
+
+  test("a next-week draft the partner started shows \"Finish your pact\" once this week is settled", async () => {
+    seed({ pacts: [pact({ status: 'settled' }), pact({ id: 'p2', week_start: shift(weekStart, 7), status: 'draft', signed_by: [] })] });
+    await ui();
+    await fireEvent.press(await screen.findByText(copy.week.finishTitle));
+    expect(mockPush).toHaveBeenCalledWith('/pact/setup');
+    expect(screen.queryByText(copy.week.nextTitle)).toBeNull();
+  });
+
+  test('mid-week there is no next-week card', async () => {
+    await ui();
+    await screen.findByText(copy.week.count(0, 3));
+    expect(screen.queryByText(copy.week.nextTitle)).toBeNull();
   });
 
   test('the header gear opens settings', async () => {
@@ -160,6 +224,14 @@ describe('habit cards', () => {
     await fireEvent.press(screen.getByText("Couldn't save. Tap to retry."));
     await waitFor(() => expect(api).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByText("Couldn't save. Tap to retry.")).toBeNull());
+  });
+
+  test('a check-in refused with week_finalized says so instead of "Tap to retry"', async () => {
+    api.mockRejectedValue(new ApiFailure('week_finalized', 'done'));
+    await ui();
+    await fireEvent.press(await screen.findByLabelText(copy.week.checkInLabel('Run')));
+    expect(await screen.findByText(copy.errors.week_finalized)).toBeTruthy();
+    expect(screen.queryByText("Couldn't save. Tap to retry.")).toBeNull();
   });
 
   test('an earlier day of the week can be ticked; days before activation and future days cannot', async () => {

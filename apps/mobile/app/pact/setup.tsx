@@ -1,4 +1,7 @@
-import { addWeeks, daysLeftInWeek, localDate, maxHabits, setupWeekOptions, validateHabits, weekEnd, weekStartFor } from '@pact/core';
+import {
+  addWeeks, daysLeftInWeek, localDate, maxHabits, SEASON_WEEKS, seasonWeekIndex, setupWeekOptions, validateHabits, weekEnd,
+  weekStartFor,
+} from '@pact/core';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -6,7 +9,7 @@ import { ApiFailure } from '../../src/api';
 import { copy } from '../../src/copy';
 import { errorMessage } from '../../src/errors';
 import {
-  useActiveForfeits, useApiMutation, useCouple, useMe, usePactWeekStarts, useSetupPact,
+  useActiveForfeits, useApiMutation, useCouple, useMe, usePactWeekStarts, useSeason, useSetupPact,
 } from '../../src/queries';
 import { Button, Loading, colors, styles } from '../../src/ui';
 
@@ -46,6 +49,7 @@ export default function PactSetup() {
   const couple = useCouple();
   const existing = usePactWeekStarts();
   const forfeits = useActiveForfeits();
+  const season = useSeason();
   const setup = useSetupPact({ refetchInterval: done ? false : POLL_MS });
   const save = useApiMutation<{ pactId: string }, SaveParams>('saveDraft');
   const sign = useApiMutation<{ status: 'draft' | 'active' }, { pactId: string; revision: number }>('signPact');
@@ -70,18 +74,31 @@ export default function PactSetup() {
     }
   }, [activated, router]);
 
-  if (setup.isError || couple.isError || existing.isError || forfeits.isError) {
+  if (setup.isError || couple.isError || existing.isError || forfeits.isError || season.isError) {
     return (
       <Screen>
         <Text style={styles.error}>{copy.errors.loadFailed}</Text>
         <Button title={copy.errors.retry} onPress={() => {
-          void setup.refetch(); void couple.refetch(); void existing.refetch(); void forfeits.refetch();
+          void setup.refetch(); void couple.refetch(); void existing.refetch(); void forfeits.refetch(); void season.refetch();
         }} />
       </Screen>
     );
   }
-  if (!setup.data || !couple.data || !existing.data || !forfeits.data || !me.data) {
+  if (!setup.data || !couple.data || !existing.data || !forfeits.data || !me.data || season.isPending) {
     return <Loading label={copy.loading} />;
+  }
+
+  // Weekly pacts belong to an active Dream (saveDraft refuses without one): offer to start one.
+  const activeSeason = season.data?.status === 'active' ? season.data : null;
+  if (!activeSeason) {
+    return (
+      <Screen>
+        <Button variant="link" title={t.back} onPress={() => router.back()} />
+        <Text style={styles.title}>{t.noSeasonTitle}</Text>
+        <Text style={styles.body}>{t.noSeasonBody}</Text>
+        <Button title={t.startDream} onPress={() => router.replace('/dream/new' as never)} />
+      </Screen>
+    );
   }
 
   const userId = me.data.userId;
@@ -92,7 +109,10 @@ export default function PactSetup() {
   const today = localDate(new Date(), timezone);
 
   // The week: the couple's draft if there is one, else one of the offered weeks.
-  const options = setupWeekOptions(today, settle_weekday, existing.data);
+  // Only weeks inside the Dream's 8 weeks (saveDraft refuses the rest).
+  const first = activeSeason.first_week_start;
+  const options = setupWeekOptions(today, settle_weekday, existing.data)
+    .filter((ws) => ws >= first && seasonWeekIndex(first, ws) <= SEASON_WEEKS);
   const weekStart = draft?.week_start ?? (pickedWeek && options.includes(pickedWeek) ? pickedWeek : options[0]);
   if (!weekStart) return <Screen><Text style={styles.body}>{t.noWeek}</Text></Screen>;
   const week: string = weekStart; // a const, so closures below keep it as a string

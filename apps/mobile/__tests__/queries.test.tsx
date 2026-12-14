@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { pickCurrentPact, queryKeys, useApiMutation } from '../src/queries';
+import { pickCurrentPact, pickWeekView, queryKeys, useApiMutation } from '../src/queries';
 import type { PactRow } from '../src/types';
 import { flushQueryUpdates } from '../test-utils';
 
@@ -54,4 +54,28 @@ test('a mutation calls api() then invalidates the matching keys', async () => {
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
   await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.me }));
   expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.couple });
+});
+
+describe('pickWeekView', () => {
+  const at = (iso: string) => Date.parse(iso);
+  const withWindow = (p: PactRow, opens: string, finalizes: string): PactRow => ({ ...p, settle_opens_at: opens, finalize_at: finalizes });
+
+  test('an active pact whose week ended but whose settle window is open is "settling"', () => {
+    const last = withWindow(pact('2026-12-07', 'active'), '2026-12-13T18:00:00Z', '2026-12-14T12:00:00Z');
+    const v = pickWeekView([last], '2026-12-14', at('2026-12-14T00:30:00Z'));
+    expect(v.settling?.id).toBe(last.id);
+    expect(v.current).toBeNull();
+    expect(pickWeekView([last], '2026-12-14', at('2026-12-14T12:00:00Z')).settling).toBeNull();
+  });
+
+  test('a settled or settling current week asks for next week, or shows its draft', () => {
+    const settled = pact('2026-12-08', 'settled');
+    expect(pickWeekView([settled], '2026-12-14', 0).needsNextSetup).toBe(true);
+    const draft = pact('2026-12-15', 'draft');
+    const v = pickWeekView([settled, draft], '2026-12-14', 0);
+    expect([v.needsNextSetup, v.nextDraft?.id]).toEqual([false, draft.id]);
+    const open = withWindow(pact('2026-12-08', 'active'), '2026-12-13T18:00:00Z', '2026-12-14T12:00:00Z');
+    expect(pickWeekView([open], '2026-12-13', at('2026-12-13T19:00:00Z')).needsNextSetup).toBe(true);
+    expect(pickWeekView([open], '2026-12-13', at('2026-12-13T12:00:00Z')).needsNextSetup).toBe(false);
+  });
 });

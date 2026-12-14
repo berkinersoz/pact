@@ -8,8 +8,11 @@ import { RescueSheet } from '../../src/components/RescueSheet';
 import { now } from '../../src/clock';
 import { copy } from '../../src/copy';
 import { errorMessage } from '../../src/errors';
-import { useApiMutation, useCouple, useCurrentPact, useMe, useWeekData } from '../../src/queries';
-import type { CheckinRow, ReactionEmoji } from '../../src/types';
+import {
+  pickWeekView, useApiMutation, useCouple, useCurrentPacts, useMe, useSeason, useWeekData,
+} from '../../src/queries';
+import { ApiFailure } from '../../src/api';
+import type { CheckinRow, PactRow, ReactionEmoji } from '../../src/types';
 import { uploadProof } from '../../src/uploadProof';
 import { Button, Loading, colors, styles } from '../../src/ui';
 
@@ -22,8 +25,11 @@ export default function Week() {
   const router = useRouter();
   const me = useMe();
   const couple = useCouple();
-  const pactQ = useCurrentPact();
-  const pact = pactQ.data ?? null;
+  const pactQ = useCurrentPacts();
+  const season = useSeason();
+  const tz = couple.data?.couple.timezone;
+  const view = tz && pactQ.data ? pickWeekView(pactQ.data, localDate(new Date(), tz), now().getTime()) : null;
+  const pact = view?.current ?? null;
   const week = useWeekData(pact && pact.status !== 'draft' ? pact.id : undefined);
   const checkIn = useApiMutation<unknown, { habitId: string; localDate: string; photoPath?: string }>('checkIn');
   const undo = useApiMutation<unknown, { checkinId: string }>('undoCheckIn');
@@ -32,6 +38,7 @@ export default function Week() {
 
   const [busy, setBusy] = useState<string[]>([]);
   const [failed, setFailed] = useState<Record<string, Kind>>({});
+  const [finalized, setFinalized] = useState(false);
   const [photoFailed, setPhotoFailed] = useState<string | null>(null);
   const [rescuing, setRescuing] = useState(false);
   const [rescueError, setRescueError] = useState<string | null>(null);
@@ -45,30 +52,51 @@ export default function Week() {
     </View>
   );
 
-  if (pactQ.isError || couple.isError || week.isError || me.isError) {
+  if (pactQ.isError || couple.isError || week.isError || me.isError || season.isError) {
     return (
       <View style={styles.screen}>
         {header}
         <Text style={styles.error}>{copy.errors.loadFailed}</Text>
         <Button title={copy.errors.retry} onPress={() => {
-          void pactQ.refetch(); void couple.refetch(); void week.refetch(); void me.refetch();
+          void pactQ.refetch(); void couple.refetch(); void week.refetch(); void me.refetch(); void season.refetch();
         }} />
       </View>
     );
   }
-  if (!couple.data || !me.data || pactQ.isPending) return <Loading label={copy.loading} />;
+  if (!couple.data || !me.data || !view || season.isPending) return <Loading label={copy.loading} />;
 
-  const goSetup = (title: string, body: string) => (
+  // Without an active Dream the setup form is a dead end: send them to start one instead.
+  const dreamActive = season.data?.status === 'active';
+  const goCard = (title: string, body: string, target: string) => (
+    <Pressable key={title} accessibilityRole="button" style={s.setupCard} onPress={() => router.push(target as never)}>
+      <Text style={s.setupTitle}>{title}</Text>
+      <Text style={styles.body}>{body}</Text>
+    </Pressable>
+  );
+  const settleCard = (p: PactRow) => (
+    <Pressable key={`settle-${p.id}`} accessibilityRole="button" style={s.setupCard} onPress={() => router.push(`/settle/${p.id}` as never)}>
+      <Text style={s.setupTitle}>{t.settleTitle}</Text>
+      <Text style={styles.body}>{t.settleBody}</Text>
+    </Pressable>
+  );
+  const setupCard = () =>
+    dreamActive ? goCard(t.setupTitle, t.setupBody, '/pact/setup') : goCard(t.dreamTitle, t.dreamBody, '/dream/new');
+  // Cards that sit above the week: an earlier week still settling, then next week's pact.
+  const banners = [
+    view.settling && settleCard(view.settling),
+    view.nextDraft && goCard(t.finishTitle, t.finishBody, '/pact/setup'),
+    view.needsNextSetup &&
+      (dreamActive ? goCard(t.nextTitle, t.nextBody, '/pact/setup') : goCard(t.dreamTitle, t.dreamBody, '/dream/new')),
+  ];
+  const goSetup = (card: React.ReactNode) => (
     <View style={styles.screen}>
       {header}
-      <Pressable accessibilityRole="button" style={s.setupCard} onPress={() => router.push('/pact/setup' as never)}>
-        <Text style={s.setupTitle}>{title}</Text>
-        <Text style={styles.body}>{body}</Text>
-      </Pressable>
+      {banners}
+      {card}
     </View>
   );
-  if (!pact) return goSetup(t.setupTitle, t.setupBody);
-  if (pact.status === 'draft') return goSetup(t.finishTitle, t.finishBody);
+  if (!pact) return goSetup(setupCard());
+  if (pact.status === 'draft') return goSetup(goCard(t.finishTitle, t.finishBody, '/pact/setup'));
   if (!week.data) return <Loading label={copy.loading} />;
 
   const { timezone, id: coupleId } = couple.data.couple;
@@ -88,10 +116,13 @@ export default function Week() {
     const k = key(habitId, date);
     mark(k, true);
     setFailed(({ [k]: _drop, ...rest }) => rest);
+    setFinalized(false);
     try {
       await call();
-    } catch {
-      setFailed((f) => ({ ...f, [k]: kind }));
+    } catch (e) {
+      // A finalized week cannot change: say so instead of offering a retry that can never work.
+      if (e instanceof ApiFailure && e.code === 'week_finalized') setFinalized(true);
+      else setFailed((f) => ({ ...f, [k]: kind }));
     } finally {
       mark(k, false);
     }
@@ -170,12 +201,9 @@ export default function Week() {
     <View style={styles.screen}>
       {header}
       <ScrollView contentContainerStyle={s.list}>
-        {settleOpen && (
-          <Pressable accessibilityRole="button" style={s.setupCard} onPress={() => router.push(`/settle/${pact.id}` as never)}>
-            <Text style={s.setupTitle}>{t.settleTitle}</Text>
-            <Text style={styles.body}>{t.settleBody}</Text>
-          </Pressable>
-        )}
+        {finalized && <Text style={styles.error}>{copy.errors.week_finalized}</Text>}
+        {banners}
+        {settleOpen && settleCard(pact)}
         <Text style={styles.label}>{t.myHeading}</Text>
         {mine.map((h) => card(h, true))}
         {partner && <Text style={styles.label}>{t.partnerHeading(partnerName)}</Text>}
