@@ -56,3 +56,21 @@ export async function callApi(
   try { body = JSON.parse(text); } catch { body = text; }
   return { status: res.status, body };
 }
+
+export async function makeCouple(
+  opts: { premium?: boolean; timezone?: string } = {},
+): Promise<{ a: TestUser; b: TestUser; coupleId: string }> {
+  const [a, b] = await Promise.all([makeUser(), makeUser()]);
+  const created = await callApi(a.client, 'createCouple', { timezone: opts.timezone ?? 'Europe/London', displayName: 'A' });
+  if (created.status !== 200) throw new Error(`createCouple failed: ${JSON.stringify(created.body)}`);
+  const coupleId: string = created.body.data.coupleId;
+  const inv = await callApi(a.client, 'createInvite');
+  if (inv.status !== 200) throw new Error(`createInvite failed: ${JSON.stringify(inv.body)}`);
+  const acc = await callApi(b.client, 'acceptInvite', { code: inv.body.data.code, displayName: 'B' });
+  if (acc.status !== 200) throw new Error(`acceptInvite failed: ${JSON.stringify(acc.body)}`);
+  if (opts.premium) {
+    const { error } = await admin.from('couples').update({ is_premium: true }).eq('id', coupleId);
+    if (error) throw error;
+  }
+  return { a, b, coupleId };
+}

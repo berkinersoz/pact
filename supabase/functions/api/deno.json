@@ -1,0 +1,8 @@
+{
+  "imports": {
+    "date-fns": "npm:date-fns@^4",
+    "@date-fns/tz": "npm:@date-fns/tz@^1",
+    "zod": "npm:zod@^4",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@^2"
+  }
+}

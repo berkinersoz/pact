@@ -465,6 +465,14 @@
     // },
   },
 
+  // The api function verifies the user's JWT itself so it can answer 401 in the
+  // API's own error shape ({ ok: false, code: "unauthenticated" }).
+  "functions": {
+    "api": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
