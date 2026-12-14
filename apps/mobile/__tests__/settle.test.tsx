@@ -169,6 +169,44 @@ describe('reveal', () => {
     expect(api).not.toHaveBeenCalled();
   });
 
+  test('a re-entered waiting screen keeps polling and reveals from the start when the partner settles', async () => {
+    seed({ pacts: [pact({ settle_confirmed_by: ['u1'] })] });
+    await ui(<Settle />);
+    expect(await screen.findByText(t.waiting('Alex'))).toBeTruthy();
+    expect(screen.queryByText(t.delivered)).toBeNull();
+    mockDb.pacts = [pact({ status: 'settled', stamp: true, settle_confirmed_by: ['u1', 'u2'] })];
+    mockDb.week_results = [result('p1', 'u1', 'delivered', null, 'none'), result('p1', 'u2', 'delivered', null, 'none')];
+    expect(await screen.findByText(t.delivered)).toBeTruthy();
+    expect(screen.queryByText(t.waiting('Alex'))).toBeNull();
+    expect(screen.queryByText(t.stamp)).toBeNull();
+    await fireEvent.press(screen.getByText(t.next));
+    expect(screen.getByText(t.stamp)).toBeTruthy();
+  });
+
+  test('a non-final confirm does not step through a preview', async () => {
+    api.mockResolvedValue({ ...preview(), finalized: false });
+    await ui(<Settle />);
+    await fireEvent.press(await screen.findByText(t.confirm));
+    await screen.findByText(t.waiting('Alex'));
+    expect(screen.queryByText(t.delivered)).toBeNull();
+    expect(screen.queryByText(t.next)).toBeNull();
+  });
+
+  test('a partner-driven settle refreshes history and the season stamps', async () => {
+    seed({ pacts: [pact({ settle_confirmed_by: ['u1'] })], seasons: [{ id: 's1', couple_id: 'c1', status: 'active', created_at: '' }] });
+    const { QueryClient } = jest.requireActual('@tanstack/react-query');
+    const spy = jest.spyOn(QueryClient.prototype, 'invalidateQueries');
+    await ui(<Settle />);
+    await screen.findByText(t.waiting('Alex'));
+    spy.mockClear();
+    mockDb.pacts = [pact({ status: 'settled', stamp: true, settle_confirmed_by: ['u1', 'u2'] })];
+    mockDb.week_results = [result('p1', 'u1', 'delivered', null, 'none'), result('p1', 'u2', 'delivered', null, 'none')];
+    await screen.findByText(t.delivered);
+    const keys = spy.mock.calls.map((c: any[]) => JSON.stringify(c[0].queryKey));
+    expect(keys).toEqual(expect.arrayContaining([JSON.stringify(['results']), JSON.stringify(['season']), JSON.stringify(['pact'])]));
+    spy.mockRestore();
+  });
+
   test('a settled pact shows its stored result at once', async () => {
     seed({
       pacts: [pact({ status: 'settled', stamp: false })],

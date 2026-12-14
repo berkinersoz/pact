@@ -44,7 +44,7 @@ export const invalidates: Record<ActionName, readonly QueryKey[]> = {
   react: [queryKeys.pact],
   rescue: [queryKeys.pact, queryKeys.results],
   confirmSettle: [queryKeys.pact, queryKeys.season, queryKeys.results],
-  serveForfeit: [queryKeys.results],
+  serveForfeit: [queryKeys.results, queryKeys.pact, queryKeys.season],
   deleteAccount: [],
 };
 
