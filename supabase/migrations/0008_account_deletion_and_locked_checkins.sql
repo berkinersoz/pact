@@ -69,6 +69,8 @@ begin
   values (p_habit, p_user, p_date, p_photo)
   on conflict (habit_id, local_date) do nothing;
   select c.id into v_id from checkins c where c.habit_id = p_habit and c.local_date = p_date;
+  -- A racing undo may have removed the row between insert and select: return no row; the caller retries.
+  if v_id is null then return; end if;
   if p_photo is not null then
     update checkins set photo_path = p_photo where id = v_id and photo_path is null;
   end if;
@@ -96,3 +98,28 @@ end;
 $$;
 revoke execute on function undo_check_in(uuid) from public, anon, authenticated;
 grant execute on function undo_check_in(uuid) to service_role;
+
+-- Object names in the proofs bucket under a prefix (nested paths included), for
+-- account deletion. `starts_with` avoids LIKE-escaping surprises. Service role only.
+create function storage_object_names(p_prefix text, p_limit int default 1000)
+returns setof text
+language sql stable set search_path = public as $$
+  select o.name from storage.objects o
+   where o.bucket_id = 'proofs' and starts_with(o.name, p_prefix)
+   order by o.name limit p_limit;
+$$;
+revoke execute on function storage_object_names(text, int) from public, anon, authenticated;
+grant execute on function storage_object_names(text, int) to service_role;
+
+-- Photo paths referenced by check-ins and rescues (of either partner) on a couple's
+-- draft/active pacts, i.e. the pacts delete_account_data removes. Service role only.
+create function open_pact_photo_paths(p_couple uuid) returns setof text
+language sql stable set search_path = public as $$
+  select c.photo_path from checkins c join habits h on h.id = c.habit_id join pacts p on p.id = h.pact_id
+   where p.couple_id = p_couple and p.status in ('draft', 'active') and c.photo_path is not null
+  union
+  select r.photo_path from rescues r join pacts p on p.id = r.pact_id
+   where p.couple_id = p_couple and p.status in ('draft', 'active') and r.photo_path is not null;
+$$;
+revoke execute on function open_pact_photo_paths(uuid) from public, anon, authenticated;
+grant execute on function open_pact_photo_paths(uuid) to service_role;

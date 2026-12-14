@@ -12,6 +12,10 @@ async function listFolder(path: string) {
   if (error) throw error;
   return data.filter((o) => o.id);
 }
+async function exists(path: string) {
+  const { data, error } = await admin.storage.from('proofs').download(path);
+  return !error && !!data;
+}
 
 describe('deleteAccount', () => {
   it('deleting A leaves B alone with no active pact and able to createInvite', async () => {
@@ -71,6 +75,32 @@ describe('deleteAccount', () => {
     expect((await callApi(m.a.client, 'deleteAccount')).status).toBe(200);
     expect(await listFolder(`${m.coupleId}/${m.a.id}`)).toEqual([]);
     expect(await listFolder(`${m.coupleId}/${m.b.id}`)).toHaveLength(1);
+  });
+
+  it('removes nested objects under the deleted user prefix too', async () => {
+    const m = await makeCouple();
+    const nested = `${m.coupleId}/${m.a.id}/pact1/sub/n.jpg`;
+    const top = `${m.coupleId}/${m.a.id}/t.jpg`;
+    const keep = `${m.coupleId}/${m.b.id}/pact1/keep.jpg`;
+    for (const p of [nested, top, keep]) await upload(p);
+    expect((await callApi(m.a.client, 'deleteAccount')).status).toBe(200);
+    expect(await exists(nested)).toBe(false);
+    expect(await exists(top)).toBe(false);
+    expect(await exists(keep)).toBe(true);
+  });
+
+  it("removes the partner's photos on the draft/active pacts that deletion removes, keeps others", async () => {
+    const m = await makeActivePact();
+    const ci = `${m.coupleId}/${m.b.id}/${m.pactId}/ci.jpg`;
+    const rs = `${m.coupleId}/${m.b.id}/rescue.jpg`;
+    const other = `${m.coupleId}/${m.b.id}/unrelated.jpg`;
+    for (const p of [ci, rs, other]) await upload(p);
+    await admin.from('checkins').insert({ habit_id: m.habitB, user_id: m.b.id, local_date: '2027-01-05', photo_path: ci });
+    await admin.from('rescues').insert({ pact_id: m.pactId, rescuer_id: m.b.id, rescued_id: m.a.id, act: 'coffee', photo_path: rs });
+    expect((await callApi(m.a.client, 'deleteAccount')).status).toBe(200);
+    expect(await exists(ci)).toBe(false);
+    expect(await exists(rs)).toBe(false);
+    expect(await exists(other)).toBe(true);
   });
 
   it('a user with no couple just has their auth user deleted', async () => {

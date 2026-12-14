@@ -58,11 +58,20 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   }
 
   // One SQL function takes a share lock on the pact (serialising with finalize_pact) and writes.
-  const { data: rows, error: iErr } = await db.rpc('check_in', {
-    p_habit: habit.id, p_user: c.userId, p_date: date, p_photo: p.photoPath ?? null,
-  });
-  dbFail(iErr);
-  const row = (rows as { checkin_id: string }[] | null)?.[0];
-  if (!row) throw new ApiError('week_finalized', 409, 'This week is finalized.');
+  // An empty result after the open-check means a racing undo removed the row: retry once.
+  let row: { checkin_id: string } | undefined;
+  for (let attempt = 0; attempt < 2 && !row; attempt++) {
+    const { data: rows, error: iErr } = await db.rpc('check_in', {
+      p_habit: habit.id, p_user: c.userId, p_date: date, p_photo: p.photoPath ?? null,
+    });
+    dbFail(iErr);
+    row = (rows as { checkin_id: string }[] | null)?.[0];
+    if (!row && attempt === 0) {
+      const { data: cur, error: cErr } = await db.from('pacts').select('status, finalize_at').eq('id', pact.id).single();
+      dbFail(cErr);
+      assertPactOpen(cur as Pick<PactRow, 'status' | 'finalize_at'>, c.now);
+    }
+  }
+  if (!row) throw new ApiError('internal', 500, 'Could not record the check-in; please retry.');
   return { checkinId: row.checkin_id, count: await countFor(habit.id), target: habit.target_per_week as number };
 }
