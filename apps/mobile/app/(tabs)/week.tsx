@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HabitCard } from '../../src/components/HabitCard';
 import { RescueSheet } from '../../src/components/RescueSheet';
+import { now } from '../../src/clock';
 import { copy } from '../../src/copy';
 import { errorMessage } from '../../src/errors';
 import { useApiMutation, useCouple, useCurrentPact, useMe, useWeekData } from '../../src/queries';
@@ -77,6 +78,7 @@ export default function Week() {
   const today = localDate(new Date(), timezone);
   const activation = pact.activation_date ?? pact.week_start;
   const open = pact.status === 'active' && Date.now() < Date.parse(pact.finalize_at);
+  const settleOpen = pact.status === 'active' && now().getTime() >= Date.parse(pact.settle_opens_at);
   const { habits, checkins, reactions, rescues } = week.data;
 
   const mark = (k: string, on: boolean) => setBusy((b) => (on ? [...b, k] : b.filter((x) => x !== k)));
@@ -168,6 +170,12 @@ export default function Week() {
     <View style={styles.screen}>
       {header}
       <ScrollView contentContainerStyle={s.list}>
+        {settleOpen && (
+          <Pressable accessibilityRole="button" style={s.setupCard} onPress={() => router.push(`/settle/${pact.id}` as never)}>
+            <Text style={s.setupTitle}>{t.settleTitle}</Text>
+            <Text style={styles.body}>{t.settleBody}</Text>
+          </Pressable>
+        )}
         <Text style={styles.label}>{t.myHeading}</Text>
         {mine.map((h) => card(h, true))}
         {partner && <Text style={styles.label}>{t.partnerHeading(partnerName)}</Text>}

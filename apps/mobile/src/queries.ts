@@ -4,7 +4,7 @@ import { api, type ActionName, type ApiFailure } from './api';
 import { readPendingInvite } from './invite';
 import { supabase } from './supabase';
 import type {
-  ActiveForfeitRow, CheckinRow, CommitmentRow, CoupleRow, ForfeitItemRow, HabitRow, MemberRow, PactRow, ReactionRow, RescueRow, SeasonRow,
+  ActiveForfeitRow, CheckinRow, CommitmentRow, CoupleRow, ForfeitItemRow, HabitRow, MemberRow, PactRow, ReactionRow, RescueRow, SeasonRow, WeekResultRow,
 } from './types';
 
 // Reads go straight to the tables (RLS limits them to the caller's couple);
@@ -118,15 +118,77 @@ export function usePactWeekStarts() {
   });
 }
 
-/** The couple's active Dream season, or null. */
+/** The couple's latest Dream season (active, earned or missed), or null if they never had one. */
 export function useSeason() {
   return useQuery({
     queryKey: queryKeys.season,
     queryFn: async (): Promise<SeasonRow | null> => {
       if (!(await sessionUser())) return null;
-      const { data, error } = await supabase.from('seasons').select('*').eq('status', 'active').maybeSingle();
+      const { data, error } = await supabase.from('seasons').select('*')
+        .order('created_at', { ascending: false }).limit(1).maybeSingle();
       if (error) throw error;
       return (data as SeasonRow | null) ?? null;
+    },
+  });
+}
+
+/** Settled pacts of a season that earned a stamp. */
+export function useSeasonStamps(seasonId: string | undefined) {
+  return useQuery({
+    queryKey: [...queryKeys.pact, 'stamps', seasonId],
+    enabled: !!seasonId,
+    queryFn: async (): Promise<number> => {
+      const { data, error } = await supabase.from('pacts').select('id')
+        .eq('season_id', seasonId!).eq('status', 'settled').eq('stamp', true);
+      if (error) throw error;
+      return (data ?? []).length;
+    },
+  });
+}
+
+/** One pact by id; `refetchInterval` polls while waiting for the partner. */
+export function usePact(pactId: string | undefined, options: { refetchInterval?: (pact: PactRow | null | undefined) => number | false } = {}) {
+  return useQuery({
+    queryKey: [...queryKeys.pact, 'one', pactId],
+    enabled: !!pactId,
+    refetchInterval: (q) => options.refetchInterval?.(q.state.data) ?? false,
+    queryFn: async (): Promise<PactRow | null> => {
+      const { data, error } = await supabase.from('pacts').select('*').eq('id', pactId!).maybeSingle();
+      if (error) throw error;
+      return (data as PactRow | null) ?? null;
+    },
+  });
+}
+
+/** Stored per-partner results of one pact. */
+export function useWeekResults(pactId: string | undefined) {
+  return useQuery({
+    queryKey: [...queryKeys.results, 'pact', pactId],
+    enabled: !!pactId,
+    queryFn: async (): Promise<WeekResultRow[]> => {
+      const { data, error } = await supabase.from('week_results').select('*').eq('pact_id', pactId!);
+      if (error) throw error;
+      return (data ?? []) as WeekResultRow[];
+    },
+  });
+}
+
+export type HistoryWeek = { pact: PactRow; results: WeekResultRow[] };
+
+/** Settled pacts with their results, newest first. */
+export function useHistory() {
+  return useQuery({
+    queryKey: [...queryKeys.results, 'history'],
+    queryFn: async (): Promise<HistoryWeek[]> => {
+      if (!(await sessionUser())) return [];
+      const pacts = await supabase.from('pacts').select('*').eq('status', 'settled').order('week_start', { ascending: false });
+      if (pacts.error) throw pacts.error;
+      const rows = ((pacts.data ?? []) as PactRow[]).sort((a, b) => b.week_start.localeCompare(a.week_start));
+      if (rows.length === 0) return [];
+      const results = await supabase.from('week_results').select('*').in('pact_id', rows.map((p) => p.id));
+      if (results.error) throw results.error;
+      const all = (results.data ?? []) as WeekResultRow[];
+      return rows.map((pact) => ({ pact, results: all.filter((r) => r.pact_id === pact.id) }));
     },
   });
 }

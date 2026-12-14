@@ -71,3 +71,14 @@ describe('guardRedirect', () => {
     expect(guardRedirect(signedIn, ['pact', 'edit'])).toBeNull();
   });
 });
+
+describe('after a season ends (earned or missed)', () => {
+  const over = { ...signedIn, hasActiveSeason: false, hadSeason: true };
+  test('the couple stays in the tabs instead of being sent to dream/new', () => {
+    expect(entryRoute(over)).toBe('/(tabs)/week');
+    expect(guardRedirect(over, ['(tabs)', 'dream'])).toBeNull();
+  });
+  test('and may open dream/new to start another season', () => {
+    expect(guardRedirect(over, ['dream', 'new'])).toBeNull();
+  });
+});

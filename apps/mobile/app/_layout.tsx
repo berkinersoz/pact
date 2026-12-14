@@ -57,7 +57,7 @@ function Gate() {
       // me.data must be this session's user, not rows cached before a sign-in.
       me.isSuccess && me.data?.userId === userId && pending.isSuccess && (!inCouple || (season.isSuccess && couple.isSuccess))
     ) {
-      state = { session: true, inCouple, hasPartner: !!couple.data?.partner, hasActiveSeason: !!season.data, pendingInvite: pending.data ?? null };
+      state = { session: true, inCouple, hasPartner: !!couple.data?.partner, hasActiveSeason: season.data?.status === 'active', hadSeason: !!season.data, pendingInvite: pending.data ?? null };
     }
   }
 

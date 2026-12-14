@@ -5,13 +5,15 @@ export type EntryState = {
   /** In a couple whose other seat is filled. */
   hasPartner: boolean;
   hasActiveSeason: boolean;
+  /** A season existed before (earned or missed): the Dream tab shows it and offers a new one. */
+  hadSeason?: boolean;
   pendingInvite: string | null;
 };
 
 /**
  * Where a user belongs: no session → sign-in; a pending invite and no partner yet (no couple, or a
  * solo couple: the backend lets a solo member join another couple) → join; no couple → onboarding;
- * no partner → invite; no Dream → dream/new; else the week.
+ * no partner → invite; never had a Dream → dream/new; else the week.
  */
 export function entryRoute(s: EntryState): string {
   if (!s.session) return '/sign-in';
@@ -20,7 +22,7 @@ export function entryRoute(s: EntryState): string {
   }
   if (!s.inCouple) return '/onboarding';
   if (!s.hasPartner) return '/onboarding/invite';
-  if (!s.hasActiveSeason) return '/dream/new';
+  if (!s.hasActiveSeason && !s.hadSeason) return '/dream/new';
   return '/(tabs)/week';
 }
 
@@ -50,6 +52,6 @@ export function guardRedirect(s: EntryState | null, segments: readonly string[])
   // Set up: anything but the entry screens.
   const onEntryScreen =
     first === undefined || first === 'index' || first === 'sign-in' || first === 'onboarding' ||
-    (first === 'dream' && second === 'new');
+    (first === 'dream' && second === 'new' && !(s.hadSeason && !s.hasActiveSeason));
   return onEntryScreen ? target : null;
 }

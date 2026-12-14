@@ -72,7 +72,7 @@ test('no active season goes to dream/new', async () => {
 test('a ready couple lands on the week tab', async () => {
   mockSession = { user: { id: 'u1' } };
   mockMe = { userId: 'u1', member: { couple_id: 'c1' } };
-  mockSeason = { id: 's1' };
+  mockSeason = { id: 's1', status: 'active' };
   await renderRouter(routes, { initialUrl: '/sign-in' });
   await waitFor(() => expect(screen).toHavePathname('/week'));
 });
