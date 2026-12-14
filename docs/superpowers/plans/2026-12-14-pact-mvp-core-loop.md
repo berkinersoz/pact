@@ -155,7 +155,7 @@ test('addWeeks', () => { expect(addWeeks('2026-12-28', 2)).toBe('2027-01-11'); }
   - `maxHabits(isPremium: boolean): 1 | 3`
   - `daysLeftInWeek(weekStart: string, activationDate: string): number` — activation date to `weekEnd(weekStart)` inclusive; 7 if activation is before the week
   - `validateHabits(habits: HabitDraft[], opts: { isPremium: boolean; weekStart: string; activationDate: string }): DraftError | null`
-  - `setupWeekOptions(today: string, settleWeekday: number, existingWeekStarts: string[]): string[]` — week starts a pact may be created for: the week containing `today` (unless `today` is its last day) and the next week, each dropped if any of its dates overlaps an existing pact's 7 dates; if the next week overlaps, the week after it is offered instead
+  - `setupWeekOptions(today: string, settleWeekday: number, existingWeekStarts: string[]): string[]` — week starts a pact may be created for: the week containing `today` (unless `today` is its last day) and the next week, each dropped if any of its dates overlaps an existing pact's 7 dates; if the next week overlaps, step forward a week at a time until one is overlap-free
   - `checkinDateAllowed(date: string, weekStart: string, activationDate: string, today: string): boolean`
 
 - [ ] **Step 1: Write the failing tests**
