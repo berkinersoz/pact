@@ -76,6 +76,19 @@ describe('demo mode', () => {
     expect(screen.queryByText(/Demo/)).toBeNull();
   });
 
+  test('flag on but __DEV__ false (release build): no demo buttons render', async () => {
+    process.env.EXPO_PUBLIC_DEMO = '1';
+    const g = globalThis as { __DEV__?: boolean };
+    const prev = g.__DEV__;
+    g.__DEV__ = false;
+    try {
+      await render(<SignIn />);
+      expect(screen.queryByText(/Demo/)).toBeNull();
+    } finally {
+      g.__DEV__ = prev;
+    }
+  });
+
   test('flag on: the buttons sign in with the demo credentials', async () => {
     process.env.EXPO_PUBLIC_DEMO = '1';
     await render(<SignIn />);

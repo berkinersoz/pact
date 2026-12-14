@@ -243,6 +243,20 @@ describe('settings', () => {
       await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'));
     });
 
+    test('flag on but __DEV__ false (release build): no switch button', async () => {
+      process.env.EXPO_PUBLIC_DEMO = '1';
+      mockMe = { data: { userId: 'u1', email: 'alex@demo.pact', member: null } };
+      const g = globalThis as { __DEV__?: boolean };
+      const prev = g.__DEV__;
+      g.__DEV__ = false;
+      try {
+        await ui(<Settings />);
+        expect(screen.queryByText(/Demo/)).toBeNull();
+      } finally {
+        g.__DEV__ = prev;
+      }
+    });
+
     test('flag on but not a demo user: no switch button', async () => {
       process.env.EXPO_PUBLIC_DEMO = '1';
       mockMe = { data: { userId: 'u1', email: 'someone@example.com', member: null } };

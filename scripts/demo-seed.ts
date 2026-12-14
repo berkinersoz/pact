@@ -41,7 +41,7 @@ function loadEnv(): Env {
 }
 
 const env = loadEnv();
-if (!/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\]|host\.docker\.internal)(:|\/|$)/.test(env.url)) {
+if (!/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/.test(env.url)) {
   throw new Error(`Refusing to seed ${env.url}: the demo seed is for a local Supabase only.`);
 }
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -114,7 +114,8 @@ async function main() {
     new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
       .formatToParts(now).map((p) => [p.type, Number(p.value)]),
   ) as { hour: number; minute: number };
-  const minutes = Math.floor(hour2min(parts) / 15) * 15 + 15 + 15;
+  const nowMin = hour2min(parts);
+  const minutes = Math.floor(nowMin / 15) * 15 + 15 + 15;
   const clamped = minutes >= 24 * 60;
   const settleMin = clamped ? 23 * 60 + 45 : minutes;
   const settleTime = `${String(Math.floor(settleMin / 60)).padStart(2, '0')}:${String(settleMin % 60).padStart(2, '0')}`;
@@ -160,6 +161,7 @@ async function main() {
   const { data: habits, error: hErr } = await admin.from('habits').select('id, title, user_id').eq('pact_id', pactId);
   if (hErr) throw hErr;
   const notes: string[] = [];
+  const seeded: Record<string, Record<string, number>> = { Alex: {}, Sam: {} };
   for (const p of plan) {
     for (const [title, n] of Object.entries(counts[p.who.name]!)) {
       const habit = habits!.find((h) => h.user_id === p.who.id && h.title === title)!;
@@ -168,6 +170,7 @@ async function main() {
       const use = picks.length === n ? picks : days.slice(0, n);
       if (use.length < n) notes.push(`${p.who.name} ${title}: only ${use.length} earlier day(s) available this week (wanted ${n}).`);
       for (const d of use) await api(p.who, 'checkIn', { habitId: habit.id, localDate: d });
+      seeded[p.who.name]![title] = use.length;
     }
   }
 
@@ -179,10 +182,16 @@ async function main() {
   console.log(`  Couple     ${coupleId}, premium, time zone ${tz}`);
   console.log(`  Dream      ${DREAM}, ${STAMPS} stamps`);
   console.log(`  Pact       ${pact!.status}, week ${weekStart} to ${today}, activation ${pact!.activation_date}`);
-  console.log('  Alex       Gym 2/3, Read 20 min 4/5');
-  console.log('  Sam        Run 1/3, No phone in bed 2/5');
+  for (const p of plan) {
+    const line = p.habits.map((h) => `${h.title} ${seeded[p.who.name]![h.title] ?? 0}/${h.targetPerWeek}`).join(', ');
+    console.log(`  ${p.who.name.padEnd(10)} ${line}`);
+  }
   console.log(`  Settle-up  opens ${fmt.format(new Date(pact!.settle_opens_at))} (${tz})`);
   if (clamped) console.log('  Note       Settle-up would have been after midnight, so it is set to 23:45.');
+  const minsAway = Math.round((new Date(pact!.settle_opens_at).getTime() - Date.now()) / 60_000);
+  if (minsAway < 15) {
+    console.log(`  WARNING    Settle-up ${minsAway <= 0 ? 'has already opened' : `opens in only ${minsAway} min`}, so there is little or no "before settle" time to play. Re-run earlier in the day, or just play the settle-up flow.`);
+  }
   for (const n of notes) console.log(`  Note       ${n}`);
 }
 
