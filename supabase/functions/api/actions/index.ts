@@ -1,9 +1,12 @@
 import type { z } from 'zod';
 import type { Context } from '../db.ts';
 import * as acceptInvite from './acceptInvite.ts';
+import * as approveForfeit from './approveForfeit.ts';
 import * as createCouple from './createCouple.ts';
 import * as createInvite from './createInvite.ts';
+import * as proposeForfeit from './proposeForfeit.ts';
 import * as setSettleSchedule from './setSettleSchedule.ts';
+import * as vetoForfeit from './vetoForfeit.ts';
 
 export type Action<S extends z.ZodType = z.ZodType> = {
   schema: S;
@@ -16,4 +19,7 @@ export const actions: Record<string, Action> = {
   createInvite,
   acceptInvite,
   setSettleSchedule,
+  approveForfeit,
+  proposeForfeit,
+  vetoForfeit,
 } as Record<string, Action>;

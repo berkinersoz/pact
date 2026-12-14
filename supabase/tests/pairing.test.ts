@@ -101,7 +101,7 @@ describe('pairing', () => {
   it('user already in another couple cannot accept → 409 already_in_couple', async () => {
     const { a } = await soloCouple();
     const inv = await invite(a);
-    const { a: other } = await soloCouple();
+    const { a: other } = await makeCouple();
     const res = await callApi(other.client, 'acceptInvite', { code: inv.code, displayName: 'Ox' });
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('already_in_couple');

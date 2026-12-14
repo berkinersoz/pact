@@ -17,7 +17,9 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   if (invite.created_by === ctx.userId || invite.couple_id === ctx.coupleId) {
     throw new ApiError('own_invite', 409, 'That is your own invite. Send it to your partner.');
   }
-  if (ctx.coupleId) throw new ApiError('already_in_couple', 409, 'You are already in a couple.');
+  // A caller alone in their own couple (they tapped "create" too) may join;
+  // a caller whose couple has a partner may not.
+  if (ctx.coupleId && ctx.partnerId) throw new ApiError('already_in_couple', 409, 'You are already in a couple.');
   if (invite.used_at) throw new ApiError('invite_used', 410, 'That invite has already been used.');
   if (Date.parse(invite.expires_at) <= Date.now()) throw new ApiError('invite_expired', 410, 'That invite has expired.');
 
@@ -33,8 +35,14 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   dbFail(uErr);
   if (!claimed?.length) throw new ApiError('invite_used', 410, 'That invite has already been used.');
 
-  const { error: mErr } = await db.from('members')
-    .insert({ user_id: ctx.userId, couple_id: invite.couple_id, display_name: p.displayName });
+  // Joining moves the caller's membership row (solo callers leave their empty
+  // couple behind) so there is never a moment without a membership.
+  const soloCoupleId = ctx.coupleId;
+  const { error: mErr } = soloCoupleId
+    ? await db.from('members').update({ couple_id: invite.couple_id, display_name: p.displayName })
+      .eq('user_id', ctx.userId).eq('couple_id', soloCoupleId)
+    : await db.from('members')
+      .insert({ user_id: ctx.userId, couple_id: invite.couple_id, display_name: p.displayName });
   if (mErr) {
     // Release the invite so it is not burned by a failed join.
     await db.from('invites').update({ used_at: null }).eq('code', invite.code);
@@ -43,6 +51,16 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
     }
     if (mErr.code === '23505') throw new ApiError('already_in_couple', 409, 'You are already in a couple.');
     dbFail(mErr);
+  }
+  if (soloCoupleId) {
+    // Delete the abandoned couple (cascade) unless someone joined it meanwhile.
+    const { count, error: rErr } = await db.from('members')
+      .select('user_id', { count: 'exact', head: true }).eq('couple_id', soloCoupleId);
+    dbFail(rErr);
+    if (!count) {
+      const { error: dErr } = await db.from('couples').delete().eq('id', soloCoupleId);
+      dbFail(dErr);
+    }
   }
   return { coupleId: invite.couple_id as string };
 }

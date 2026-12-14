@@ -18,7 +18,8 @@ export type ErrorCode =
   | 'week_finalized'
   | 'not_your_habit'
   | 'rescue_not_allowed'
-  | 'settle_not_open';
+  | 'settle_not_open'
+  | 'internal';
 
 export class ApiError extends Error {
   constructor(

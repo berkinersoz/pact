@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FORFEIT_PRESETS } from '../src/presets';
+import { FORFEIT_PRESETS, MONEY_WORDS } from '../src/presets';
 
 describe('FORFEIT_PRESETS', () => {
   it('has 30 unique short items', () => {
@@ -8,6 +8,6 @@ describe('FORFEIT_PRESETS', () => {
     for (const p of FORFEIT_PRESETS) expect(p.length).toBeLessThanOrEqual(40);
   });
   it('contains no money or gambling words', () => {
-    for (const p of FORFEIT_PRESETS) expect(p).not.toMatch(/\$|money|gambl|wager|cash|pay you/i);
+    for (const p of FORFEIT_PRESETS) expect(p).not.toMatch(MONEY_WORDS);
   });
 });
