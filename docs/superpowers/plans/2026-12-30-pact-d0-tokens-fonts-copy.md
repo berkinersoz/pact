@@ -106,7 +106,7 @@ export const motion: { hold: 900; wipe: 450; seal: 450; swipe: 350; holdSlop: 10
 
 **`textPairs`:** `ink` on `bg`, `surface`, `field`, `youSoft`, `partnerSoft`; `muted` on `bg`, `surface`; `onInk` on `ink`; `onFill` on `you`; `onNight` on `night`, `darkButton`, `plum`; `danger` on `bg`, `surface`, `field`: all 4.5. `onFill` on `partner`: 3.
 
-- [ ] **Step 1: Write the failing test.** `contrast(a, b)` is the WCAG formula, written inside the test file.
+- [x] **Step 1: Write the failing test.** `contrast(a, b)` is the WCAG formula, written inside the test file.
 
 ```ts
 import * as RN from 'react-native';
@@ -166,8 +166,8 @@ test('the seal is one closed outline inside its box', () => {
 
 If `spyOn` can't replace `useColorScheme` (it is a getter in some versions), mock `react-native/Libraries/Utilities/useColorScheme` instead; the assertions stay.
 
-- [ ] **Step 2:** Run `cd apps/mobile && npx jest ui/theme`. Expected: FAIL, cannot find module `../../src/ui/theme`.
-- [ ] **Step 3: Write `theme.ts`** with the values above and:
+- [x] **Step 2:** Run `cd apps/mobile && npx jest ui/theme`. Expected: FAIL, cannot find module `../../src/ui/theme`.
+- [x] **Step 3: Write `theme.ts`** with the values above and:
 
 | Style | `fontFamily` | Size / line |
 | --- | --- | --- |
@@ -182,14 +182,14 @@ If `spyOn` can't replace `useColorScheme` (it is a getter in some versions), moc
 
   The Newsreader styles get `letterSpacing` of −1% of their size, as on the boards. `youFill` stops: `#FFCC80` at 0, `#FFA235` at 1. `promise` stops: `#FFA735` at 0, `#F08C6E` at 0.55, `#C452F0` at 1.
 
-- [ ] **Step 4: Write `seal.ts`.** Every D board uses this path:
+- [x] **Step 4: Write `seal.ts`.** Every D board uses this path:
 
 ```
 M44.3 4.2Q50.0 1.1 55.7 4.2Q61.4 7.3 67.9 7.5Q74.4 7.7 77.9 13.2Q81.3 18.7 86.8 22.1Q92.3 25.6 92.5 32.1Q92.7 38.6 95.8 44.3Q98.9 50.0 95.8 55.7Q92.7 61.4 92.5 67.9Q92.3 74.4 86.8 77.9Q81.3 81.3 77.9 86.8Q74.4 92.3 67.9 92.5Q61.4 92.7 55.7 95.8Q50.0 98.9 44.3 95.8Q38.6 92.7 32.1 92.5Q25.6 92.3 22.1 86.8Q18.7 81.3 13.2 77.9Q7.7 74.4 7.5 67.9Q7.3 61.4 4.2 55.7Q1.1 50.0 4.2 44.3Q7.3 38.6 7.5 32.1Q7.7 25.6 13.2 22.1Q18.7 18.7 22.1 13.2Q25.6 7.7 32.1 7.5Q38.6 7.3 44.3 4.2Z
 ```
 
-- [ ] **Step 5:** Run `npx jest ui/theme && npx tsc --noEmit`. Expected: all pass, no type errors.
-- [ ] **Step 6:** Commit `ui: variant D tokens and the seal`.
+- [x] **Step 5:** Run `npx jest ui/theme && npx tsc --noEmit`. Expected: all pass, no type errors.
+- [x] **Step 6:** Commit `ui: variant D tokens and the seal`.
 
 ### Task 2: Fonts and the app's frame
 
@@ -202,8 +202,8 @@ M44.3 4.2Q50.0 1.1 55.7 4.2Q61.4 7.3 67.9 7.5Q74.4 7.7 77.9 13.2Q81.3 18.7 86.8 
 - Consumes: `useTheme()`, `SEAL_PATH`
 - Produces: `useAppFonts(): boolean`, true once the four files are loaded or loading ended with an error
 
-- [ ] **Step 1:** Add `expo-font` `~58.0.12`, `@expo-google-fonts/newsreader` `^0.4.1` and `@expo-google-fonts/inter` `^0.4.3` to `@pact/mobile`, then `npm install` at the root. Expected: `npx jest` still 82 of 82.
-- [ ] **Step 2: Write the failing tests** in `rootLayout.test.tsx`, with `expo-font` and `expo-splash-screen` mocked and `mockFonts` defaulting to `[true, null]`:
+- [x] **Step 1:** Add `expo-font` `~58.0.12`, `@expo-google-fonts/newsreader` `^0.4.1` and `@expo-google-fonts/inter` `^0.4.3` to `@pact/mobile`, then `npm install` at the root. Expected: `npx jest` still 82 of 82.
+- [x] **Step 2: Write the failing tests** in `rootLayout.test.tsx`, with `expo-font` and `expo-splash-screen` mocked and `mockFonts` defaulting to `[true, null]`:
 
 ```tsx
 test('the splash screen stays until the fonts are ready', async () => {
@@ -229,12 +229,12 @@ test('loads exactly the four files the design uses', async () => {
 });
 ```
 
-- [ ] **Step 3:** Run `npx jest rootLayout`. Expected: the first and third new tests FAIL (the splash hides at once; `useFonts` is never called).
-- [ ] **Step 4: Write `fonts.ts`.** Import each file from its own path (`@expo-google-fonts/inter/400Regular`), so the bundle doesn't take every weight. Call `useFonts` from `expo-font`.
-- [ ] **Step 5: Change `_layout.tsx`.** `RootLayout` calls `useAppFonts()` and passes the result to `Gate`, which hides the splash screen only when `ready && fontsReady`. The stack gets `contentStyle: { backgroundColor: theme.bg }`, and an effect sets the same colour with `SystemUI.setBackgroundColorAsync`, so no white shows between screens in dark mode.
-- [ ] **Step 6: Splash screen.** In `app.json`, set the splash plugin to `"backgroundColor": "#F9F6F1"`, `"dark": { "backgroundColor": "#181614", "image": "./assets/images/splash-icon.png" }`, `"imageWidth": 96`. Replace `splash-icon.png` with the seal in `#FFB04A` on transparent, 512 × 512, drawn from `SEAL_PATH`.
-- [ ] **Step 7:** Run `npx jest && npx tsc --noEmit && npx expo export --platform ios --output-dir <scratch>`. Expected: all pass; the export lists exactly four `.ttf` files from the two font packages.
-- [ ] **Step 8:** Commit `mobile: load the design's fonts and match the splash screen`.
+- [x] **Step 3:** Run `npx jest rootLayout`. Expected: the first and third new tests FAIL (the splash hides at once; `useFonts` is never called).
+- [x] **Step 4: Write `fonts.ts`.** Import each file from its own path (`@expo-google-fonts/inter/400Regular`), so the bundle doesn't take every weight. Call `useFonts` from `expo-font`.
+- [x] **Step 5: Change `_layout.tsx`.** `RootLayout` calls `useAppFonts()` and passes the result to `Gate`, which hides the splash screen only when `ready && fontsReady`. The stack gets `contentStyle: { backgroundColor: theme.bg }`, and an effect sets the same colour with `SystemUI.setBackgroundColorAsync`, so no white shows between screens in dark mode.
+- [x] **Step 6: Splash screen.** In `app.json`, set the splash plugin to `"backgroundColor": "#F9F6F1"`, `"dark": { "backgroundColor": "#181614", "image": "./assets/images/splash-icon.png" }`, `"imageWidth": 96`. Replace `splash-icon.png` with the seal in `#FFB04A` on transparent, 512 × 512, drawn from `SEAL_PATH`.
+- [x] **Step 7:** Run `npx jest && npx tsc --noEmit && npx expo export --platform ios --output-dir <scratch>`. Expected: all pass; the export lists exactly four `.ttf` files from the two font packages.
+- [x] **Step 8:** Commit `mobile: load the design's fonts and match the splash screen`.
 
 ### Task 3: Copy rules
 
@@ -244,7 +244,7 @@ test('loads exactly the four files the design uses', async () => {
 
 **Interfaces, produced:** `bannedWords(text: string): string[]`, the banned words found, lower case, in order. `MONEY_WORDS` in `presets.ts` stays as it is: it checks favours that people type, which may say "late".
 
-- [ ] **Step 1: Write the failing core test.**
+- [x] **Step 1: Write the failing core test.**
 
 ```ts
 describe('bannedWords', () => {
@@ -265,10 +265,10 @@ describe('bannedWords', () => {
 });
 ```
 
-- [ ] **Step 2:** Run `npm test -w @pact/core`. Expected: FAIL, `bannedWords` is not exported.
-- [ ] **Step 3: Write `words.ts`:** whole words, any case, both apostrophes. The list: `behind`, `missed`, `late`, `failed`, `lazy`, `still haven't`, `bet`, `bets`, `betting`, `money`, `cash`, `stake`, `stakes`, `jackpot`, anything starting with `gambl` or `wager`, and `$`.
-- [ ] **Step 4:** Run it again. Expected: PASS.
-- [ ] **Step 5: Write the failing app test.** `stringsIn(value, path)` walks objects and arrays; a function is called with `'Sam'` for each of its parameters.
+- [x] **Step 2:** Run `npm test -w @pact/core`. Expected: FAIL, `bannedWords` is not exported.
+- [x] **Step 3: Write `words.ts`:** whole words, any case, both apostrophes. The list: `behind`, `missed`, `late`, `failed`, `lazy`, `still haven't`, `bet`, `bets`, `betting`, `money`, `cash`, `stake`, `stakes`, `jackpot`, anything starting with `gambl` or `wager`, and `$`.
+- [x] **Step 4:** Run it again. Expected: PASS.
+- [x] **Step 5: Write the failing app test.** `stringsIn(value, path)` walks objects and arrays; a function is called with `'Sam'` for each of its parameters.
 
 ```ts
 test('no text in the app uses a banned word', () => {
@@ -284,16 +284,16 @@ test('the walk sees plain text, lists and text made by functions', () => {
 });
 ```
 
-- [ ] **Step 6:** Run `npx jest copy`. Expected: FAIL with `copy.demo.error: failed`.
-- [ ] **Step 7:** Change that text to "Demo sign-in didn't work. Did you run `npm run demo:seed`?" and the comment at the top of `copy.ts` to point at `bannedWords`. Run again. Expected: PASS.
-- [ ] **Step 8: Docs.** `design.md` 2.1: add `onInk`, `onFill`, `night`, `onNight`, `danger` and `scrim` with both values, and the dark shadow rule to 2.3; tick D0's boxes. `PROJECT_STRUCTURE.md`: add `ui/fonts.ts` and `packages/core/src/words.ts`.
-- [ ] **Step 9: Full check.** Run core tests, `npx jest` and `npx tsc --noEmit`. Expected: all pass. The API is untouched apart from the new core export, so run one API file (`favours`) against the local Supabase. Expected: PASS.
-- [ ] **Step 10:** Commit `copy: banned words fail a test`.
+- [x] **Step 6:** Run `npx jest copy`. Expected: FAIL with `copy.demo.error: failed`.
+- [x] **Step 7:** Change that text to "Demo sign-in didn't work. Did you run `npm run demo:seed`?" and the comment at the top of `copy.ts` to point at `bannedWords`. Run again. Expected: PASS.
+- [x] **Step 8: Docs.** `design.md` 2.1: add `onInk`, `onFill`, `night`, `onNight`, `danger` and `scrim` with both values, and the dark shadow rule to 2.3; tick D0's boxes. `PROJECT_STRUCTURE.md`: add `ui/fonts.ts` and `packages/core/src/words.ts`.
+- [x] **Step 9: Full check.** Run core tests, `npx jest` and `npx tsc --noEmit`. Expected: all pass. The API is untouched apart from the new core export, so run one API file (`favours`) against the local Supabase. Expected: PASS.
+- [x] **Step 10:** Commit `copy: banned words fail a test`.
 
 ## Final check
 
-- [ ] Draw one sheet from the real values in `theme.ts` and `seal.ts` with the four font files: every colour, text style, gradient and the seal, in light and dark. Compare it with `D-Us` and `D-UsDark`, include names such as "Şule", "İpek" and "Łukasz", and send the picture to the user. It isn't committed.
-- [ ] `git diff --stat` shows no change in `src/ui.tsx` or any screen other than `_layout.tsx`.
+- [x] Draw one sheet from the real values in `theme.ts` and `seal.ts` with the four font files: every colour, text style, gradient and the seal, in light and dark. Compare it with `D-Us` and `D-UsDark`, include names such as "Şule", "İpek" and "Łukasz", and send the picture to the user. It isn't committed.
+- [x] `git diff --stat` shows no change in `src/ui.tsx` or any screen other than `_layout.tsx`.
 
 What this can't show: the fonts and splash screen on a real iPhone. That needs the user's phone; the splash screen appears only in a real build, not in Expo Go.
 
