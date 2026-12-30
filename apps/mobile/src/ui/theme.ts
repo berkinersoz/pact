@@ -29,6 +29,11 @@ export const light = {
   /** Only for deleting and leaving. */
   danger: '#B3261E',
   scrim: 'rgba(34,34,34,0.45)',
+  /** On `night`: the fine dots, and the part of a ring still to do. */
+  nightDots: 'rgba(255,255,255,0.085)',
+  ringOff: '#4A4A4A',
+  /** The soft edge under a white seal. */
+  sealShade: 'rgba(60,45,25,0.04)',
 };
 
 export type Palette = typeof light;
@@ -46,6 +51,7 @@ export const dark: Palette = {
   partnerSoft: '#4A3155',
   plum: '#271F3D',
   danger: '#FF8A80',
+  sealShade: 'transparent',
 };
 
 /** The colours for the phone's current mode. Re-renders when the mode changes. */
