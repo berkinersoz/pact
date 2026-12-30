@@ -35,10 +35,14 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   }));
   if (counts.length > 0 && counts.every(Boolean)) throw notAllowed('Your partner is already on target.');
 
-  const { data: row, error: iErr } = await db.from('rescues')
-    .insert({ pact_id: p.pactId, rescuer_id: c.userId, rescued_id: c.partnerId, act: p.act, photo_path: p.photoPath ?? null })
-    .select('id').single();
-  if (iErr?.code === '23505') throw notAllowed('Your partner was already rescued this week.');
+  // One SQL function takes a share lock on the pact (serialising with finalize_pact) and inserts.
+  const { data: rows, error: iErr } = await db.rpc('rescue_insert', {
+    p_pact: p.pactId, p_rescuer: c.userId, p_rescued: c.partnerId, p_act: p.act, p_photo: p.photoPath ?? null,
+  });
   dbFail(iErr);
-  return { rescueId: row!.id as string };
+  const row = (rows as { status: string; rescue_id: string | null }[] | null)?.[0];
+  if (row?.status === 'not_active') throw new ApiError('week_finalized', 409, 'This week is finalized.');
+  if (row?.status === 'duplicate') throw notAllowed('Your partner was already rescued this week.');
+  if (row?.status !== 'ok' || !row.rescue_id) throw new ApiError('internal', 500, 'Could not record the rescue; please retry.');
+  return { rescueId: row.rescue_id };
 }

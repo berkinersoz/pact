@@ -51,7 +51,7 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   const { data: season, error: sErr } = await db.from('seasons')
     .select('id, first_week_start').eq('couple_id', c.coupleId).eq('status', 'active').maybeSingle();
   dbFail(sErr);
-  if (!season) throw new ApiError('not_found', 404, 'Start a Dream first.');
+  if (!season) throw new ApiError('no_active_season', 409, 'Start a Dream first.');
   // Ruling R13: the week must fall inside the Dream's 8 weeks.
   const first = season.first_week_start as string;
   if (p.weekStart < first || seasonWeekIndex(first, p.weekStart) > SEASON_WEEKS) {

@@ -32,6 +32,26 @@ describe('rescue', () => {
     expect([r.status, r.body.code]).toEqual([409, 'rescue_not_allowed']);
   });
 
+  it('rescue_insert refuses a pact that is no longer active, and is service-role only', async () => {
+    const { a, b, pactId } = await makeActivePact();
+    const args = { p_pact: pactId, p_rescuer: a.id, p_rescued: b.id, p_act: 'x', p_photo: null };
+    await admin.from('pacts').update({ status: 'settled' }).eq('id', pactId);
+    const r = await admin.rpc('rescue_insert', args);
+    expect(r.data).toEqual([{ status: 'not_active', rescue_id: null }]);
+    const { count } = await admin.from('rescues').select('id', { count: 'exact', head: true }).eq('pact_id', pactId);
+    expect(count).toBe(0);
+    const denied = await a.client.rpc('rescue_insert', args);
+    expect(denied.error).not.toBeNull();
+  });
+
+  it('active_forfeits is read-only for signed-in users', async () => {
+    const { a, coupleId } = await makeActivePact();
+    const ins = await a.client.from('active_forfeits').insert({ couple_id: coupleId, title: 'x' });
+    expect(ins.error).not.toBeNull();
+    const sel = await a.client.from('active_forfeits').select('id').limit(1);
+    expect(sel.error).toBeNull();
+  });
+
   it('draft pact -> 409 pact_locked', async () => {
     const { a, pactId } = await makeActivePact();
     await admin.from('pacts').update({ status: 'draft' }).eq('id', pactId);

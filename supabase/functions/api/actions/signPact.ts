@@ -5,7 +5,7 @@ import type { Context } from '../db.ts';
 import { ApiError, dbFail } from '../errors.ts';
 import { draftError } from './saveDraft.ts';
 
-export const schema = z.object({ pactId: z.uuid() });
+export const schema = z.object({ pactId: z.uuid(), revision: z.number().int().optional() });
 
 export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   const c = requireCouple(ctx);
@@ -16,6 +16,10 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   dbFail(error);
   if (!pact) throw new ApiError('not_found', 404, 'No such pact.');
   if (pact.status !== 'draft') throw new ApiError('pact_locked', 409, 'This pact is already signed.');
+  // The revision the signer saw: if the pact moved on, they must review it again.
+  if (p.revision !== undefined && p.revision !== pact.revision) {
+    throw new ApiError('pact_locked', 409, 'The pact changed. Review it and sign again.');
+  }
 
   const [commits, habits] = await Promise.all([
     db.from('commitments').select('user_id, forfeit_item_id').eq('pact_id', pact.id),
