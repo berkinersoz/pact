@@ -259,21 +259,31 @@ Two large characters that move closer or apart with the answer, the word (Heavy,
 
 ---
 
-## 6. Not drawn yet
+## 6. Supporting screens
 
-These are needed for the first release and have no board. Draw them in Variant D's style before building them.
+| Screen | Board | Notes |
+| --- | --- | --- |
+| Sign in, code | `D-SignIn`, `D-SignInCode` | Email, then six numbers. The phone's one-time-code autofill fills the boxes |
+| About you | `D-PairYou` | Name, settle-up day and time |
+| Invite, join, paired | `D-PairInvite`, `D-PairJoin`, `D-Paired` | Half a ring until the partner joins. Invite problems appear under the code |
+| Waiting for a seal | `D-TodayWaiting` | Your unsealed habit is half outlined with **Take it back**. A partner's new habit is a violet card above the habits |
+| Seal the partner's habit | `D-SealAsk`, `D-SealDone` | Same press and hold as your own. "Not this one yet" tells the partner to talk it over |
+| Edit or end a habit | `D-HabitEdit`, `D-HabitEnd` | Opens from **Edit** on habit details. A new target or favour goes to the partner first |
+| An earlier day | `D-DayEdit` | Opens from the chosen day in the calendar, for days of the open week only. Add that link to the calendar when building; the board doesn't have it |
+| Add a photo | `D-AddPhoto` | From the camera button on a done habit |
+| A Dream from the partner | `D-DreamAsk` | Say yes, or change the number and send it back |
+| Edit dream | `D-DreamEdit` | Name and picture change right away. A new number needs the partner |
+| Settle-up open | `D-TodaySettle` | Amber card above the habits |
+| Settle-up | `D-Settle-1` to `D-Settle-4` | Habits kept, favours for the Jar, how it felt with a best moment, then waiting for the partner. Skip the Jar part when nothing slipped |
+| After settle-up | `D-Step`, `D-StepRest` | A step, or a slower week in the same calm scene |
+| Arriving | `D-Arrive` | Shown instead of `D-Step` on the last step |
+| Keep the memory | `D-JarKeep` | After the receiver marks a favour done. Photo and line are both optional |
+| Settings | `D-SetSchedule`, `D-SetNotify`, `D-SetAccount`, `D-SetLeave`, `D-SetDelete` | Deleting needs the word DELETE |
+| Empty, loading, offline | `D-TodayEmpty`, `D-TodayLoading`, `D-TodayOffline`, `D-DreamEmpty`, `D-JarEmpty`, `D-UsEmpty` | Dream, Jar and Us use the loading and offline patterns from Today |
 
-| Screen | Needed by |
-| --- | --- |
-| Sign in, pairing, invite | M1 |
-| Partner's side of a new Dream (say yes, suggest another number) and Edit dream | M1 |
-| Partner's side of a new habit (seal the other half), and the waiting state on Today | M2 |
-| Changing or ending a habit; checking in for an earlier day; adding a photo | M2 |
-| Settle-up itself: habits kept, favours for the Jar, the step (only the feeling is drawn) | M3 |
-| Writing the best moment, and the memory line when a favour is done | M3 |
-| Taking a step, and arriving at the Dream | M3, M5 |
-| Settings pages, leave couple, delete account | M1 |
-| Empty, loading, offline and error states of every tab | Each milestone |
+`D-Settle-3` replaces `D-Reflection`: use its layout, and keep the characters that move closer or apart from 5.10.
+
+**Still to draw:** all past weeks ("See all" on Us), one past week, details of a partner's habit, and dark mode.
 
 ---
 
@@ -371,26 +381,20 @@ The rules come first: finish **M0** in `product_plan.md` before D2. D0 and D1 ca
 
 ### D2: Pairing, Dream, favours, settings (M1)
 
-**Needs first:** the M1 boards from section 6.
-
 - [ ] Tests: each invite problem shows its own sentence; steps stop at 4 and 12 and the earliest arrival follows; own photo keeps its position and zoom; the Dream starts only after both agree; a favour with a money word can't be saved; leaving and deleting ask for confirmation.
-- [ ] Build 5.6 (path and list), 5.7, the favour menu and settings.
+- [ ] Build 5.6 (path and list), 5.7, the favour menu, and from section 6: sign in to paired, both partner-side Dream screens, settings, and the empty Dream and Jar.
 - [ ] Commit `mobile: pairing, dream, favours and settings`
 
 ### D3: New habit and Today (M2)
 
-**Needs first:** the M2 boards from section 6.
-
 - [ ] Tests: next stays off until a blank is filled; a new favour shows as waiting for the partner; an unsealed habit can't be checked in; hold, + and undo change the count by one; a failed save returns to the earlier state with the toast; Collapse is remembered; a fourth habit can't be added; the ring and the line match the count, including "Your week is kept".
-- [ ] Build 5.1, 5.2, 5.3 and 5.5.
+- [ ] Build 5.1, 5.2, 5.3 and 5.5, and from section 6: waiting, sealing, editing, earlier day, photo, and the empty, loading and offline states of Today.
 - [ ] Commit `mobile: new habit and today`
 
 ### D4: Settle-up and Jar (M3)
 
-**Needs first:** the M3 boards from section 6.
-
 - [ ] Tests: each slipped habit adds its own favour; the step appears only for a good week; a habit that doesn't count never blocks the step; the partner's feeling is hidden until both have answered; only the receiver sees **Done**; a done favour moves to the other jar and both counts change.
-- [ ] Build settle-up, 5.8 (both jars) and 5.10.
+- [ ] Build 5.8 (both jars), 5.10, and from section 6: settle-up, the step, the slower week and keeping a memory.
 - [ ] Commit `mobile: settle-up and the jar`
 
 ### D5: Notifications (M4)
