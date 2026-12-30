@@ -22,7 +22,7 @@ export const queryKeys = {
 /** What catching up with the clock can change: a week opens or settles, a habit rests, a Dream takes a step. */
 const caughtUp = [queryKeys.habits, queryKeys.weeks, queryKeys.dreams, queryKeys.jar] as const;
 
-/** What each action changes. Check-ins, reactions and feelings are read with their week. A key invalidates every query whose key starts with it. */
+/** What each action changes. Check-ins and feelings are read with their week. A key invalidates every query whose key starts with it. */
 export const invalidates: Record<ActionName, readonly QueryKey[]> = {
   createCouple: [queryKeys.me, queryKeys.couple],
   acceptInvite: [queryKeys.me, queryKeys.couple, queryKeys.favours, queryKeys.invite, ...caughtUp],
@@ -40,7 +40,6 @@ export const invalidates: Record<ActionName, readonly QueryKey[]> = {
   endHabit: caughtUp,
   checkIn: caughtUp,
   undoCheckIn: caughtUp,
-  react: [queryKeys.weeks],
   saveDream: [queryKeys.dreams],
   discardDream: [queryKeys.dreams],
   sendDreamOffer: caughtUp,

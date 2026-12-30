@@ -4,7 +4,7 @@
 **Pitch:** "Bet on each other." A weekly game for couples. Each partner makes their own small habits, each habit carries a favour for the other if the week slips, and good weeks move them both along a path to a real Dream. The app is the referee, so neither partner has to nag.
 **Based on:** "AchieveTogether: market research and concept pick" (Dec 14, 2026) and new research into the apps it names (sources at the end).
 **Visual and UX design:** in `design.md`, which follows the approved design, **Variant D**. This document defines **what** the app does, not how it looks.
-**Last updated:** Dec 30, 2026, to match Variant D. Section 3.3 lists every rule that changed.
+**Last updated:** Dec 30, 2026, to match Variant D.
 
 ---
 
@@ -139,19 +139,6 @@ This is the original research. Some ideas in the "What Pact takes" columns are n
 **Pace** (worked out every day, used only to decide on reminders; never shown to the partner)
 - **Done:** target reached. **On track:** more days left than check-ins needed. **Tight:** exactly as many days left as check-ins needed. **Out of reach:** more check-ins needed than days left.
 
-### 3.3 What changed from the first plan
-
-| Topic | First plan | Now |
-| --- | --- | --- |
-| Dream length | A season of exactly 8 weeks, 4 to 8 stamps, could be "missed" | 4 to 12 steps chosen by the couple, no deadline, can't be missed |
-| What earns progress | Both met every habit | Both met every habit **that counts toward the Dream** |
-| Commitment | A new pact set and signed every week | Habits carry over; each new habit is sealed once by both |
-| Favour | One per partner per week | One **per habit** |
-| Reflection | "What was the best moment of our week?" | A five-step feeling, plus an optional best moment |
-| Jar | You owe / Owed to you / Menu | A To do jar and a Done jar with memories; the menu opens from the Jar |
-| Dream picture | Later (P2) | Part of choosing a Dream |
-| Home page | Partner's habits, stakes and activity feed | Only your habits and the Dream card. The partner's week is in the calendar and the Dream tab |
-
 ---
 
 ## 4. Features
@@ -184,12 +171,12 @@ Priority: **P0** = needed for the game to work, **P1** = planned for the first r
 
 ### 4.2 On hold
 
-Variant D has no screen for these. They are **not** in the first release unless we design them. The rules from the first plan are in the git history of this file.
+Variant D has no screen for these. They are **not** in the first release unless we design them.
 
 | # | Feature | Why it is on hold |
 | --- | --- | --- |
-| F7 | Partner reactions | Left the home page when it was simplified |
-| F8 | Rescue | No place in the design. It cancelled the one weekly favour, which no longer exists, so its backend was removed too; the code is in the git history |
+| F7 | Partner reactions | Left the home page when it was simplified. No backend: build it again if it returns |
+| F8 | Rescue | No place in the design. It cancelled the one weekly favour, which no longer exists. No backend |
 | F16 | Grace Pass | Less needed now that a slower week costs no progress on the Dream |
 | F15 | Together Ritual | Shared habits were removed from the home page |
 | F17 | Cheers | Left the home page with the partner section |
@@ -317,17 +304,14 @@ Good news only: sealed your habit, checked in (can be switched off), marked a fa
 
 ### 9.1 What already exists
 
-**M0 is built.** The rules package, the database and the API follow sections 3 and 7. The mobile app has sign-in, pairing, the favour menu and settings; its first-plan game screens are gone, and the new ones come with `design.md`.
+**M0 is built.** The rules package, the database and the API follow sections 3 and 7. The mobile app has sign-in, pairing, the favour menu and settings. The game screens come with `design.md`.
 
 | Part | Today | Needs |
 | --- | --- | --- |
 | `packages/core` | Weeks, habits, pace, settlement per habit, Dreams of 4 to 12 steps | Nothing for the first release |
 | Tables | Habits that carry over, offers, weekly snapshots, one Jar entry per habit, feelings, an archive for couples that ended | Notification tokens (M4) |
 | API | Make, seal, change and end a habit; check in; agree on a Dream; settle-up; the Jar; leave; delete account | Sending notifications (M4) |
-| API `react` | Live | Unused while reactions are on hold. Rescue was removed; its code is in the git history |
 | Mobile screens | Sign-in, pairing, favours, settings | `design.md` D0 to D6 |
-
-`docs/superpowers/plans/2026-12-14-pact-mvp-core-loop.md` describes the first plan. Keep it as a record; don't build new work from it.
 
 ### 9.2 Milestones
 
@@ -335,7 +319,7 @@ Each milestone should produce a working app that two people can use.
 
 | Milestone | Features | Done when |
 | --- | --- | --- |
-| **M0 New rules** | Core, database and API for sections 3 and 7 | `feat/core-loop` is merged, and tests cover steps, per-habit favours, sealing and habits that carry over |
+| **M0 New rules** | Core, database and API for sections 3 and 7 | Tests cover steps, per-habit favours, sealing and habits that carry over |
 | **M1 Pair and dream** | F1, F2, F3, F4, F14, F25 | Two people can pair, approve favours and agree on a Dream with their own picture |
 | **M2 Habits and Today** | F5, F6, F19, F30 | A partner makes a habit, the other seals it, and both check in all week from Today |
 | **M3 Settle and step** | F9, F12, F18 | A full week ends with favours in the Jar, a feeling from both, and a step when the week was good |

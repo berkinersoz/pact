@@ -259,17 +259,3 @@ describe('undoCheckIn', () => {
     expect((await admin.storage.from('proofs').download(path)).error).not.toBeNull();
   });
 });
-
-describe('react', () => {
-  it('the partner reacts; a second reaction replaces the first; never on your own check-in', async () => {
-    const m = await coupleWithHabit();
-    const { checkinId } = await ok(m.a.client, 'checkIn', { habitId: m.habitId }, THU);
-    await ok(m.b.client, 'react', { checkinId, emoji: '🔥' }, FRI);
-    await ok(m.b.client, 'react', { checkinId, emoji: '💪' }, FRI);
-    expect(await rows(admin.from('reactions').select('emoji, user_id').eq('checkin_id', checkinId))).toEqual([{ emoji: '💪', user_id: m.b.id }]);
-    expect(await refused(m.a.client, 'react', { checkinId, emoji: '🔥' }, FRI)).toEqual([403, 'not_your_habit']);
-    expect(await refused(m.b.client, 'react', { checkinId, emoji: '💩' }, FRI)).toEqual([400, 'invalid_input']);
-    const other = await makeCouple();
-    expect(await refused(other.b.client, 'react', { checkinId, emoji: '🔥' }, FRI)).toEqual([404, 'not_found']);
-  });
-});

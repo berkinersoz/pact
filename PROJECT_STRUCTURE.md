@@ -56,7 +56,7 @@ pact/
 │   └── test/                       one test file per source file
 │
 ├── supabase/
-│   ├── migrations/                 0001 to 0009 first plan, 0010 on the new rules
+│   ├── migrations/                 run in order; 0010 on hold the current rules
 │   ├── functions/api/
 │   │   ├── index.ts                sign-in check, input check, routing, errors
 │   │   ├── actions/                one file per action, listed in actions/index.ts
@@ -112,7 +112,7 @@ export default function HabitRoute() {
 }
 ```
 
-The first version kept whole screens in route files, up to 285 lines; most of them are gone. Don't copy that. `sign-in`, `onboarding` and `settings` stay as they are until D2 redesigns them.
+`sign-in`, `onboarding` and `settings` stay as they are until D2 redesigns them.
 
 ## 4. App code: `apps/mobile/src/`
 

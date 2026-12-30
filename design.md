@@ -6,7 +6,7 @@
 
 **Goal:** A calm, simple couples app where a habit is one sentence and one press, the partner never feels like an enforcer, and good weeks visibly carry you both to a Dream.
 
-**Tech:** Expo SDK 58 + Expo Router (`apps/mobile`, today on the branch `feat/core-loop`), React Native `StyleSheet` with tokens, `react-native-svg`, `react-native-reanimated`, `react-native-gesture-handler`, `expo-haptics`, `expo-image`, `expo-image-picker` (already installed), `expo-font`. Tests: jest-expo + React Native Testing Library.
+**Tech:** Expo SDK 58 + Expo Router (`apps/mobile`), React Native `StyleSheet` with tokens, `react-native-svg`, `react-native-reanimated`, `react-native-gesture-handler`, `expo-haptics`, `expo-image`, `expo-image-picker` (already installed), `expo-font`. Tests: jest-expo + React Native Testing Library.
 
 ---
 
@@ -369,16 +369,14 @@ Notifications open the matching screen: habit and pace → Today at that habit; 
 
 ## 10. Files
 
-Existing files are on `feat/core-loop`.
+`PROJECT_STRUCTURE.md` has the whole tree.
 
 ```
-apps/mobile/src/ui/            new: theme.ts, seal path, the components in section 4
-apps/mobile/src/ui.tsx         old shared UI: move over, then delete
-apps/mobile/src/components/    HabitCard, RescueSheet: replaced by section 4
-apps/mobile/src/copy.ts        keep, rewrite to section 3
-apps/mobile/app/(tabs)/        week → today, dream stays, history → us, jar is new
-apps/mobile/app/pact/setup.tsx removed, replaced by habit/new
-apps/mobile/app/forfeits.tsx   becomes favours
+apps/mobile/src/ui/             new: theme.ts, seal path, the components in section 4
+apps/mobile/src/screens/        new: one folder per screen
+apps/mobile/src/ui.tsx          basic shared UI until D2: move over, then delete
+apps/mobile/src/copy.ts         keep, rewrite to section 3
+apps/mobile/app/(tabs)/         today is a placeholder; dream, jar and us are new
 apps/mobile/app/dev/gallery.tsx new, development builds only
 ```
 
@@ -386,7 +384,7 @@ apps/mobile/app/dev/gallery.tsx new, development builds only
 
 ## 11. Build tasks
 
-The rules come first: finish **M0** in `product_plan.md` before D2. D0 and D1 can start at any time after `feat/core-loop` is merged. Every task starts with failing tests, ends with passing ones, and is compared with its boards at 390 wide.
+The rules (**M0** in `product_plan.md`) are built. Every task starts with failing tests, ends with passing ones, and is compared with its boards at 390 wide.
 
 ### D0: Tokens, fonts, copy rules
 

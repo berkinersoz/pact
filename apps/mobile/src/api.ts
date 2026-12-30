@@ -19,7 +19,6 @@ export type ActionName =
   | 'endHabit'
   | 'checkIn'
   | 'undoCheckIn'
-  | 'react'
   | 'saveDream'
   | 'discardDream'
   | 'sendDreamOffer'

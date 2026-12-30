@@ -30,13 +30,12 @@ async function seedGame(coupleId: string, a: TestUser, b: TestUser) {
   });
   await insert('habit_weeks', { week_id: week.id, habit_id: habit.id, user_id: a.id, first_day: '2027-01-04', target: 3 });
   const checkin = await insert('checkins', { habit_id: habit.id, user_id: a.id, local_date: '2027-01-05' });
-  await insert('reactions', { checkin_id: checkin.id, user_id: b.id, emoji: '🔥' });
   await insert('jar_entries', { couple_id: coupleId, week_id: week.id, habit_id: habit.id, favour_id: favour.id, owed_by: a.id, owed_to: b.id });
   return { favour, dream, habit, week, checkin };
 }
 
 const GAME_TABLES = ['favours', 'active_favours', 'dreams', 'dream_offers', 'habits', 'habit_offers', 'weeks', 'habit_weeks',
-  'checkins', 'reactions', 'jar_entries'];
+  'checkins', 'jar_entries'];
 
 describe('RLS', () => {
   it('member reads own couple, not another couple', async () => {
@@ -72,7 +71,6 @@ describe('RLS', () => {
       ['weeks', { couple_id: c, week_start: '2027-02-01', settle_opens_at: '2027-02-07T18:00:00Z', finalize_at: '2027-02-08T12:00:00Z' }],
       ['habit_weeks', { week_id: g.week.id, habit_id: g.habit.id, user_id: a.id, first_day: '2027-01-04', target: 1 }],
       ['checkins', { habit_id: g.habit.id, user_id: a.id, local_date: '2027-01-06' }],
-      ['reactions', { checkin_id: g.checkin.id, user_id: a.id, emoji: '🔥' }],
       ['jar_entries', { couple_id: c, week_id: g.week.id, favour_id: g.favour.id }],
       ['week_feelings', { week_id: g.week.id, user_id: a.id, feeling: 'warm' }],
     ];

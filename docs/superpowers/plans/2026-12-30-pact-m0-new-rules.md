@@ -10,6 +10,8 @@
 
 **Spec:** `product_plan.md` sections 3, 7, 8 and 9. `design.md` only decides which screens come later (D0 to D6). `PROJECT_STRUCTURE.md` decides where files go.
 
+> **Changed after M0:** reactions (`react`, the `reactions` table) and the `is_premium` column were removed too, because the new design doesn't use them.
+
 ## Global Constraints
 
 - App and API text is English only. Never use: behind, missed, late, failed, lazy, "still haven't", or money and gambling words.

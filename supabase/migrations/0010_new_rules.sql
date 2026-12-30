@@ -24,7 +24,7 @@ drop table rescue_debts, week_results, rescues, reactions, checkins, habits, com
 -- People and couples -------------------------------------------------------
 
 -- Set when a partner left: the couple is a read-only archive from then on.
-alter table couples add column ended_at timestamptz;
+alter table couples add column ended_at timestamptz, drop column is_premium;
 
 alter table members
   add column reminder_time time not null default '19:00',
@@ -184,13 +184,6 @@ create table checkins (
   unique (habit_id, local_date)
 );
 
-create table reactions (
-  checkin_id uuid primary key references checkins (id) on delete cascade,
-  user_id uuid not null references auth.users (id) on delete cascade,
-  emoji text not null check (emoji in ('❤️', '🔥', '👏', '😂', '💪')),
-  created_at timestamptz not null default now()
-);
-
 create table jar_entries (
   id uuid primary key default gen_random_uuid(),
   couple_id uuid not null references couples (id) on delete cascade,
@@ -251,7 +244,7 @@ declare
   t text;
 begin
   foreach t in array array['past_members', 'dreams', 'dream_offers', 'habits', 'habit_offers', 'weeks',
-                           'habit_weeks', 'checkins', 'reactions', 'jar_entries', 'week_feelings'] loop
+                           'habit_weeks', 'checkins', 'jar_entries', 'week_feelings'] loop
     execute format('alter table %I enable row level security', t);
     execute format('revoke all on %I from anon, authenticated', t);
     execute format('grant select on %I to authenticated', t);
@@ -271,9 +264,6 @@ create policy habit_weeks_select on habit_weeks for select to authenticated
   using (exists (select 1 from weeks w where w.id = habit_weeks.week_id and is_member(w.couple_id)));
 create policy checkins_select on checkins for select to authenticated
   using (exists (select 1 from habits h where h.id = checkins.habit_id and is_member(h.couple_id)));
-create policy reactions_select on reactions for select to authenticated
-  using (exists (select 1 from checkins c join habits h on h.id = c.habit_id
-                 where c.id = reactions.checkin_id and is_member(h.couple_id)));
 -- Your own answer always; your partner's once you have answered too.
 create policy week_feelings_select on week_feelings for select to authenticated
   using (user_id = auth.uid() or (has_answered(week_id)

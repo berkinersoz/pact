@@ -15,7 +15,6 @@ import * as endHabit from './endHabit.ts';
 import * as leaveCouple from './leaveCouple.ts';
 import * as markFavourDone from './markFavourDone.ts';
 import * as proposeFavour from './proposeFavour.ts';
-import * as react from './react.ts';
 import * as removeFavour from './removeFavour.ts';
 import * as saveDream from './saveDream.ts';
 import * as sealHabit from './sealHabit.ts';
@@ -50,7 +49,6 @@ export const actions: Record<string, Action> = {
   endHabit,
   checkIn,
   undoCheckIn,
-  react,
   saveDream,
   discardDream,
   sendDreamOffer,

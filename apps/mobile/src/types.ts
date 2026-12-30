@@ -153,8 +153,6 @@ export type CheckinRow = {
   created_at: Timestamp;
 };
 
-export type ReactionRow = { checkin_id: Uuid; user_id: Uuid; emoji: string; created_at: Timestamp };
-
 export type JarEntryRow = {
   id: Uuid;
   couple_id: Uuid;
