@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript 5, Vitest 5, date-fns 4 with `@date-fns/tz`, zod 4, Supabase (Postgres 17, Edge Functions on Deno), Expo SDK 58 with jest-expo.
 
-**Spec:** `product_plan.md` sections 3, 7, 8 and 9. `design.md` only decides which screens come later (D0 to D6).
+**Spec:** `product_plan.md` sections 3, 7, 8 and 9. `design.md` only decides which screens come later (D0 to D6). `PROJECT_STRUCTURE.md` decides where files go.
 
 ## Global Constraints
 
@@ -489,7 +489,7 @@ Keep every case in `pairing.test.ts` passing.
 ### Task 9: App contract, demo, docs and the full check
 
 **Files:**
-- Modify: `apps/mobile/src/api.ts`, `src/types.ts`, `src/queries.ts` (`invalidates`), `src/copy.ts`, `__tests__/api.test.ts`, `__tests__/invalidation.test.ts`; `scripts/demo-seed.ts`, `docs/demo.md`, `product_plan.md`
+- Modify: `apps/mobile/src/api.ts`, `src/types.ts`, `src/queries.ts` (`invalidates`), `src/copy.ts`, `__tests__/api.test.ts`, `__tests__/invalidation.test.ts`; `scripts/demo-seed.ts`, `docs/demo.md`, `product_plan.md`, `PROJECT_STRUCTURE.md`
 
 **Interfaces:**
 - Produces: `ActionName`, `ErrorCode` and row types that match "API after M0" and the data model, for D2 onwards.
@@ -497,7 +497,7 @@ Keep every case in `pairing.test.ts` passing.
 - [ ] **Step 1: Write the failing tests.** `invalidation.test.ts`: `ActionName` in the app equals the keys of `actions` in `supabase/functions/api/actions/index.ts` (read the file as text), and every action has an `invalidates` entry. `api.test.ts`: every server `ErrorCode` has an English message in `copy.errors`, and none contains a banned word.
 - [ ] **Step 2:** Run `npx jest invalidation api`. Expected: FAIL. Update the files; expected: PASS.
 - [ ] **Step 3:** Update `demo-seed.ts`: Alex and Sam, two sealed habits each with their own favours, an agreed 8-step Dream "Lisbon", one good final week (step 1), and the current week with a few check-ins. Run it twice; expected: "Demo couple ready." both times.
-- [ ] **Step 4:** In `product_plan.md`, update the "Today" column in 9.1 and add decisions 4 to 9 of this plan to section 3.2. Update `docs/demo.md` to say the game screens come with D3 and D4.
+- [ ] **Step 4:** In `PROJECT_STRUCTURE.md`, remove the M0 marks and check the tree against the folders. In `product_plan.md`, update the "Today" column in 9.1 and add decisions 4 to 9 of this plan to section 3.2. Update `docs/demo.md` to say the game screens come with D3 and D4.
 - [ ] **Step 5: Full check.** Run core tests, mobile `tsc` and jest, `npx supabase db reset`, then all API files except `sweep`, then `sweep` alone. Expected: everything passes. Run `grep -rniE "forfeit|season|\bstamps?\b|rescue|premium" packages/core/src supabase/functions apps/mobile/src apps/mobile/app`; expected: nothing.
 - [ ] **Step 6:** Commit `m0: app contract, demo and docs for the new rules`, and push the working branch.
 
