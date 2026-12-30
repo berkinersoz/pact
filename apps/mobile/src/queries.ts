@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/
 import { api, type ActionName, type ApiFailure } from './api';
 import { readPendingInvite } from './invite';
 import { supabase } from './supabase';
-import type { CoupleRow, ForfeitItemRow, MemberRow } from './types';
+import type { CoupleRow, FavourRow, MemberRow } from './types';
 
 // Reads go straight to the tables (RLS limits them to the caller's couple);
 // writes go through api() and then invalidate the keys they affect.
@@ -10,9 +10,7 @@ import type { CoupleRow, ForfeitItemRow, MemberRow } from './types';
 export const queryKeys = {
   me: ['me'],
   couple: ['couple'],
-  /** Prefix for the forfeit menu. */
-  forfeits: ['forfeits'],
-  forfeitItems: ['forfeits', 'items'],
+  favours: ['favours'],
   invite: ['invite'],
   pendingInvite: ['pendingInvite'],
 } as const satisfies Record<string, QueryKey>;
@@ -20,12 +18,12 @@ export const queryKeys = {
 /** What each action changes. A key invalidates every query whose key starts with it. */
 export const invalidates: Record<ActionName, readonly QueryKey[]> = {
   createCouple: [queryKeys.me, queryKeys.couple],
-  acceptInvite: [queryKeys.me, queryKeys.couple, queryKeys.forfeits, queryKeys.invite],
+  acceptInvite: [queryKeys.me, queryKeys.couple, queryKeys.favours, queryKeys.invite],
   createInvite: [queryKeys.invite],
   setSettleSchedule: [queryKeys.couple],
-  approveForfeit: [queryKeys.forfeits],
-  proposeForfeit: [queryKeys.forfeits],
-  vetoForfeit: [queryKeys.forfeits],
+  approveFavour: [queryKeys.favours],
+  proposeFavour: [queryKeys.favours],
+  removeFavour: [queryKeys.favours],
   deleteAccount: [],
 };
 
@@ -61,7 +59,7 @@ export function useMe() {
 
 export type CoupleData = { couple: CoupleRow; members: MemberRow[]; partner: MemberRow | null };
 
-/** The caller's couple and both members, or null when not in a couple. */
+/** The caller's couple and both members, or null when not in a couple. Archived couples stay readable, so leave them out. */
 export function useCouple(options: { refetchInterval?: number } = {}) {
   return useQuery({
     queryKey: queryKeys.couple,
@@ -70,7 +68,7 @@ export function useCouple(options: { refetchInterval?: number } = {}) {
       const user = await sessionUser();
       if (!user) return null;
       const [couple, members] = await Promise.all([
-        supabase.from('couples').select('*').maybeSingle(),
+        supabase.from('couples').select('*').is('ended_at', null).maybeSingle(),
         supabase.from('members').select('*').order('created_at'),
       ]);
       if (couple.error) throw couple.error;
@@ -86,15 +84,16 @@ export function useCouple(options: { refetchInterval?: number } = {}) {
   });
 }
 
-/** Every forfeit of the couple (approved or not), so the menu can show approval state. */
-export function useForfeitItems() {
+/** Every favour of the current couple, approved or not, so the menu can show who said yes. */
+export function useFavours() {
+  const coupleId = useCouple().data?.couple.id;
   return useQuery({
-    queryKey: queryKeys.forfeitItems,
-    queryFn: async (): Promise<ForfeitItemRow[]> => {
-      if (!(await sessionUser())) return [];
-      const { data, error } = await supabase.from('forfeit_items').select('*').order('title');
+    queryKey: [...queryKeys.favours, coupleId],
+    enabled: !!coupleId,
+    queryFn: async (): Promise<FavourRow[]> => {
+      const { data, error } = await supabase.from('favours').select('*').eq('couple_id', coupleId!).order('title');
       if (error) throw error;
-      return (data ?? []) as ForfeitItemRow[];
+      return (data ?? []) as FavourRow[];
     },
   });
 }

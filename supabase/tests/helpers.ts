@@ -60,7 +60,7 @@ export async function callApi(
 }
 
 export async function makeCouple(
-  opts: { premium?: boolean; timezone?: string } = {},
+  opts: { timezone?: string } = {},
 ): Promise<{ a: TestUser; b: TestUser; coupleId: string }> {
   const [a, b] = await Promise.all([makeUser(), makeUser()]);
   const created = await callApi(a.client, 'createCouple', { timezone: opts.timezone ?? 'Europe/London', displayName: 'A' });
@@ -70,10 +70,6 @@ export async function makeCouple(
   if (inv.status !== 200) throw new Error(`createInvite failed: ${JSON.stringify(inv.body)}`);
   const acc = await callApi(b.client, 'acceptInvite', { code: inv.body.data.code, displayName: 'B' });
   if (acc.status !== 200) throw new Error(`acceptInvite failed: ${JSON.stringify(acc.body)}`);
-  if (opts.premium) {
-    const { error } = await admin.from('couples').update({ is_premium: true }).eq('id', coupleId);
-    if (error) throw error;
-  }
   return { a, b, coupleId };
 }
 
@@ -99,55 +95,29 @@ export async function callService(
   return { status: res.status, body };
 }
 
-type Couple = { a: TestUser; b: TestUser; coupleId: string };
+export type Couple = { a: TestUser; b: TestUser; coupleId: string };
 
-/** Drafts and signs a pact for `weekStart` (both partners, at `signAt`); returns its id and habit ids. */
-export async function addPact(
-  c: Couple,
-  o: { weekStart: string; signAt: Date | string; forfeitId: string; targetA?: number; targetB?: number },
-) {
-  let pactId = '';
-  for (const [u, title, target] of [[c.a, 'Run', o.targetA ?? 3], [c.b, 'Read', o.targetB ?? 3]] as const) {
-    const r = await callApi(u.client, 'saveDraft',
-      { weekStart: o.weekStart, habits: [{ title, targetPerWeek: target }], forfeitItemId: o.forfeitId }, { now: o.signAt });
-    if (r.status !== 200) throw new Error(`saveDraft failed: ${JSON.stringify(r.body)}`);
-    pactId = r.body.data.pactId;
-  }
-  for (const u of [c.a, c.b]) {
-    const r = await callApi(u.client, 'signPact', { pactId }, { now: o.signAt });
-    if (r.status !== 200) throw new Error(`signPact failed: ${JSON.stringify(r.body)}`);
-  }
-  const { data: hs } = await admin.from('habits').select('id, user_id').eq('pact_id', pactId);
-  const habitA = hs!.find((h) => h.user_id === c.a.id)!.id as string;
-  const habitB = hs!.find((h) => h.user_id === c.b.id)!.id as string;
-  return { pactId, habitA, habitB };
+/** Calls the API and returns `data`; throws with the whole answer when it isn't a 200. */
+export async function ok(client: SupabaseClient, action: string, params: object = {}, now?: Date | string): Promise<any> {
+  const r = await callApi(client, action, params, { now });
+  if (r.status !== 200) throw new Error(`${action} failed: ${r.status} ${JSON.stringify(r.body)}`);
+  return r.body.data;
 }
 
-/** Couple with an ACTIVE pact for the week starting Mon 2027-01-04 (default London couple), signed Sun 2027-01-03.
- *  Each partner gets one habit (`Run` for a, `Read` for b) with the given weekly targets.
- *  With `schedule`, the couple's settle schedule is set first and `weekStart` must match it. */
-export async function makeActivePact(
-  opts: {
-    premium?: boolean; timezone?: string; targetA?: number; targetB?: number;
-    schedule?: { weekday: number; time: string }; weekStart?: string;
-  } = {},
-) {
-  const SIGN_AT = new Date('2027-01-03T12:00:00Z');
-  const weekStart = opts.weekStart ?? '2027-01-04';
-  const c = await makeCouple(opts);
-  if (opts.schedule) {
-    const r = await callApi(c.a.client, 'setSettleSchedule', opts.schedule);
-    if (r.status !== 200) throw new Error(`setSettleSchedule failed: ${JSON.stringify(r.body)}`);
-  }
-  const { data: items } = await admin.from('forfeit_items').select('id').eq('couple_id', c.coupleId).order('title').limit(1);
-  const forfeitId = items![0]!.id as string;
-  for (const u of [c.a, c.b]) {
-    const r = await callApi(u.client, 'approveForfeit', { itemId: forfeitId });
-    if (r.status !== 200) throw new Error(`approveForfeit failed: ${JSON.stringify(r.body)}`);
-  }
-  const s = await callApi(c.a.client, 'startSeason', { dreamTitle: 'Trip', firstWeekStart: weekStart }, { now: SIGN_AT });
-  if (s.status !== 200) throw new Error(`startSeason failed: ${JSON.stringify(s.body)}`);
-  const seasonId: string = s.body.data.seasonId;
-  const p = await addPact(c, { weekStart, signAt: SIGN_AT, forfeitId, targetA: opts.targetA, targetB: opts.targetB });
-  return { ...c, ...p, weekStart, forfeitId, seasonId };
+/** Calls the API and returns `[status, code]`, for asserting on refusals. */
+export async function refused(client: SupabaseClient, action: string, params: object = {}, now?: Date | string) {
+  const r = await callApi(client, action, params, { now });
+  return [r.status, r.body.code];
+}
+
+/** Fails on a database error, else returns the rows. */
+export async function rows<T = any>(q: PromiseLike<{ data: T[] | null; error: any }>): Promise<T[]> {
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/** A favour from the couple's menu, not approved by anyone. */
+export async function menuFavour(coupleId: string, n = 0): Promise<{ id: string; title: string }> {
+  return (await rows(admin.from('favours').select('id, title').eq('couple_id', coupleId).order('title')))[n];
 }

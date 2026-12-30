@@ -1,5 +1,5 @@
 // Every user-facing string lives here, so localisation is one file later.
-// Forfeits are favours: never "gamble", "wager", "bet money" or "$" in copy.
+// Favours are never about money: no "gamble", "wager", "bet money" or "$" in copy.
 
 export const copy = {
   appName: 'Pact',
@@ -95,27 +95,24 @@ export const copy = {
     deleteCancel: 'Cancel',
     deleting: 'Deleting…',
   },
-  forfeits: {
-    title: 'Forfeit menu',
-    intro: 'Favours you might owe each other. Both of you must approve a forfeit before it can be chosen, and either of you can veto any of them.',
+  favours: {
+    title: 'Favour menu',
+    intro: 'Favours you might owe each other. Both of you say yes before a favour can be used, and either of you can take one off the menu.',
     back: 'Back',
     approval: (you: boolean, partner: boolean) => `You ${you ? '✓' : '–'} · Partner ${partner ? '✓' : '–'}`,
-    approve: 'Approve',
-    approveLabel: (title: string) => `Approve ${title}`,
-    veto: 'Veto',
-    vetoLabel: (title: string) => `Veto ${title}`,
-    vetoConfirmTitle: (title: string) => `Veto "${title}"?`,
-    vetoConfirmBody: "It will be removed from the menu for both of you, and cleared from any pact you haven't signed yet.",
-    vetoConfirm: 'Yes, veto it',
-    vetoCancel: 'Keep it',
-    addOwn: 'Add your own',
-    premium: 'Premium',
-    premiumNote: 'Custom forfeits come with Premium.',
-    ownLabel: 'Your own forfeit',
+    approve: 'Say yes',
+    approveLabel: (title: string) => `Say yes to ${title}`,
+    remove: 'Remove',
+    removeLabel: (title: string) => `Remove ${title}`,
+    removeConfirmTitle: (title: string) => `Take "${title}" off the menu?`,
+    removeConfirmBody: 'It goes for both of you. Favours already in the Jar stay.',
+    removeConfirm: 'Yes, remove it',
+    removeCancel: 'Keep it',
+    ownLabel: 'Your own favour',
     ownPlaceholder: 'Cook dinner',
     add: 'Add',
     adding: 'Adding…',
-    empty: 'No forfeits yet.',
+    empty: 'No favours yet.',
   },
   today: {
     title: 'Today',
@@ -139,6 +136,5 @@ export const copy = {
     invite_used: 'That invite has already been used. Ask your partner for a new one.',
     own_invite: "That's your own invite. Send it to your partner.",
     not_found: "We couldn't find that code. Check it and try again.",
-    premium_required: 'Custom forfeits are a Premium feature.',
   },
 } as const;

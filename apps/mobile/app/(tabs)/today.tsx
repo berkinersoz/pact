@@ -12,7 +12,7 @@ export default function Today() {
     <View style={styles.screen}>
       <Text style={styles.title}>{t.title}</Text>
       <Text style={styles.body}>{t.placeholder}</Text>
-      <Button title={t.favours} onPress={() => router.push('/forfeits' as never)} />
+      <Button title={t.favours} onPress={() => router.push('/favours' as never)} />
       <Button variant="link" title={t.settings} onPress={() => router.push('/settings' as never)} />
     </View>
   );

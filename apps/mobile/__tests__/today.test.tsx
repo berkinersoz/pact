@@ -11,7 +11,7 @@ test('Today is a placeholder that leads to the favour menu and settings', async 
   await render(<Today />);
   expect(screen.getByText('Your habits will live here soon.')).toBeTruthy();
   await fireEvent.press(screen.getByText(copy.today.favours));
-  expect(mockPush).toHaveBeenLastCalledWith('/forfeits');
+  expect(mockPush).toHaveBeenLastCalledWith('/favours');
   await fireEvent.press(screen.getByText(copy.today.settings));
   expect(mockPush).toHaveBeenLastCalledWith('/settings');
 });

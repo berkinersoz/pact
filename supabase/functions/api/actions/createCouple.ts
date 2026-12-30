@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_SCHEDULE, FORFEIT_PRESETS } from '../../../../packages/core/src/index.ts';
+import { DEFAULT_SCHEDULE, FAVOUR_PRESETS } from '../../../../packages/core/src/index.ts';
 import { db } from '../db.ts';
 import type { Context } from '../db.ts';
 import { ApiError, dbFail } from '../errors.ts';
@@ -24,8 +24,8 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   // Seed the menu first and undo everything on any later failure, so a failed
   // step never leaves a member stuck in an empty couple.
   const undo = () => db.from('couples').delete().eq('id', coupleId);
-  const { error: fErr } = await db.from('forfeit_items').insert(
-    FORFEIT_PRESETS.map((title) => ({ couple_id: coupleId, title, is_preset: true, approved_by: [] })),
+  const { error: fErr } = await db.from('favours').insert(
+    FAVOUR_PRESETS.map((title) => ({ couple_id: coupleId, title, is_preset: true, approved_by: [] })),
   );
   if (fErr) {
     await undo();

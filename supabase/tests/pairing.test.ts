@@ -44,9 +44,9 @@ describe('pairing', () => {
     expect(used!.used_at).not.toBeNull();
   });
 
-  it('seeds 30 preset forfeits, none approved', async () => {
+  it('seeds 30 preset favours, none approved', async () => {
     const { coupleId } = await soloCouple();
-    const { data } = await admin.from('forfeit_items').select('is_preset, approved_by').eq('couple_id', coupleId);
+    const { data } = await admin.from('favours').select('is_preset, approved_by').eq('couple_id', coupleId);
     expect(data).toHaveLength(30);
     expect(data!.every((f) => f.is_preset && f.approved_by.length === 0)).toBe(true);
   });
@@ -241,23 +241,6 @@ describe('settle schedule', () => {
     expect(res.body.code).toBe('invalid_input');
   });
 
-  it("changing the schedule leaves an existing pact's settle_opens_at unchanged", async () => {
-    const { a, coupleId } = await makeCouple();
-    const { data: season } = await admin.from('seasons')
-      .insert({ couple_id: coupleId, dream_title: 'Lisbon', first_week_start: '2026-12-14' }).select().single();
-    const opens = '2026-12-20T18:00:00+00:00';
-    const { data: pact, error } = await admin.from('pacts').insert({
-      couple_id: coupleId, season_id: season!.id, week_start: '2026-12-14', status: 'active',
-      settle_opens_at: opens, finalize_at: '2026-12-21T12:00:00+00:00',
-    }).select().single();
-    expect(error).toBeNull();
-    const res = await callApi(a.client, 'setSettleSchedule', { weekday: 2, time: '09:15' });
-    expect(res.status).toBe(200);
-    const { data: after } = await admin.from('pacts').select('settle_opens_at, finalize_at').eq('id', pact!.id).single();
-    expect(Date.parse(after!.settle_opens_at)).toBe(Date.parse(opens));
-    expect(Date.parse(after!.finalize_at)).toBe(Date.parse('2026-12-21T12:00:00Z'));
-  });
-
   it('solo user cannot set a schedule → 403 not_in_couple', async () => {
     const a = await makeUser();
     const res = await callApi(a.client, 'setSettleSchedule', { weekday: 5, time: '20:30' });
@@ -267,10 +250,10 @@ describe('settle schedule', () => {
 });
 
 describe('makeCouple', () => {
-  it('premium and timezone options', async () => {
-    const { a, b, coupleId } = await makeCouple({ premium: true, timezone: 'America/New_York' });
-    const { data } = await admin.from('couples').select('timezone, is_premium').eq('id', coupleId).single();
-    expect(data).toEqual({ timezone: 'America/New_York', is_premium: true });
+  it('timezone option', async () => {
+    const { a, b, coupleId } = await makeCouple({ timezone: 'America/New_York' });
+    const { data } = await admin.from('couples').select('timezone').eq('id', coupleId).single();
+    expect(data).toEqual({ timezone: 'America/New_York' });
     expect(a.id).not.toBe(b.id);
   });
 });

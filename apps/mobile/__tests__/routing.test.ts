@@ -60,7 +60,7 @@ describe('guardRedirect', () => {
   });
   test('a ready couple may open other screens', () => {
     expect(guardRedirect(signedIn, ['(tabs)', 'today'])).toBeNull();
-    expect(guardRedirect(signedIn, ['forfeits'])).toBeNull();
+    expect(guardRedirect(signedIn, ['favours'])).toBeNull();
     expect(guardRedirect(signedIn, ['settings'])).toBeNull();
   });
 });

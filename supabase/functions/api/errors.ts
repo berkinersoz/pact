@@ -8,18 +8,16 @@ export type ErrorCode =
   | 'invite_used'
   | 'own_invite'
   | 'not_found'
-  | 'premium_required'
   | 'limit_exceeded'
-  | 'forfeit_not_active'
-  | 'pact_locked'
+  | 'favour_not_active'
   | 'partner_missing'
-  | 'target_too_high'
   | 'date_out_of_range'
-  | 'no_active_season'
   | 'week_finalized'
   | 'not_your_habit'
-  | 'rescue_not_allowed'
   | 'settle_not_open'
+  | 'changed'
+  | 'not_sealed'
+  | 'dream_exists'
   | 'internal';
 
 export class ApiError extends Error {

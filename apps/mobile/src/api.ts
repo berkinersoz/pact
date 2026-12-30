@@ -7,9 +7,9 @@ export type ActionName =
   | 'createInvite'
   | 'acceptInvite'
   | 'setSettleSchedule'
-  | 'approveForfeit'
-  | 'proposeForfeit'
-  | 'vetoForfeit'
+  | 'approveFavour'
+  | 'proposeFavour'
+  | 'removeFavour'
   | 'deleteAccount';
 
 /** Server codes (supabase/functions/api/errors.ts) plus 'network' for client-side fetch failures. */
@@ -23,7 +23,6 @@ export type ErrorCode =
   | 'invite_used'
   | 'own_invite'
   | 'not_found'
-  | 'premium_required'
   | 'limit_exceeded'
   | 'partner_missing'
   | 'date_out_of_range'
