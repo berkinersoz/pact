@@ -173,11 +173,23 @@ export async function habitRow(habitId: string) {
 }
 
 /** Adds a partner to someone on their own. */
-export async function joinPartner(a: TestUser, name = 'B'): Promise<TestUser> {
-  const b = await makeUser();
-  const { code } = await ok(a.client, 'createInvite');
-  await ok(b.client, 'acceptInvite', { code, displayName: name }, MON);
-  return b;
+export async function joinPartner(a: TestUser, at: Date | string = MON, b?: TestUser): Promise<TestUser> {
+  const partner = b ?? await makeUser();
+  const { code } = await ok(a.client, 'createInvite', {}, at);
+  await ok(partner.client, 'acceptInvite', { code, displayName: 'B' }, at);
+  return partner;
+}
+
+/** Puts a small photo in storage. */
+export async function upload(path: string) {
+  const { error } = await admin.storage.from('proofs').upload(path, new Blob(['x'], { type: 'image/jpeg' }), { contentType: 'image/jpeg' });
+  if (error) throw error;
+}
+
+/** Whether this client can download a photo. */
+export async function canSee(client: SupabaseClient, path: string): Promise<boolean> {
+  const { data, error } = await client.storage.from('proofs').download(path);
+  return !error && !!data;
 }
 
 /** A Dream saved and sent by `a` and agreed by `b` at the same instant. */

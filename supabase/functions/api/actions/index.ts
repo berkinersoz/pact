@@ -9,8 +9,10 @@ import * as confirmWeek from './confirmWeek.ts';
 import * as createCouple from './createCouple.ts';
 import * as createHabit from './createHabit.ts';
 import * as createInvite from './createInvite.ts';
+import * as deleteAccount from './deleteAccount.ts';
 import * as discardDream from './discardDream.ts';
 import * as endHabit from './endHabit.ts';
+import * as leaveCouple from './leaveCouple.ts';
 import * as markFavourDone from './markFavourDone.ts';
 import * as proposeFavour from './proposeFavour.ts';
 import * as react from './react.ts';
@@ -56,4 +58,6 @@ export const actions: Record<string, Action> = {
   confirmWeek,
   answerWeek,
   markFavourDone,
+  leaveCouple,
+  deleteAccount,
 } as Record<string, Action>;

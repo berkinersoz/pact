@@ -1,65 +1,38 @@
 import { z } from 'zod';
+import { localDate, weekStartFor } from '../../../../packages/core/src/index.ts';
 import { db } from '../db.ts';
 import type { Context } from '../db.ts';
-import { ApiError, dbFail } from '../errors.ts';
+import { dbFail, refuse } from '../errors.ts';
 import { displayName } from '../schemas.ts';
+import { syncCouple } from '../sync.ts';
 
 export const schema = z.object({
   code: z.string().trim().min(1).max(32).transform((s) => s.toUpperCase()),
   displayName,
 });
 
+/** Joins the inviter's couple. Someone who had started on their own brings their habits along. */
 export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   const { data: invite, error } = await db.from('invites')
-    .select('code, couple_id, created_by, expires_at, used_at').eq('code', p.code).maybeSingle();
+    .select('couple_id, couples!inner(timezone, settle_weekday)').eq('code', p.code).is('couples.ended_at', null).maybeSingle();
   dbFail(error);
-  if (!invite) throw new ApiError('not_found', 404, 'No invite with that code.');
-  if (invite.created_by === ctx.userId || invite.couple_id === ctx.coupleId) {
-    throw new ApiError('own_invite', 409, 'That is your own invite. Send it to your partner.');
-  }
-  // A caller alone in their own couple (they tapped "create" too) may join;
-  // a caller whose couple has a partner may not.
-  if (ctx.coupleId && ctx.partnerId) throw new ApiError('already_in_couple', 409, 'You are already in a couple.');
-  if (invite.used_at) throw new ApiError('invite_used', 410, 'That invite has already been used.');
-  if (Date.parse(invite.expires_at) <= Date.now()) throw new ApiError('invite_expired', 410, 'That invite has expired.');
+  if (!invite) refuse('not_found');
+  const coupleId = invite!.couple_id as string;
+  const s = invite!.couples as unknown as { timezone: string; settle_weekday: number };
 
-  const { count, error: cErr } = await db.from('members')
-    .select('user_id', { count: 'exact', head: true }).eq('couple_id', invite.couple_id);
-  dbFail(cErr);
-  if ((count ?? 0) >= 2) throw new ApiError('couple_full', 409, 'That couple already has two members.');
+  // Weeks that ended while either of them was on their own are settled that way.
+  await syncCouple({ coupleId, now: ctx.now });
+  if (ctx.coupleId && ctx.coupleId !== coupleId) await syncCouple({ coupleId: ctx.coupleId, now: ctx.now });
 
-  // Claim the invite atomically: only one concurrent accept can win.
-  const { data: claimed, error: uErr } = await db.from('invites')
-    .update({ used_at: new Date().toISOString() })
-    .eq('code', invite.code).is('used_at', null).select('code');
-  dbFail(uErr);
-  if (!claimed?.length) throw new ApiError('invite_used', 410, 'That invite has already been used.');
-
-  // Joining moves the caller's membership row (solo callers leave their empty
-  // couple behind) so there is never a moment without a membership.
-  const soloCoupleId = ctx.coupleId;
-  const { data: moved, error: mErr } = soloCoupleId
-    ? await db.from('members').update({ couple_id: invite.couple_id, display_name: p.displayName })
-      .eq('user_id', ctx.userId).eq('couple_id', soloCoupleId).select('user_id')
-    : await db.from('members')
-      .insert({ user_id: ctx.userId, couple_id: invite.couple_id, display_name: p.displayName }).select('user_id');
-  if (mErr) {
-    // Release the invite so it is not burned by a failed join.
-    await db.from('invites').update({ used_at: null }).eq('code', invite.code);
-    if (mErr.message.includes('couple_full')) {
-      throw new ApiError('couple_full', 409, 'That couple already has two members.');
-    }
-    if (mErr.code === '23505') throw new ApiError('already_in_couple', 409, 'You are already in a couple.');
-    dbFail(mErr);
-  }
-  if (moved?.length !== 1) {
-    await db.from('invites').update({ used_at: null }).eq('code', invite.code);
-    throw new ApiError('internal', 500, 'Could not join the couple.');
-  }
-  if (soloCoupleId) {
-    // One guarded statement: deletes the abandoned couple (cascade) only if it has no members.
-    const { error: dErr } = await db.rpc('delete_couple_if_empty', { p_couple: soloCoupleId });
-    dbFail(dErr);
-  }
-  return { coupleId: invite.couple_id as string };
+  const { data: outcome, error: jErr } = await db.rpc('join_couple', {
+    p_user: ctx.userId,
+    p_name: p.displayName,
+    p_code: p.code,
+    p_now: ctx.now.toISOString(),
+    p_week_start: weekStartFor(localDate(ctx.now, s.timezone), s.settle_weekday),
+  });
+  dbFail(jErr);
+  if (outcome !== 'ok') refuse(outcome);
+  await syncCouple({ coupleId, now: ctx.now });
+  return { coupleId };
 }
