@@ -238,7 +238,7 @@ The sentence, times a week, total check-ins since the start with a history grid,
 1. **What are you two walking towards?** A name, then **Use your own photo** first, then postcards. A photo is placed in a frame by dragging and zooming (`-1b`). "Only you and Sam see it."
 2. **How many steps away is it?** The path redraws as the number changes. Minus, plus, and shortcuts: Short 4, Steady 8, Big 12. Shows the earliest arrival.
 3. **What will get you there?** Tick your habits or make a **New habit for this dream** (`-3b`). Sam picks their own.
-4. **Ready to set off?** A summary with both names. **Sign and send to Sam**. Sam can say yes or suggest another number of steps.
+4. **Ready to set off?** A summary with both names. **Sign and send to Sam**. Sam can say yes or suggest changes (section 6).
 
 A habit made in step 3 still needs a sentence and a favour, so continue into 5.3 with the name filled in.
 
@@ -251,7 +251,7 @@ A habit made in step 3 still needs a sentence and a favour, so continue into 5.3
 
 ### 5.9 Us · `D-Us`
 
-Both characters and names, "Playing together since October", **How did this week feel?** (opens at settle-up), Our weeks, Photos, Settings (settle-up time, my reminder, notifications, account).
+Both characters and names, "Playing together since October", **How did this week feel?** (opens at settle-up), Our weeks, Settings (settle-up time, my reminder, notifications, account).
 
 ### 5.10 How the week felt · `D-Reflection`
 
@@ -267,11 +267,16 @@ Two large characters that move closer or apart with the answer, the word (Heavy,
 | About you | `D-PairYou` | Name, settle-up day and time |
 | Invite, join, paired | `D-PairInvite`, `D-PairJoin`, `D-Paired` | Half a ring until the partner joins. Invite problems appear under the code |
 | Waiting for a seal | `D-TodayWaiting` | Your unsealed habit is half outlined with **Take it back**. A partner's new habit is a violet card above the habits |
-| Seal the partner's habit | `D-SealAsk`, `D-SealDone` | Same press and hold as your own. "Not this one yet" tells the partner to talk it over |
+| Seal the partner's habit | `D-SealAsk`, `D-SealDone` | Same press and hold as your own. **Suggest a change** is the only other answer; there is no "no" |
+| Suggest a change to a habit | `D-HabitSuggest`, `D-HabitSent` | How often, when, favour and a line. What and who can't be changed. With nothing changed, the button reads **Seal it as it is** |
+| Answer a suggestion | `D-TodaySuggested`, `D-HabitReply`, `D-HabitAgreed` | One row for each change, "Yours" beside "Sam's", Sam's chosen at first. All Sam's: **Seal it with Sam's idea**. Any of yours: **Send back to Sam** |
+| A resting habit | `D-HabitRest` | After 7 days without both halves. Ask again, change it, or let it go |
 | Edit or end a habit | `D-HabitEdit`, `D-HabitEnd` | Opens from **Edit** on habit details. A new target or favour goes to the partner first |
 | An earlier day | `D-DayEdit` | Opens from the chosen day in the calendar, for days of the open week only. Add that link to the calendar when building; the board doesn't have it |
 | Add a photo | `D-AddPhoto` | From the camera button on a done habit |
-| A Dream from the partner | `D-DreamAsk` | Say yes, or change the number and send it back |
+| A Dream from the partner | `D-DreamAsk`, `D-DreamAgreed` | **Say yes** or **Suggest changes**. After a yes, each partner picks their own habits |
+| Suggest changes to a Dream | `D-DreamSuggest`, `D-DreamSent` | Name, picture, steps and a line. Earliest arrival follows the number |
+| Answer a Dream suggestion | `D-DreamReply` | Same rows as `D-HabitReply`, with a picture row when the picture changed |
 | Edit dream | `D-DreamEdit` | Name and picture change right away. A new number needs the partner |
 | Settle-up open | `D-TodaySettle` | Amber card above the habits |
 | Settle-up | `D-Settle-1` to `D-Settle-4` | Habits kept, favours for the Jar, how it felt with a best moment, then waiting for the partner. Skip the Jar part when nothing slipped |
@@ -388,7 +393,7 @@ The rules come first: finish **M0** in `product_plan.md` before D2. D0 and D1 ca
 ### D3: New habit and Today (M2)
 
 - [ ] Tests: next stays off until a blank is filled; a new favour shows as waiting for the partner; an unsealed habit can't be checked in; hold, + and undo change the count by one; a failed save returns to the earlier state with the toast; Collapse is remembered; a fourth habit can't be added; the ring and the line match the count, including "Your week is kept".
-- [ ] Build 5.1, 5.2, 5.3 and 5.5, and from section 6: waiting, sealing, editing, earlier day, photo, and the empty, loading and offline states of Today.
+- [ ] Build 5.1, 5.2, 5.3 and 5.5, and from section 6: waiting, sealing, suggesting and answering, resting, editing, earlier day, photo, and the empty, loading and offline states of Today.
 - [ ] Commit `mobile: new habit and today`
 
 ### D4: Settle-up and Jar (M3)

@@ -83,8 +83,11 @@ This is the original research. Some ideas in the "What Pact takes" columns are n
 - It also has a **weekly target of 1 to 7 times, on any days**. Pact never asks for fixed weekdays and never counts daily streaks.
 - Optional per habit: a reminder time, and whether it **counts toward the Dream**.
 - A habit starts when **both have sealed it**. Until then it shows as waiting and nothing is owed.
+- The partner has two answers to a new habit: **seal it** or **suggest a change**. There is no "no" button. They can suggest how often, when or where, and the favour, with an optional line (up to 80 characters). **What** the habit is and **who I become** stay the owner's.
+- Sending a suggestion also seals the partner's half of that version. The owner chooses "Yours" or "Sam's" for each change. All of the partner's: the habit starts at once. Anything else goes back to the partner, who can seal it or suggest again.
+- If a habit isn't sealed by both within **7 days** of the last answer, it **rests**: it leaves Today, nothing is owed, and the owner can ask again, change it or let it go.
 - Habits **carry over** from week to week until the owner changes or ends them. There is no weekly setup to redo.
-- Changing the target or the favour needs the partner's seal again and applies from the next week. Changing the wording, the reminder or the Dream switch doesn't need a seal.
+- Changing the target or the favour needs the partner's seal again and applies from the next week. The partner can suggest a change here too; until both agree, the habit goes on as it was. Changing the wording, the reminder or the Dream switch doesn't need a seal.
 - A habit sealed mid-week starts that day. For that first week only, its target is lowered to the days left if it is higher.
 
 **Weeks and check-ins**
@@ -114,7 +117,8 @@ This is the original research. Some ideas in the "What Pact takes" columns are n
 - Each partner picks their own counting habits, at least one each.
 - **There is no deadline and no way to lose a Dream.** A week that isn't good adds nothing and removes nothing.
 - "Earliest arrival" is the settle day of the week in which the last step would land if every remaining week were good.
-- A Dream starts when both agree. The partner can say yes or suggest another number of steps.
+- A Dream starts when both agree. The partner can **say yes** or **suggest changes** to the name, the picture and the number of steps, with an optional line. The answer works as it does for a habit: "Yours" or "Sam's" for each change, and the Dream starts once both have said yes to the same version.
+- A Dream nobody has agreed on yet waits without a time limit, and either partner can start a new suggestion.
 - Name and picture can be changed at any time. Changing the number of steps needs both, and it can't go below the steps already taken plus one.
 - One Dream at a time. The next one can be saved ahead. Past dreams keep their steps, dates and best moments forever.
 
@@ -153,7 +157,7 @@ Priority: **P0** = needed for the game to work, **P1** = planned for the first r
 | F9 | Settle-up | Shows which habits were kept, the favours that go in the Jar, and the step; both confirm; final after 18 hours | P0 |
 | F11 | Referee reminders | The app reminds; partners never have to (section 6) | P0 |
 | F12 | The Jar | To do and Done jars; the receiver marks a favour done | P0 |
-| F13 | Our weeks | Past weeks with best moments, check-ins and photos | P0 |
+| F13 | Our weeks | Past weeks with best moments and check-ins | P0 |
 | F14 | Settings and account | Schedule, reminder time, notifications, leave couple, delete account (required by the App Store) | P0 |
 | F18 | How the week felt | Five feelings plus a best moment; hidden until both have answered | P1 |
 | F19 | Habit ideas | Ready-made answers for each blank of the sentence | P1 |
@@ -193,7 +197,7 @@ F23 share card, F24 home-screen widget, F26 Apple Health / Google Fit check-ins,
 | **Today** | Your habits this week, the dates, and the Dream card. The page the app opens on. |
 | **Dream** | The path to the current Dream, what the next step needs, the steps you took, and past dreams |
 | **Jar** | The To do and Done jars, and the favour menu |
-| **Us** | How the week felt, past weeks, photos, settings |
+| **Us** | How the week felt, past weeks, settings |
 
 Opening on top of the tabs: New habit, Calendar, Habit details, New dream, Settle-up, Favour menu.
 
@@ -212,6 +216,7 @@ Today changes in these cases:
 | No habits yet | One seal that starts New habit |
 | Waiting for the partner's seal | The habit with "Waiting for Sam's half"; it can't be checked in yet |
 | Partner made a habit | "Sam made a promise. Seal your half." above the habits |
+| Partner suggested a change | "Sam has an idea" above the habits, opening the answer |
 | Settle-up open | "Settle-up is open" above the habits; checking in still works until the week is final |
 | No Dream yet | The Dream card invites you both to choose one |
 
@@ -225,7 +230,7 @@ Today changes in these cases:
 | **Dream** | Path, "2 of 8 steps", earliest arrival, what each partner has left for the next step, receipts for steps taken, how it works. Top left: all your dreams |
 | **New dream** | Name and picture, number of steps, habits that count (or make a new one), agree together |
 | **Jar** | To do: owed to you, you owe. Done: memory cards and "Shake out a memory". Favour menu: both said yes, waiting for the partner, add your own |
-| **Us** | How did this week feel, our weeks, photos, settings |
+| **Us** | How did this week feel, our weeks, settings |
 | **Settle-up** | Habits kept, favours for the Jar, the step, the feeling, confirm |
 
 ---
@@ -247,7 +252,7 @@ Today changes in these cases:
 
 ### 6.2 From your partner
 
-Needs an answer: made a habit for you to seal, suggested a Dream or another number of steps, added a favour to approve.
+Needs an answer: made a habit for you to seal, suggested a change to your habit, suggested a Dream or changes to yours, added a favour to approve.
 
 Good news only: sealed your habit, checked in (can be switched off), marked a favour done, answered how the week felt ("Your answers are in"), you both took a step, you both arrived.
 
@@ -266,6 +271,7 @@ Good news only: sealed your habit, checked in (can be switched off), marked a fa
 | **Dream** | name, picture (postcard or photo with position and zoom), number of steps, status (saved / waiting / active / arrived), who agreed, started, arrived |
 | **Habit** | owner, what, when or where, who, favour, weekly target, reminder time, counts toward the Dream, who sealed, active from, ended |
 | **Habit change** | habit, new target or favour, applies from which week, who sealed |
+| **Suggestion** | habit or Dream, from whom, the suggested values, line, sent on, status (open / accepted / answered) |
 | **Week** | couple, dates, settle-up opens at, final at, who confirmed, status (open / final), good or not, step number and Dream |
 | **Habit week** | habit, week, target and favour **as they were that week**, count, kept or slipped, counted toward the Dream or not |
 | **Check-in** | habit, day, optional photo |
@@ -281,7 +287,7 @@ Good news only: sealed your habit, checked in (can be switched off), marked a fa
 3. **Double taps and both partners acting at once:** a second check-in on the same day changes nothing; two confirmations at the same moment finalise the week once and take one step.
 4. **One partner never opens settle-up:** the week becomes final after 18 hours.
 5. **Settle schedule changed mid-week:** the current week keeps its time; the change applies from the next week.
-6. **Partner never seals a habit:** it stays waiting, owes nothing and can be taken back.
+6. **Partner never seals a habit:** it stays waiting, owes nothing and can be taken back. After 7 days without an answer it rests.
 7. **Habit ended or changed mid-week:** it still settles this week as it was. A change applies from the next week.
 8. **One partner has no counting habit** (ended, or none chosen): the week can't be good, and the Dream tab asks that partner to choose one.
 9. **Number of steps changed:** steps already taken stay; earliest arrival is recalculated.
