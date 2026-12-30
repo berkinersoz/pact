@@ -19,6 +19,15 @@ create trigger members_delete_unused_couple after delete or update of couple_id 
 create trigger past_members_delete_unused_couple after delete on past_members
   for each row execute function delete_unused_couple();
 
+-- Makes a couple's running week final as it stands: no favours, no step. The caller holds the couple lock.
+create function end_running_week(p_couple uuid, p_now timestamptz) returns void
+language sql set search_path = public as $$
+  update habit_weeks hw set count = week_count(hw.habit_id, w.id), kept = week_count(hw.habit_id, w.id) >= hw.target
+    from weeks w where w.id = hw.week_id and w.couple_id = p_couple and w.status = 'open';
+  update weeks set status = 'final', good = false, final_at = p_now, revision = revision + 1
+   where couple_id = p_couple and status = 'open';
+$$;
+
 -- Ends the couple of two that p_user is in and archives it for both. Returns the staying partner's
 -- new couple, or null when p_user has no partner. p_today is the couple's local day; p_start is the
 -- first day the staying partner's habits run on their own.
@@ -38,10 +47,7 @@ begin
   if v_partner is null then return null; end if;
 
   -- The running week ends here: no favours, no step.
-  update habit_weeks hw set count = week_count(hw.habit_id, w.id), kept = week_count(hw.habit_id, w.id) >= hw.target
-    from weeks w where w.id = hw.week_id and w.couple_id = v_couple and w.status = 'open';
-  update weeks set status = 'final', good = false, final_at = p_now, revision = revision + 1
-   where couple_id = v_couple and status = 'open';
+  perform end_running_week(v_couple, p_now);
 
   insert into couples (timezone, settle_weekday, settle_time)
   select c.timezone, c.settle_weekday, c.settle_time from couples c where c.id = v_couple
@@ -49,7 +55,8 @@ begin
   insert into favours (couple_id, title, is_preset, created_by, approved_by)
   select v_new, f.title, f.is_preset, case when f.created_by = v_partner then v_partner end,
          case when v_partner = any (f.approved_by) then array[v_partner] else '{}'::uuid[] end
-    from favours f where f.couple_id = v_couple and f.removed_by is null;
+    from favours f where f.couple_id = v_couple and f.removed_by is null
+     and (f.is_preset or f.created_by = v_partner); -- not what the other person wrote: a later partner reads this menu
 
   insert into past_members (couple_id, user_id, display_name, left_at)
   select v_couple, m.user_id, m.display_name, p_now from members m where m.couple_id = v_couple;
@@ -80,15 +87,18 @@ end;
 $$;
 
 -- Claims an invite and moves the person into its couple, with everything they started on their own.
--- p_week_start is the first day of the inviting couple's current week.
+-- p_today and p_week_start are the inviting couple's local day and the first day of its current week.
+-- The person's running week goes on in the new couple if that has the same week still open. Otherwise it
+-- ends here and stays in their archive, and their habits join the new couple's week from today.
 -- outcome: 'ok' | 'not_found' | 'own_invite' | 'already_in_couple' | 'invite_used' | 'invite_expired' | 'couple_full'
-create function join_couple(p_user uuid, p_name text, p_code text, p_now timestamptz, p_week_start date) returns text
+create function join_couple(p_user uuid, p_name text, p_code text, p_now timestamptz, p_today date, p_week_start date) returns text
 language plpgsql set search_path = public as $$
 declare
   v_invite invites%rowtype;
   v_old uuid;
   v_new uuid;
   v_keep boolean;
+  v_same_week boolean;
 begin
   select i.couple_id into v_new from invites i where i.code = p_code;
   select m.couple_id into v_old from members m where m.user_id = p_user;
@@ -112,8 +122,17 @@ begin
     return 'ok';
   end if;
 
-  delete from weeks where couple_id = v_old and status = 'open'; -- this week goes on in the new couple
-  update habits set couple_id = v_new, sealed = false, favour_id = null, active_from = greatest(active_from, p_week_start)
+  v_same_week := exists (select 1 from weeks w where w.couple_id = v_old and w.status = 'open' and w.week_start = p_week_start)
+    and not exists (select 1 from weeks w where w.couple_id = v_new
+                      and daterange(w.week_start, w.week_start + 7) && daterange(p_week_start, p_week_start + 7)
+                      and not (w.week_start = p_week_start and w.status = 'open'));
+  if v_same_week then
+    delete from weeks where couple_id = v_old and status = 'open';
+  else
+    perform end_running_week(v_old, p_now);
+  end if;
+  update habits set couple_id = v_new, sealed = false, favour_id = null,
+         active_from = case when v_same_week then greatest(active_from, p_week_start) else p_today end
    where couple_id = v_old and status = 'active';
   perform add_habit_to_week(w.id, h.id) from weeks w join habits h on h.couple_id = w.couple_id
    where w.couple_id = v_new and w.status = 'open' and h.user_id = p_user and h.status = 'active';
@@ -188,7 +207,7 @@ declare
   f text;
 begin
   foreach f in array array[
-    'leave_couple(uuid, timestamptz, date, date)', 'join_couple(uuid, text, text, timestamptz, date)',
+    'end_running_week(uuid, timestamptz)', 'leave_couple(uuid, timestamptz, date, date)', 'join_couple(uuid, text, text, timestamptz, date, date)',
     'user_photo_names(uuid, int)', 'forget_person(uuid)'
   ] loop
     execute format('revoke execute on function %s from public, anon, authenticated', f);

@@ -148,7 +148,8 @@ $$;
 -- Changes that need no seal. p_changes holds only what changes: what, cue, identity,
 -- reminder_time (may be null), counts_toward_dream.
 -- New wording while the owner's own offer is open replaces that offer (same sent_at), so the partner
--- can't seal words they never saw. Under the partner's suggestion a waiting habit's wording is fixed.
+-- can't seal words they never saw. While the partner's version is open the wording is fixed: they sealed
+-- those words, and accepting it would bring an older cue back.
 -- outcome: 'ok' | 'not_found' | 'not_your_habit' | 'answer_first'
 create function update_habit(p_habit uuid, p_user uuid, p_changes jsonb, p_day date) returns text
 language plpgsql set search_path = public as $$
@@ -166,7 +167,7 @@ begin
       update habit_offers set status = 'withdrawn' where id = v_open.id;
       insert into habit_offers (habit_id, from_user, target, cue, favour_id, note, sent_at)
       values (p_habit, p_user, v_open.target, coalesce(p_changes ->> 'cue', v_open.cue), v_open.favour_id, v_open.note, v_open.sent_at);
-    elsif v_habit.status = 'waiting' then
+    else
       return 'answer_first';
     end if;
   end if;

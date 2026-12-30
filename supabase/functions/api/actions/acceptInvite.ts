@@ -24,12 +24,14 @@ export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   await syncCouple({ coupleId, now: ctx.now });
   if (ctx.coupleId && ctx.coupleId !== coupleId) await syncCouple({ coupleId: ctx.coupleId, now: ctx.now });
 
+  const today = localDate(ctx.now, s.timezone);
   const { data: outcome, error: jErr } = await db.rpc('join_couple', {
     p_user: ctx.userId,
     p_name: p.displayName,
     p_code: p.code,
     p_now: ctx.now.toISOString(),
-    p_week_start: weekStartFor(localDate(ctx.now, s.timezone), s.settle_weekday),
+    p_today: today,
+    p_week_start: weekStartFor(today, s.settle_weekday),
   });
   dbFail(jErr);
   if (outcome !== 'ok') refuse(outcome);

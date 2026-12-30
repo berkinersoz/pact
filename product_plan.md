@@ -77,7 +77,7 @@ This is the original research. Some ideas in the "What Pact takes" columns are n
 - The couple has one timezone. All "days" and "weeks" are measured in it.
 - The couple picks a **settle day and time** (default Sunday 18:00). Either partner can change it; a change applies from the next week.
 - Either partner can leave. The running week ends without favours or a step, the Dream stops, and both keep reading what they shared, but nobody can change it.
-- The partner who stays goes on alone with copies of their running habits, as someone without a partner. A later partner never sees the earlier couple's history.
+- The partner who stays goes on alone with copies of their running habits, as someone without a partner. The preset favours and the ones they wrote come along. A later partner never sees the earlier couple's history.
 
 **Habits**
 - Each partner has **1 to 3 habits** at a time.
@@ -97,6 +97,7 @@ This is the original research. Some ideas in the "What Pact takes" columns are n
 - Someone without a partner can make habits and check in right away. Their own seal is enough to start. The favour isn't asked for, and nothing is owed.
 - A Dream can be prepared and saved, but no steps are taken. Their weeks close by themselves at the settle time and stay in the history.
 - When the partner joins, the owner picks a favour for each habit and sends them to the partner, who seals or suggests a change as usual. Check-ins go on meanwhile, and everything done before stays.
+- If the two people's weeks run on different days, the joiner's running week ends as it stands and stays in their history. In the couple's week their habits start on the day they join.
 - Once sealed, the favour counts **from the next week**. Steps start only after both have agreed on a Dream.
 - A habit that started this way **doesn't rest** after 7 days without a seal. It goes on without a favour and doesn't count toward the Dream until it is sealed.
 - This is only for someone without a partner. A couple's new habits always need both halves; there are no private habits in the first release.

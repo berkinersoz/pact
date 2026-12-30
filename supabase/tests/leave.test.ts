@@ -77,6 +77,7 @@ describe('leaveCouple', () => {
   it('the one who stays goes on alone with the same habits', async () => {
     const m = await together();
     await ok(m.a.client, 'setSettleSchedule', { weekday: 5, time: '20:30' }, TUE2);
+    await ok(m.b.client, 'proposeFavour', { title: 'Evening walk' }, TUE2);
     await ok(m.a.client, 'leaveCouple', {}, TUE2);
     const next = (await coupleOf(m.b))!;
     expect(next).not.toBe(m.coupleId);
@@ -88,7 +89,9 @@ describe('leaveCouple', () => {
     const menu = await rows(admin.from('favours').select('title, approved_by, created_by').eq('couple_id', next));
     expect(menu.length).toBeGreaterThanOrEqual(30);
     expect(menu.some((f) => f.approved_by.includes(m.a.id) || f.created_by === m.a.id)).toBe(false);
-    expect(menu.find((f) => f.title === 'Tea in bed')!.approved_by).toEqual([m.b.id]);
+    expect(menu.find((f) => f.title === 'Evening walk')).toMatchObject({ approved_by: [m.b.id], created_by: m.b.id });
+    // Favours the other person wrote stay in the archive: a later partner would read them.
+    expect(menu.some((f) => f.title === 'Tea in bed')).toBe(false);
     // A new partner sees nothing of the earlier couple.
     const c = await joinPartner(m.b, TUE2);
     expect(await rows(c.client.from('weeks').select('id').eq('couple_id', m.coupleId))).toEqual([]);
@@ -165,6 +168,36 @@ describe('joining with habits', () => {
     // The new couple starts with this week, not with the weeks before it.
     expect((await weeksOf(a.coupleId)).map((w) => [w.week_start, w.status])).toEqual([['2027-01-11', 'open']]);
     expect((await snapshots(habitId)).map((s) => s.week)).toEqual(['2027-01-04', '2027-01-11']);
+  });
+
+  it('the inviter is in another time zone and their week is over: the joiner keeps the week they had', async () => {
+    const a = await makeSolo();
+    await makeHabit(a.a);
+    const b = await makeSolo({ timezone: 'America/New_York' });
+    const { habitId } = await makeHabit(b.a, { target: 2 }, '2027-01-04T15:00:00Z');
+    for (const localDate of ['2027-01-05', '2027-01-06']) await ok(b.a.client, 'checkIn', { habitId, localDate }, THU);
+    await joinPartner(a.a, '2027-01-10T19:00:00Z', b.a);
+    expect(await weeksOf(b.coupleId)).toMatchObject([{ week_start: '2027-01-04', status: 'final', good: false }]);
+    expect(await snapshots(habitId)).toMatchObject([{ week: '2027-01-04', target: 2, count: 2, kept: true }]);
+    expect(await rows(b.a.client.from('weeks').select('id').eq('couple_id', b.coupleId))).toHaveLength(1);
+    await ok(a.a.client, 'sync', {}, '2027-01-11T09:00:00Z');
+    expect((await snapshots(habitId)).map((x) => [x.week, x.target])).toEqual([['2027-01-04', 2], ['2027-01-11', 2]]);
+  });
+
+  it('another settle day: the running week is kept, and the new one starts on the day they join', async () => {
+    const a = await makeSolo();
+    await makeHabit(a.a);
+    const b = await makeSolo();
+    await ok(b.a.client, 'setSettleSchedule', { weekday: 3, time: '18:00' }, '2026-12-31T09:00:00Z');
+    const { habitId } = await makeHabit(b.a, {}, '2026-12-31T09:00:00Z');
+    for (const localDate of ['2026-12-31', '2027-01-01', '2027-01-02']) await ok(b.a.client, 'checkIn', { habitId, localDate }, '2027-01-03T09:00:00Z');
+    await joinPartner(a.a, '2027-01-09T09:00:00Z', b.a); // their second week runs from the 7th to the 13th
+    expect(await snapshots(habitId)).toMatchObject([
+      { week: '2026-12-31', count: 3, kept: true },
+      { week: '2027-01-04', first_day: '2027-01-09', target: 2, kept: null },
+      { week: '2027-01-07', count: 0, kept: false },
+    ]);
+    expect(await checkinsOf(b.a)).toBe(3);
   });
 
   it('a habit ended before any week was final keeps its check-ins too', async () => {

@@ -132,6 +132,19 @@ describe('the owner edits while the partner decides', () => {
     await ok(m.a.client, 'updateHabit', { habitId: m.habitId, reminderTime: '08:00' }, MON);
   });
 
+  it('nor in a habit started alone, and an agreed one keeps the newest wording', async () => {
+    const alone = await startedAlone();
+    const first = await ok(alone.a.client, 'sendHabitOffer', { habitId: alone.habitId, seenOfferId: null, target: 3, cue: 'at noon', favour: TEA }, MON);
+    await ok(alone.b.client, 'sendHabitOffer', { habitId: alone.habitId, seenOfferId: first.offerId, target: 2, cue: 'at noon', favour: TEA }, MON);
+    expect(await refused(alone.a.client, 'updateHabit', { habitId: alone.habitId, what: 'watch TV' }, MON)).toEqual([400, 'invalid_input']);
+
+    const m = await makeCouple();
+    const habitId = await makeSealedHabit(m.a, m.b);
+    await ok(m.b.client, 'sendHabitOffer', { habitId, seenOfferId: null, target: 2, cue: 'at noon', favour: TEA }, MON);
+    expect(await refused(m.a.client, 'updateHabit', { habitId, cue: 'at six' }, MON)).toEqual([400, 'invalid_input']);
+    await ok(m.a.client, 'updateHabit', { habitId, countsTowardDream: false }, MON);
+  });
+
   it('sealing and withdrawing at the same moment: one wins', async () => {
     const m = await waiting();
     const [seal, end] = await Promise.all([
