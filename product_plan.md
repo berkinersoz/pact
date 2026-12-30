@@ -1,9 +1,10 @@
 # Pact: Product Plan
 
 **Product:** Pact (working name), by AchieveTogether
-**Pitch:** "Bet on each other." A weekly game for couples. Each partner commits to their own habits, both agree on a playful favour as the forfeit for missing, and together they earn a real reward. The app is the referee, so neither partner has to nag.
+**Pitch:** "Bet on each other." A weekly game for couples. Each partner makes their own small habits, each habit carries a favour for the other if the week slips, and good weeks move them both along a path to a real Dream. The app is the referee, so neither partner has to nag.
 **Based on:** "AchieveTogether: market research and concept pick" (Dec 14, 2026) and new research into the apps it names (sources at the end).
-**Visual and UX design:** out of scope here. It goes in a separate `design.md`. This document defines **what** the app does, not how it looks.
+**Visual and UX design:** in `design.md`, which follows the approved design, **Variant D**. This document defines **what** the app does, not how it looks.
+**Last updated:** Dec 30, 2026, to match Variant D. Section 3.3 lists every rule that changed.
 
 ---
 
@@ -13,13 +14,15 @@
 
 **Not in this plan:**
 - Paywall, subscriptions, free trial, premium tiers (every couple gets every feature for now)
-- Onboarding flow (no intro slides, quiz or tutorial). Sign-in and pairing are kept only as plain functional steps, because the game needs two people.
-- Visual design (colours, typography, illustrations, animations)
+- Onboarding flow (no intro slides, quiz or tutorial). Sign-in and pairing are kept only as plain functional steps, because the game needs two people. Someone still waiting for their partner can start alone.
+- Visual design (colours, typography, illustrations, animations): see `design.md`
 - AI coach, Apple Health / Google Fit auto check-ins, themed forfeit packs, localisation, web checkout
 
 ---
 
 ## 2. What other apps teach us
+
+This is the original research. Some ideas in the "What Pact takes" columns are now on hold (Rescue, Grace Pass, Cheers, reactions, the Together Ritual); section 4.2 has the current status.
 
 ### 2.1 Couples apps
 
@@ -49,133 +52,147 @@
 3. **Stakes need to be agreed up front and fun.** Commitment before the week (stickK) plus favours as stakes (Kyupid) is the hook nobody has combined.
 4. **Hidden-until-both reveals are powerful** (Agapé). They turn settle-up into a small event.
 5. **Forgiveness has to be limited and social** (Duolingo freeze, Habitify skip), or it stops meaning anything.
-6. **Finish lines fight churn.** Seasons with a real reward give a reason to start again, which matters given the roughly 72% year-one cancellation rate in subscription apps.
+6. **Finish lines fight churn.** Dreams with a real reward give a reason to start again, which matters given the roughly 72% year-one cancellation rate in subscription apps.
 7. **Reminders must actually arrive.** The top Paired complaint is notifications that stop working.
 
 ---
 
 ## 3. Core concept
 
-### 3.1 The weekly loop
+### 3.1 How it works
 
 | Moment | What happens | Who |
 | --- | --- | --- |
-| **Set the pact** (start of week, about 3 minutes) | Each partner picks 1 to 3 habits with a weekly target, plus one optional shared ritual. Each picks a forfeit from the menu they both approved. Both sign. | Both |
-| **During the week** | One tap to check in, optional photo. The partner can react or cheer. The app shows each habit's pace and sends reminders. | Each partner; the app referees |
-| **Rescue** | If your partner is falling short, you can do an act of care for them. It cancels their forfeit, and they owe you a rescue back. | Partner |
-| **Grace Pass** | If life happens (sick, travelling), ask your partner to excuse one habit this week. Once per season. | Partner grants it |
-| **Settle-up** (the couple's chosen day and time) | The reveal shows who delivered, who was rescued, and who owes a forfeit. Both answer one reflection question. A week where both delivered earns a stamp. | Both |
-| **Season** (8 weeks) | Stamps fill toward the Dream, a real reward chosen together. Enough stamps and they've earned it; then a new season starts. | Both |
+| **Choose a Dream** | Name a real reward, add a photo or pick a postcard, choose how many steps away it is, and pick the habits that count. Both agree. | Both |
+| **Make a habit** | Fill in one sentence: what, when or where, who you become. Then choose the favour your partner gets if your week slips. Press and hold to seal your half; your partner seals the other half. | One partner makes it, the other seals it |
+| **During the week** | Press and hold a habit when it's done. The app counts "2 of 3 this week" and sends reminders. | Each partner; the app referees |
+| **Settle-up** (the couple's chosen day and time) | See how the week went. Both say how it felt. Favours from habits that slipped go in the Jar. | Both |
+| **A step** | If you both kept the habits that count, you take one step on the path to the Dream. A slower week costs nothing: you rest where you are. | Both |
+| **Arriving** | The last step reaches the Dream. It moves to your past dreams, and you choose the next one. | Both |
 
 ### 3.2 Core rules
 
 **Couple**
 - Exactly two partners. A person belongs to one couple at a time.
 - The couple has one timezone. All "days" and "weeks" are measured in it.
-- The couple picks a **settle day and time** (default Sunday 18:00). Either partner can change it; a change applies from the next pact.
+- The couple picks a **settle day and time** (default Sunday 18:00). Either partner can change it; a change applies from the next week.
 
-**Week and pact**
-- A pact week is the 7 days ending on the settle day.
-- Each partner sets **1 to 3 personal habits**. Each habit has a title (up to 40 characters) and a **weekly target of 1 to 7** times.
-- A pact can include **at most one Together Ritual** (a shared habit, for example "phone-free dinner 3x"). It does not use a personal habit slot.
-- Each partner picks **one forfeit** for this week from the approved menu.
-- The pact starts when **both have signed**. Any change after one partner signs removes both signatures.
-- Starting mid-week is allowed, but a target can't exceed the days left.
-- There is no week without a settle-up: every signed pact ends with one.
+**Habits**
+- Each partner has **1 to 3 habits** at a time.
+- A habit has four parts: **what** ("read 10 pages"), **when or where** ("after dinner"), **who I become** ("a reader"), and **the favour** ("breakfast in bed"). Each part is up to 40 characters.
+- It also has a **weekly target of 1 to 7 times, on any days**. Pact never asks for fixed weekdays and never counts daily streaks.
+- Optional per habit: a reminder time, and whether it **counts toward the Dream**.
+- In a couple, a habit starts when **both have sealed it**. Until then it shows as waiting and nothing is owed.
+- The partner has two answers to a new habit: **seal it** or **suggest a change**. There is no "no" button. They can suggest how often, when or where, and the favour, with an optional line (up to 80 characters). **What** the habit is and **who I become** stay the owner's.
+- Sending a suggestion also seals the partner's half of that version. The owner chooses "Yours" or "Sam's" for each change. All of the partner's: the habit starts at once. Anything else goes back to the partner, who can seal it or suggest again.
+- If a habit isn't sealed by both within **7 days** of the last answer, it **rests**: it leaves Today, nothing is owed, and the owner can ask again, change it or let it go.
+- Habits **carry over** from week to week until the owner changes or ends them. There is no weekly setup to redo.
+- Changing the target or the favour needs the partner's seal again and applies from the next week. The partner can suggest a change here too; until both agree, the habit goes on as it was. Changing the wording, the reminder or the Dream switch doesn't need a seal.
+- A habit sealed mid-week starts that day. For that first week only, its target is lowered to the days left if it is higher.
 
-**Check-ins**
-- One check-in per habit per day, with an optional photo. Checking in twice the same day does nothing.
-- You can check in for today or an earlier day of the current week (to catch up on a missed tap), but never for a future day.
-- You can undo a check-in until the week finalises.
-- **Ritual:** each partner checks in for themselves; a day counts only when **both** checked in that day.
+**Before the partner joins**
+- Someone without a partner can make habits and check in right away. Their own seal is enough to start. The favour isn't asked for, and nothing is owed.
+- A Dream can be prepared and saved, but no steps are taken. Their weeks close by themselves at the settle time and stay in the history.
+- When the partner joins, the owner picks a favour for each habit and sends them to the partner, who seals or suggests a change as usual. Check-ins go on meanwhile, and everything done before stays.
+- Once sealed, the favour counts **from the next week**. Steps start only after both have agreed on a Dream.
+- A habit that started this way **doesn't rest** after 7 days without a seal. It goes on without a favour and doesn't count toward the Dream until it is sealed.
+- This is only for someone without a partner. A couple's new habits always need both halves; there are no private habits in the first release.
 
-**Outcomes at settle-up**
-- A partner **delivered** if every one of their habits (including the ritual) reached its target.
-- A partner who did not deliver **owes** their forfeit, unless they were **rescued**.
-- A rescued partner owes no forfeit, but now owes their partner one rescue.
-- A **stamp** is earned only when both partners delivered. A habit excused by a Grace Pass counts as met; a rescued week earns no stamp.
-
-**Rescue**
-- Available when the partner's habit is "tight" or "out of reach" (see Pace).
-- The rescuer describes an act of care (up to 140 characters, optional photo).
-- At most one rescue per partner per week. It only counts if the rescuer delivered their own week; a rescue that wasn't needed is simply recorded.
-
-**Grace Pass**
-- A partner asks to excuse one personal habit this week, with a short reason. The other partner grants or declines.
-- If granted, that habit counts as met, and the week can still earn a stamp.
-- One **granted** pass per partner per season (a declined request doesn't use it up). Not allowed for the ritual, and not after settle-up opens.
-
-**Forfeits**
-- A menu of about 30 preset favours (cook dinner, 20-minute massage, partner picks the movie, wash the car…) plus custom ones.
-- A forfeit can be used only when **both** partners have approved it. Either can veto it at any time (it disappears from future pacts).
-- Forfeits are favours: never money, never punishment, never humiliation. No gambling words in the app.
-- An owed forfeit stays in the **Forfeit Jar** until the receiver marks it **served** (optional photo).
+**Weeks and check-ins**
+- A week is the 7 days ending on the settle day.
+- One check-in per habit per day. Checking in twice on the same day does nothing.
+- You can check in for today or an earlier day of the current week, never for a future day or a day before the habit was sealed.
+- You can undo a check-in until the week is final.
+- An optional photo can be added to a check-in.
 
 **Settle-up**
-- Opens at the settle time on the settle day.
-- Each partner taps "Settle up" to see the reveal and confirm. When both confirm, the week is final.
-- If someone doesn't confirm, the week finalises automatically **18 hours** after settle-up opens.
-- Check-ins are locked once the week is final.
+- Opens at the settle time on the settle day. Each partner opens it and confirms. When both confirm, the week is final.
+- If someone doesn't confirm, the week becomes final automatically **18 hours** after settle-up opens. Check-ins are then locked.
+- A habit is **kept** if it reached its target. If it didn't, the week **slipped** for that habit.
+- **Each habit that slipped puts its own favour in the Jar.** Two habits that slip mean two favours.
+- Both partners answer "How did this week feel?" (Heavy, Bumpy, Steady, Warm, Wonderful) and can add a best moment. Answers stay hidden until both have answered.
 
-**Season and Dream**
-- A season is **8 consecutive pact weeks**. The couple names a Dream (a real reward) and chooses how many stamps it needs (**4 to 8, default 6**).
-- When the stamps are reached the Dream is **earned**; if it becomes impossible to reach, it's **missed**. Either way, the couple sees a recap and starts a new season.
-- One active season at a time.
+**Favours and the Jar**
+- A menu of about 30 preset favours plus custom ones. A favour can be used only when **both** said yes. A new one written while making a habit is approved when the partner seals that habit.
+- Either partner can take a favour off the menu at any time. A habit that used it needs a new favour before the next week starts.
+- Favours are never money, never punishment, never humiliation. No gambling words in the app.
+- An owed favour sits in the **To do** jar until the **receiver** marks it done. It then moves to the **Done** jar for good, with an optional photo and a one-line memory.
+- "Shake out a memory" shows one random favour from the Done jar.
 
-**Pace** (per habit, recalculated every day)
-- **Done:** target reached.
-- **On track:** more days left than check-ins still needed.
-- **Tight:** exactly as many days left as check-ins still needed. Every day counts.
-- **Out of reach:** more check-ins needed than days left.
+**Dream and steps**
+- A Dream has a name (up to 60 characters), a picture (the couple's own photo or a postcard) and **4 to 12 steps, default 8**. The couple chooses the number.
+- **One good week is one step.** A week is good when **both** partners kept **every habit that counts toward the Dream**. A habit that doesn't count can still owe a favour, but never blocks a step.
+- Each partner picks their own counting habits, at least one each.
+- **There is no deadline and no way to lose a Dream.** A week that isn't good adds nothing and removes nothing.
+- "Earliest arrival" is the settle day of the week in which the last step would land if every remaining week were good.
+- A Dream starts when both agree. The partner can **say yes** or **suggest changes** to the name, the picture and the number of steps, with an optional line. The answer works as it does for a habit: "Yours" or "Sam's" for each change, and the Dream starts once both have said yes to the same version.
+- A Dream nobody has agreed on yet waits without a time limit, and either partner can start a new suggestion.
+- Name and picture can be changed at any time. Changing the number of steps needs both, and it can't go below the steps already taken plus one.
+- One Dream at a time. The next one can be saved ahead. Past dreams keep their steps, dates and best moments forever.
+
+**Pace** (worked out every day, used only to decide on reminders; never shown to the partner)
+- **Done:** target reached. **On track:** more days left than check-ins needed. **Tight:** exactly as many days left as check-ins needed. **Out of reach:** more check-ins needed than days left.
+
+### 3.3 What changed from the first plan
+
+| Topic | First plan | Now |
+| --- | --- | --- |
+| Dream length | A season of exactly 8 weeks, 4 to 8 stamps, could be "missed" | 4 to 12 steps chosen by the couple, no deadline, can't be missed |
+| What earns progress | Both met every habit | Both met every habit **that counts toward the Dream** |
+| Commitment | A new pact set and signed every week | Habits carry over; each new habit is sealed once by both |
+| Favour | One per partner per week | One **per habit** |
+| Reflection | "What was the best moment of our week?" | A five-step feeling, plus an optional best moment |
+| Jar | You owe / Owed to you / Menu | A To do jar and a Done jar with memories; the menu opens from the Jar |
+| Dream picture | Later (P2) | Part of choosing a Dream |
+| Home page | Partner's habits, stakes and activity feed | Only your habits and the Dream card. The partner's week is in the calendar and the Dream tab |
 
 ---
 
 ## 4. Features
 
-Priority: **P0** = needed for the game to work, **P1** = strongly backed by the research and planned for the first release, **P2** = after the first release.
+Priority: **P0** = needed for the game to work, **P1** = planned for the first release, **On hold** = rules exist but the approved design has no place for it yet, **P2** = after the first release. Numbers from the first plan are kept, so F-numbers in other documents stay valid.
 
-### 4.1 P0: the core game
+### 4.1 First release
 
-| # | Feature | What it does | Research basis |
+| # | Feature | What it does | Priority |
 | --- | --- | --- | --- |
-| F1 | Sign in and pair | Email sign-in; one partner creates the couple and shares an invite code/link; the other joins. Codes expire after 7 days and work once. | Every couples app needs pairing; Paired reviewers complain about re-pairing losing history, so history belongs to the couple |
-| F2 | Settle schedule | Pick settle day and time; timezone detected | Gives the couple a standing weekly "date" (Duolingo Friends Quests are weekly) |
-| F3 | Forfeit menu | Presets plus custom forfeits; both approve; either vetoes | Kyupid coupons show favours are fun; consent keeps it safe |
-| F4 | Dream and season | Name the Dream, choose stamps needed, see stamps fill | Finish lines fight churn; a real reward instead of Finch-style currency |
-| F5 | Weekly pact setup | Habits, targets, forfeit, sign | stickK: commitment made in advance |
-| F6 | Check-in | One tap, optional photo proof, undo | Check-in must be the fastest action in the app |
-| F7 | Partner reactions | React to a partner's check-in with one of 5 emoji | Finch/Duolingo high-fives: small warm feedback |
-| F8 | Rescue | Cancel your partner's forfeit with an act of care; they owe you one | The "Cover Me" concept; replaces Habitica's punishing damage |
-| F9 | Settle-up reveal | Shows each partner's outcome, the forfeit owed, and the stamp; both confirm; auto-finalises after 18 h | Agapé-style reveal moment |
-| F10 | Pace indicator | Each habit shows Done / On track / Tight / Out of reach | A softer alternative to "don't break the chain" (Loop, Streaks) |
-| F11 | Referee reminders | The app reminds; partners never have to (rules in section 6) | The top Paired complaint is unreliable notifications; stickK shows a referee matters |
-| F12 | Forfeit Jar | "You owe" and "Owed to you" lists; receiver marks served | Kyupid's redeem-and-honour flow |
-| F13 | History | Past weeks with outcomes, check-ins and photos | Paired users hate losing history |
-| F14 | Settings and account | Schedule, reminder time, notification switches, leave couple, delete account (required by the App Store) | Store requirement |
+| F1 | Sign in and pair | Email sign-in; one partner creates the couple and shares an invite code or link; the other joins. Codes expire after 7 days and work once. History belongs to the couple. | P0 |
+| F2 | Settle schedule | Pick the settle day and time; timezone detected | P0 |
+| F3 | Favour menu | Presets plus custom favours; both say yes; either can remove one | P0 |
+| F4 | Dream and steps | Name, picture, 4 to 12 steps, counting habits, both agree; the path shows every step and the earliest arrival | P0 |
+| F5 | Make a habit | The fill-in sentence, the favour, times a week, reminder, "counts toward the Dream", press and hold, partner's seal | P0 |
+| F6 | Check-in | Press and hold, or one tap on **+** in the collapsed list; undo; optional photo | P0 |
+| F9 | Settle-up | Shows which habits were kept, the favours that go in the Jar, and the step; both confirm; final after 18 hours | P0 |
+| F11 | Referee reminders | The app reminds; partners never have to (section 6) | P0 |
+| F12 | The Jar | To do and Done jars; the receiver marks a favour done | P0 |
+| F13 | Our weeks | Past weeks with best moments and check-ins | P0 |
+| F14 | Settings and account | Schedule, reminder time, notifications, leave couple, delete account (required by the App Store) | P0 |
+| F18 | How the week felt | Five feelings plus a best moment; hidden until both have answered | P1 |
+| F19 | Habit ideas | Ready-made answers for each blank of the sentence | P1 |
+| F21 | Partner activity notifications | Good news only (section 6.2) | P1 |
+| F22 | Arriving, and past dreams | A celebration on the last step; each past dream keeps its steps, weeks and best moments | P1 |
+| F25 | Dream picture | The couple's own photo, positioned and zoomed in a frame, or a postcard | P1 |
+| F29 | Calendar | Tap any date on Today: a month view with both partners' days, a Both / You / Sam switch, and the weeks that earned a step | P1 |
+| F30 | Habit details | The sentence, total check-ins, a history grid, this week, weeks kept, and the favour | P1 |
+| F31 | Memories | Shake the Done jar to see one past favour | P1 |
 
-### 4.2 P1: features from the research that set Pact apart
+### 4.2 On hold
 
-| # | Feature | What it does | Research basis |
-| --- | --- | --- | --- |
-| F15 | **Together Ritual** | One optional shared habit per week; a day counts only when both check in. Counts toward both partners' outcome. | Research doc "Rituals" concept; the UCL couples study (partners who change together succeed far more often) |
-| F16 | **Grace Pass** | Once per season, the partner excuses one habit for the week | Duolingo streak freeze, Habitify skip, Todoist vacation mode, made limited and social |
-| F17 | **Cheers** | Send one of 12 preset positive messages, once per day. No free text, so it can't become nagging. | Duolingo nudges, made positive-only to solve the nagging problem |
-| F18 | **Weekly reflection** | One question at settle-up ("What was the best moment of our week?"); answers hidden until both answer | Agapé's hidden-until-both reveal; brings the "talk" value of Paired into an action app |
-| F19 | **Habit templates** | About 24 ready-made habits with suggested targets in 6 groups: Move, Mind, Sleep, Screen, Home, Together | Keeps setup under 3 minutes; the lukewarm partner needs low effort |
-| F20 | **Same as last week** | One tap copies last week's habits and forfeit (targets lowered to fit if starting mid-week) | Weekly setup cost is the biggest risk to the weekly loop |
-| F21 | **Partner activity notifications** | Partner checked in, reacted, cheered, rescued you, signed the pact, served a forfeit, answered the reflection | Agapé's "answers are in" notification; Kyupid's "coupon redeemed" notification |
-| F22 | **Season recap** | At season end: stamps, check-ins each, best week, rescues given, forfeits served, then "Start a new season" | Year-in-review style moments keep the second season going |
+Variant D has no screen for these. They are **not** in the first release unless we design them. The rules from the first plan are in the git history of this file.
+
+| # | Feature | Why it is on hold |
+| --- | --- | --- |
+| F7 | Partner reactions | Left the home page when it was simplified |
+| F8 | Rescue | No place in the design. The backend already supports it, so it can return cheaply |
+| F16 | Grace Pass | Less needed now that a slower week costs no progress on the Dream |
+| F15 | Together Ritual | Shared habits were removed from the home page |
+| F17 | Cheers | Left the home page with the partner section |
+
+**Dropped:** F10 (visible pace labels, replaced by "2 of 3 this week") and F20 (same as last week, not needed because habits carry over).
 
 ### 4.3 P2: after the first release
 
-| # | Feature | Why later |
-| --- | --- | --- |
-| F23 | Share card (export a served forfeit or season result as an image) | Viral loop from the research doc; needs the core to be loved first |
-| F24 | Home-screen widget (this week's pace for both) | Finch shows widgets drive returns; native work per platform |
-| F25 | Dream photo and countdown | Nice emotional touch, not needed to play |
-| F26 | Apple Health / Google Fit auto check-ins | Large integration effort |
-| F27 | Themed forfeit packs (fitness, new parents, Ramadan, opt-in 17+) | Content work; tied to later monetisation |
-| F28 | Turkish localisation | After product fit in US/UK |
+F23 share card, F24 home-screen widget, F26 Apple Health / Google Fit check-ins, F27 themed favour packs, F28 Turkish localisation.
 
 ---
 
@@ -183,147 +200,148 @@ Priority: **P0** = needed for the game to work, **P1** = strongly backed by the 
 
 ### 5.1 Navigation
 
-Four tabs plus a few flows that open on top of them:
-
 | Tab | Purpose |
 | --- | --- |
-| **Home ("This Week")** | Everything about the current week. The page the app opens on. |
-| **Dream** | Current season, stamps, Dream, past seasons and recaps |
-| **Jar** | Forfeit Jar and the forfeit menu |
-| **Us** | History of past weeks, couple settings, account |
+| **Today** | Your habits this week, the dates, and the Dream card. The page the app opens on. |
+| **Dream** | The path to the current Dream, what the next step needs, the steps you took, and past dreams |
+| **Jar** | The To do and Done jars, and the favour menu |
+| **Us** | How the week felt, past weeks, settings |
 
-Flows that open on top: Pact setup, Check-in (with optional photo), Rescue, Grace Pass request/answer, Settle-up reveal, Season recap, Invite/pairing.
+Opening on top of the tabs: New habit, Calendar, Habit details, New dream, Settle-up, Favour menu.
 
-### 5.2 Main page (Home / "This Week"): structure
+### 5.2 Today, top to bottom
 
-Home changes with the **week state**. Sections are listed top to bottom in order of importance. Content only; layout and visuals go in `design.md`.
+1. **Header:** both partners' characters (opens Us) and **New habit**.
+2. **Dates:** the seven days of this week. Tapping any of them opens the calendar.
+3. **Your habits:** all habits **side by side** as large round seals, each with "1 of 3 this week", its name and who you become. Press and hold when done.
+   - **Collapse** turns them into a list, each row with a **+** button. **Expand** brings the seals back. The app remembers the choice.
+4. **Dream card:** the landscape with the path, both characters at the next step, and one line: "Two good weeks and you both take step 3 to Lisbon."
 
-**Always at the top: week header**
-- Week dates and "settles {day} at {time}" with time remaining
-- Season progress in one line: "Week 3 of 8 · 2/6 stamps · {Dream}"
+Today changes in these cases:
 
-**State A: no pact for this week**
-- Main action: "Set this week's pact"
-- If one partner has started: "{Partner} has added their habits. Your turn."
-- Last week's result in one line, with a link to the settle-up reveal
+| Case | What Today shows |
+| --- | --- |
+| No habits yet | One seal that starts New habit |
+| No partner yet | Your half of each seal, which can be checked in, and "Bring your partner in" in place of the Dream card |
+| Waiting for the partner's seal | The habit with "Waiting for Sam's half"; it can't be checked in yet |
+| Partner made a habit | "Sam made a promise. Seal your half." above the habits |
+| Partner suggested a change | "Sam has an idea" above the habits, opening the answer |
+| Settle-up open | "Settle-up is open" above the habits; checking in still works until the week is final |
+| No Dream yet | The Dream card invites you both to choose one |
 
-**State B: pact drafted, not signed by both**
-- My habits and forfeit (editable)
-- Partner's habits and forfeit (read only)
-- Main action: "Sign the pact"; after I sign, "Waiting for {partner} to sign"
-
-**State C: pact active (most of the week).** This is the core screen:
-1. **My habits:** each with title, "count / target", pace, and the check-in button (today's check-in state). Secondary actions: add photo, undo, ask for a Grace Pass.
-2. **Together Ritual** (if set): count of shared days / target, today's status for me and my partner, check-in button.
-3. **Partner's habits:** each with "count / target" and pace. Actions: react to the latest check-in, send a cheer (once a day), and "Rescue {partner}" when one of their habits is tight or out of reach.
-4. **What's at stake:** my forfeit and my partner's forfeit for this week.
-5. **Activity:** latest few events this week (check-ins, reactions, cheers, rescues, grace).
-
-**State D: settle-up open**
-- Main action: "Settle up" (opens the reveal)
-- "{Partner} has settled" / "Waiting for {partner}"
-- Time left before it finalises automatically
-- Check-ins still allowed until it is final (for a late tap)
-
-**State E: week final, next pact not set**
-- The outcome in one line (stamp earned or not, who owes what)
-- Main action: "Set next week's pact" (State A for the new week)
-
-**Priority on the page:** the check-in button is the most important action in States B to D. No other action may take more taps.
-
-### 5.3 Other screens: content
+### 5.3 Other screens
 
 | Screen | Contents |
 | --- | --- |
-| **Pact setup** | My habits (add from template or write my own, target), "Same as last week", optional Together Ritual, my forfeit (from approved menu), partner's draft (read only), sign |
-| **Settle-up reveal** | My outcome, partner's outcome (delivered / rescued / owes {forfeit}), the stamp, the reflection question and both answers once both have answered, confirm |
-| **Dream** | Dream title, stamps / needed, one slot per week of the season, weeks left, "still possible" or not, past seasons with recap |
-| **Season recap** | Stamps, check-ins each, best week, rescues each, forfeits served each, start a new season (new Dream, stamps needed) |
-| **Jar** | "You owe", "Owed to you" (forfeit, week, status, mark served with optional photo), forfeit menu (approve, veto, add custom) |
-| **Us** | Past weeks (each with outcomes, habits, check-ins, photos), settle schedule, reminder time, notification switches, leave couple, delete account |
-| **Pairing** | Create couple (my name) → invite code + share link; or enter a code |
+| **New habit** | Four blanks (what, when or where, who, favour), read it back, settings (times a week, reminder, counts toward the Dream, favour), press and hold, "Your half is sealed" |
+| **Habit done** | The count this week as a ring, "One more to go", the seven days, back to Today, habit details |
+| **Calendar** | A month, Both / You / Sam, weeks that earned a step, and what each of you did on the chosen day |
+| **Dream** | Path, "2 of 8 steps", earliest arrival, what each partner has left for the next step, receipts for steps taken, how it works. Top left: all your dreams |
+| **New dream** | Name and picture, number of steps, habits that count (or make a new one), agree together |
+| **Jar** | To do: owed to you, you owe. Done: memory cards and "Shake out a memory". Favour menu: both said yes, waiting for the partner, add your own |
+| **Us** | How did this week feel, our weeks, settings |
+| **Settle-up** | Habits kept, favours for the Jar, the step, the feeling, confirm |
 
 ---
 
 ## 6. Notifications: the referee
 
-**Rule 1:** The app only reminds a person about **their own** week. Nobody is ever told that their partner is behind or missed something.
-**Rule 2:** No reminders between 22:00 and 08:00 local time. A reminder that falls in that window waits until 08:00, or is dropped if no longer useful.
+**Rule 1:** The app only reminds a person about **their own** week. Nobody is ever told that their partner has something left to do.
+**Rule 2:** No reminders between 22:00 and 08:00 local time. A reminder that falls in that window waits until 08:00, or is dropped if it is no longer useful. A reminder time the person set on a habit is the exception: it is sent when they asked for it.
 **Rule 3:** Each reminder is sent once. Reminders are sent by the server so they are reliable.
 
 ### 6.1 Reminders (to yourself)
 
 | Reminder | When | Example message |
 | --- | --- | --- |
-| Pact time | Settle day, 1 hour after settle-up opens, if next week has no pact | "New week, new pact. It takes 3 minutes." |
-| Pace | Daily at the person's reminder time (default 19:00), only if one of their habits is **tight** and not checked in today | "Gym needs you today: 2 to go before Sunday." |
+| Habit | At the habit's own reminder time, if it has one, isn't done today and hasn't reached its target | "After dinner: read 10 pages." |
+| Pace | Daily at the person's reminder time (default 19:00), only for a **tight** habit with no reminder of its own and no check-in today | "Morning walk would love today: 2 to go before Sunday." |
 | Settle-up open | When settle-up opens | "Settle-up is open. See how your week went." |
-| Last call | 2 hours before auto-finalise, if not confirmed | "This week settles in 2 hours." |
-| Grace answer due | When the partner asks for a Grace Pass | "{Partner} asked for a grace pass on Gym." |
+| Last call | 2 hours before the week becomes final, if not confirmed | "This week settles in 2 hours." |
 
-### 6.2 Partner activity (good news only)
+### 6.2 From your partner
 
-Partner checked in (can be switched off), reacted, cheered, rescued you, signed the pact, served a forfeit, answered the reflection ("Your answers are in"), granted or declined your Grace Pass.
+Needs an answer: made a habit for you to seal, suggested a change to your habit, suggested a Dream or changes to yours, added a favour to approve.
 
-**Banned words in all notification and cheer text:** behind, missed, late, failed, lazy, "still haven't", and any money or gambling words.
+Good news only: sealed your habit, checked in (can be switched off), marked a favour done, answered how the week felt ("Your answers are in"), you both took a step, you both arrived.
+
+**Banned words in all notification and app text:** behind, missed, late, failed, lazy, "still haven't", and any money or gambling words.
 
 ---
 
 ## 7. Core data (conceptual)
-
-Entities the app needs, independent of technology:
 
 | Entity | Key information |
 | --- | --- |
 | **Person** | name, email, reminder time, notification settings |
 | **Couple** | the two partners, timezone, settle day and time |
 | **Invite** | code, created by, expiry, used or not |
-| **Forfeit** | title, preset or custom, who approved it, vetoed or not |
-| **Season** | Dream title, stamps needed, first week, status (active / earned / missed) |
-| **Pact** (one week) | season, week dates, status (draft / active / final), who signed, settle-up opens at, auto-finalise at, who confirmed, stamp earned |
-| **Commitment** | pact, person, chosen forfeit |
-| **Habit** | pact, owner, title, weekly target, type (personal / ritual) |
-| **Check-in** | habit, person, day, optional photo |
-| **Reaction** | check-in, emoji |
-| **Cheer** | from, to, message, day |
-| **Rescue** | pact, rescuer, rescued, act of care, optional photo, result (applied / not needed / void) |
-| **Rescue debt** | who owes a rescue to whom, repaid or not |
-| **Grace Pass** | habit, requested by, reason, status (pending / granted / declined) |
-| **Week result** | pact, person, outcome (delivered / rescued / owes), forfeit, served or not, served photo |
-| **Reflection** | pact, question, each partner's answer |
+| **Favour** | title, preset or custom, who said yes, removed or not |
+| **Dream** | name, picture (postcard or photo with position and zoom), number of steps, status (saved / waiting / active / arrived), who agreed, started, arrived |
+| **Habit** | owner, what, when or where, who, favour, weekly target, reminder time, counts toward the Dream, who sealed, active from, ended |
+| **Habit change** | habit, new target or favour, applies from which week, who sealed |
+| **Suggestion** | habit or Dream, from whom, the suggested values, line, sent on, status (open / accepted / answered) |
+| **Week** | couple, dates, settle-up opens at, final at, who confirmed, status (open / final), good or not, step number and Dream |
+| **Habit week** | habit, week, target and favour **as they were that week**, count, kept or slipped, counted toward the Dream or not |
+| **Check-in** | habit, day, optional photo |
+| **Jar entry** | favour, owed by, owed to, from which habit and week, status (to do / done), done on, photo, memory |
+| **Week feeling** | week, person, feeling, best moment |
 
 ---
 
 ## 8. Edge cases the product must handle
 
 1. **Partners in different time zones or on a daylight-saving week:** the couple timezone decides the day; a week always has 7 days and settle-up stays at the chosen local time.
-2. **Starting mid-week:** targets above the days left are not allowed; check-ins before the pact started don't count.
-3. **Double taps and both partners acting at once:** a second check-in the same day changes nothing; two confirmations at the same moment finalise the week once.
-4. **One partner never opens settle-up:** the week finalises automatically after 18 hours.
-5. **Settle schedule changed mid-week:** the current week keeps its time; the change applies from the next pact.
-6. **Ritual undone by one partner:** that day stops counting for both.
-7. **Grace granted late:** not allowed after settle-up opens.
-8. **Partner leaves or deletes their account:** the other partner keeps history; the active pact ends without forfeits; a new invite is needed to play again.
-9. **Invite misuse:** expired, used, own invite, or a full couple each give a clear message.
-10. **No internet at check-in:** the app never shows a tick that wasn't saved; it offers a retry.
+2. **Habit sealed mid-week:** that week's target is lowered to the days left; check-ins before the seal don't count.
+3. **Double taps and both partners acting at once:** a second check-in on the same day changes nothing; two confirmations at the same moment finalise the week once and take one step.
+4. **One partner never opens settle-up:** the week becomes final after 18 hours.
+5. **Settle schedule changed mid-week:** the current week keeps its time; the change applies from the next week.
+6. **Partner never seals a habit:** it stays waiting, owes nothing and can be taken back. After 7 days without an answer it rests, unless it was started before the partner joined.
+7. **Habit ended or changed mid-week:** it still settles this week as it was. A change applies from the next week.
+8. **One partner has no counting habit** (ended, or none chosen): the week can't be good, and the Dream tab asks that partner to choose one.
+9. **Number of steps changed:** steps already taken stay; earliest arrival is recalculated.
+10. **Favour taken off the menu while owed:** what is already in the Jar stays; only future weeks change.
+11. **Partner leaves or deletes their account:** the other partner keeps history; the open week ends without favours; the Dream stops; a new invite is needed to play again.
+12. **Invite misuse:** expired, used, own invite, or a full couple each give a clear message.
+13. **No internet at check-in:** the app never shows a check-in that wasn't saved; it offers a retry.
 
 ---
 
-## 9. Build order (for building with Claude later)
+## 9. Build order
+
+### 9.1 What already exists
+
+- `main` has the rules package (`packages/core`) and the backend (`supabase`), both written for the **first** plan.
+- The branch `feat/core-loop` also has a working mobile app (sign-in, pairing, weekly pact, check-ins, rescue, settle-up, Dream, history). It is **not merged** and also follows the first plan.
+
+These parts no longer match the rules above:
+
+| Part | Today | Needs |
+| --- | --- | --- |
+| `packages/core/src/season.ts` | 8-week season, 4 to 8 stamps, `missed` | 4 to 12 steps, no deadline, no `missed`, earliest arrival |
+| `packages/core/src/settlement.ts` | One outcome and one forfeit per person | One result and one favour per habit; good week from counting habits only |
+| Tables `seasons`, `pacts`, `commitments`, `habits`, `week_results` | Habits belong to one weekly pact | Habits that carry over, weekly snapshots, one Jar entry per habit |
+| API `saveDraft`, `signPact`, `startSeason` | Weekly draft and signature | Make, seal and change a habit; agree on a Dream |
+| API `rescue`, `react` | Live | Unused while those features are on hold |
+| Mobile screens | First design | `design.md` |
+
+`docs/superpowers/plans/2026-12-14-pact-mvp-core-loop.md` describes the first plan. Keep it as a record; don't build new work from it.
+
+### 9.2 Milestones
 
 Each milestone should produce a working app that two people can use.
 
 | Milestone | Features | Done when |
 | --- | --- | --- |
-| **M1 Pair and set up** | F1, F2, F3, F4, F14 | Two people can pair, set a settle time, approve forfeits and name a Dream |
-| **M2 The week** | F5, F6, F7, F10, F13 | A couple can sign a pact, check in all week, react, and see pace |
-| **M3 Settle and season** | F8, F9, F12 | A full week ends with rescue, reveal, auto-finalise, stamps and the Jar; an 8-week season ends earned or missed |
-| **M4 Referee** | F11, F21 | All reminders and partner notifications from section 6 arrive once, outside quiet hours |
-| **M5 Lighter weeks** | F19, F20, F16 | Setup takes under 3 minutes with templates and "same as last week"; Grace Pass works |
-| **M6 Together** | F15, F17, F18, F22 | Ritual, cheers, reflection and season recap work |
-| **Later** | F23 to F28 | After the first release |
+| **M0 New rules** | Core, database and API for sections 3 and 7 | `feat/core-loop` is merged, and tests cover steps, per-habit favours, sealing and habits that carry over |
+| **M1 Pair and dream** | F1, F2, F3, F4, F14, F25 | Two people can pair, approve favours and agree on a Dream with their own picture |
+| **M2 Habits and Today** | F5, F6, F19, F30 | A partner makes a habit, the other seals it, and both check in all week from Today |
+| **M3 Settle and step** | F9, F12, F18 | A full week ends with favours in the Jar, a feeling from both, and a step when the week was good |
+| **M4 Referee** | F11, F21 | Every notification in section 6 arrives once, outside quiet hours |
+| **M5 Looking back** | F13, F22, F29, F31 | Calendar, our weeks, past dreams and Jar memories work |
+| **Later** | On hold and P2 | After the first release |
 
-**Before building:** write `design.md` (UI/UX), then ask Claude to turn one milestone at a time into an implementation plan.
+**Before building:** ask Claude to turn one milestone at a time into an implementation plan, starting with M0.
 
 ---
 
@@ -332,21 +350,23 @@ Each milestone should produce a working app that two people can use.
 | Metric | Target |
 | --- | --- |
 | Partner joins within 48 hours of the invite | > 50% |
-| Weekly loop completion (pact signed **and** settled) | > 60% of active couples per week |
+| New habits sealed by the partner within 24 hours | > 70% |
+| Weeks confirmed by both partners | > 60% of active couples per week |
 | Week-4 couple retention (both still settling up) | > 40% |
 | Check-ins per person per week | ≥ 3 |
-| Pace reminders followed by a check-in the same day | > 30% |
-| Seasons that end with "Start a new season" | > 50% |
+| Reminders followed by a check-in the same day | > 30% |
+| Dreams reached that lead to a next Dream | > 50% |
 
 ---
 
 ## 11. Open questions
 
-1. Should a rescued week earn a stamp? (Currently: no, only when both delivered or were graced. Test with couples.)
-2. Is 18 hours the right auto-finalise window, or should it be "next morning"?
-3. Should photo proof ever be required, or always optional? (Currently: always optional, to keep trust.)
-4. Should couples be able to pause a season (holiday) instead of using Grace Passes?
-5. Pact as the product name: check App Store and trademark availability.
+1. Can favours pile up? With three habits each, a hard week could add six. Should there be a limit, such as one per person per week?
+2. Should Rescue come back as a way to cancel a favour, or stay out?
+3. With no deadline, does a Dream lose its pull? Watch how many couples stop halfway, and whether they need a way to set a Dream aside.
+4. Is 18 hours the right window before a week becomes final, or should it be "next morning"?
+5. Should a couple be able to pause for a holiday? A slower week costs no step, but it still owes favours.
+6. Pact as the product name: check App Store and trademark availability.
 
 ---
 
