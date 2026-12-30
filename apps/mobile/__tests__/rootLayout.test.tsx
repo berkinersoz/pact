@@ -5,7 +5,6 @@ import RootLayout from '../app/_layout';
 // The root guard end to end: real expo-router, mocked session and reads.
 let mockSession: { user: { id: string } } | null = null;
 let mockMe: { userId: string; member: object | null } | null = null;
-let mockSeason: object | null = null;
 let mockPending: string | null = null;
 let mockPartner: object | null = { user_id: 'u2' };
 
@@ -14,7 +13,6 @@ jest.mock('../src/queries', () => {
   const ok = (data: unknown) => ({ data, isSuccess: true, isError: false, refetch: jest.fn() });
   return {
     useMe: () => ok(mockMe),
-    useSeason: () => ok(mockSeason),
     usePendingInvite: () => ok(mockPending),
     useCouple: () => ok(mockMe?.member ? { partner: mockPartner } : null),
   };
@@ -29,14 +27,12 @@ const routes = {
   'onboarding/index': screenStub('onboarding'),
   'onboarding/join': screenStub('join'),
   'onboarding/invite': screenStub('invite-screen'),
-  'dream/new': screenStub('dream-new'),
-  '(tabs)/week': screenStub('week'),
+  '(tabs)/today': screenStub('today'),
 };
 
 beforeEach(() => {
   mockSession = null;
   mockMe = null;
-  mockSeason = null;
   mockPending = null;
   mockPartner = { user_id: 'u2' };
 });
@@ -62,19 +58,11 @@ test('no couple with a pending invite goes to join', async () => {
   expect(screen).toHaveSearchParams({ code: 'ABCDEFGH' });
 });
 
-test('no active season goes to dream/new', async () => {
+test('a ready couple lands on Today', async () => {
   mockSession = { user: { id: 'u1' } };
   mockMe = { userId: 'u1', member: { couple_id: 'c1' } };
-  await renderRouter(routes, { initialUrl: '/' });
-  await waitFor(() => expect(screen).toHavePathname('/dream/new'));
-});
-
-test('a ready couple lands on the week tab', async () => {
-  mockSession = { user: { id: 'u1' } };
-  mockMe = { userId: 'u1', member: { couple_id: 'c1' } };
-  mockSeason = { id: 's1', status: 'active' };
   await renderRouter(routes, { initialUrl: '/sign-in' });
-  await waitFor(() => expect(screen).toHavePathname('/week'));
+  await waitFor(() => expect(screen).toHavePathname('/today'));
 });
 
 test('cached rows from before sign-in do not route', async () => {

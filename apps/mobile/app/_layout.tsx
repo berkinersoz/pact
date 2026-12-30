@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '../src/auth';
 import { copy } from '../src/copy';
-import { useCouple, useMe, usePendingInvite, useSeason } from '../src/queries';
+import { useCouple, useMe, usePendingInvite } from '../src/queries';
 import { guardRedirect, type EntryState } from '../src/routing';
 import { Button, styles } from '../src/ui';
 
@@ -27,7 +27,7 @@ export default function RootLayout() {
   );
 }
 
-/** Redirects to where the user belongs: sign-in → onboarding → dream/new → week. */
+/** Redirects to where the user belongs: sign-in → onboarding → Today. */
 function Gate() {
   const { session, loading } = useSession();
   const client = useQueryClient();
@@ -44,7 +44,6 @@ function Gate() {
   }, [userId, client]);
 
   const me = useMe();
-  const season = useSeason();
   const couple = useCouple();
   const pending = usePendingInvite();
   const inCouple = !!me.data?.member;
@@ -52,16 +51,16 @@ function Gate() {
   let state: EntryState | null = null;
   if (!loading) {
     if (!session) {
-      state = { session: false, inCouple: false, hasPartner: false, hasActiveSeason: false, pendingInvite: null };
+      state = { session: false, inCouple: false, hasPartner: false, pendingInvite: null };
     } else if (
       // me.data must be this session's user, not rows cached before a sign-in.
-      me.isSuccess && me.data?.userId === userId && pending.isSuccess && (!inCouple || (season.isSuccess && couple.isSuccess))
+      me.isSuccess && me.data?.userId === userId && pending.isSuccess && (!inCouple || couple.isSuccess)
     ) {
-      state = { session: true, inCouple, hasPartner: !!couple.data?.partner, hasActiveSeason: season.data?.status === 'active', hadSeason: !!season.data, pendingInvite: pending.data ?? null };
+      state = { session: true, inCouple, hasPartner: !!couple.data?.partner, pendingInvite: pending.data ?? null };
     }
   }
 
-  const failed = !!session && (me.isError || season.isError || couple.isError || pending.isError);
+  const failed = !!session && (me.isError || couple.isError || pending.isError);
   const ready = !!state || failed || (!loading && !session);
 
   const segments = useSegments();
@@ -84,7 +83,6 @@ function Gate() {
             title={copy.errors.retry}
             onPress={() => {
               me.refetch();
-              season.refetch();
               couple.refetch();
               pending.refetch();
             }}

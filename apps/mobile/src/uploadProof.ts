@@ -7,7 +7,7 @@ const QUALITY = 0.7;
 
 /**
  * Shrinks a photo to at most 1600 px on its long side (JPEG, quality 0.7) and uploads it to the private
- * `proofs` bucket as `<coupleId>/<userId>/<uuid>.jpg`. Returns that path, which check-ins and rescues store.
+ * `proofs` bucket as `<coupleId>/<userId>/<uuid>.jpg`. Returns that path, which check-ins store.
  */
 export async function uploadProof(coupleId: string, userId: string, uri: string): Promise<string> {
   const ref = await ImageManipulator.manipulate(uri, { maxWidth: MAX_SIDE, maxHeight: MAX_SIDE }).renderAsync();

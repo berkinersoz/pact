@@ -10,15 +10,6 @@ export type ActionName =
   | 'approveForfeit'
   | 'proposeForfeit'
   | 'vetoForfeit'
-  | 'startSeason'
-  | 'saveDraft'
-  | 'signPact'
-  | 'checkIn'
-  | 'undoCheckIn'
-  | 'react'
-  | 'rescue'
-  | 'confirmSettle'
-  | 'serveForfeit'
   | 'deleteAccount';
 
 /** Server codes (supabase/functions/api/errors.ts) plus 'network' for client-side fetch failures. */
@@ -34,15 +25,10 @@ export type ErrorCode =
   | 'not_found'
   | 'premium_required'
   | 'limit_exceeded'
-  | 'forfeit_not_active'
-  | 'pact_locked'
   | 'partner_missing'
-  | 'target_too_high'
   | 'date_out_of_range'
-  | 'no_active_season'
   | 'week_finalized'
   | 'not_your_habit'
-  | 'rescue_not_allowed'
   | 'settle_not_open'
   | 'internal'
   | 'network';

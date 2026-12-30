@@ -1,7 +1,12 @@
 import { invalidates } from '../src/queries';
 
-const need = ['pact', 'results', 'season'];
-test.each(['confirmSettle', 'serveForfeit'] as const)('%s invalidates results, pact (history/stamps) and season', (a) => {
-  const keys = invalidates[a].map((k) => k[0]);
-  for (const k of need) expect(keys).toContain(k);
+test('joining a couple refreshes everything that belongs to it', () => {
+  const keys = invalidates.acceptInvite.map((k) => k[0]);
+  expect(keys).toEqual(expect.arrayContaining(['me', 'couple', 'forfeits', 'invite']));
+});
+
+test('changing the favour menu refreshes it', () => {
+  for (const action of ['approveForfeit', 'proposeForfeit', 'vetoForfeit'] as const) {
+    expect(invalidates[action]).toContainEqual(['forfeits']);
+  }
 });

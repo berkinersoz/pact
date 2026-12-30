@@ -191,10 +191,10 @@ describe('settings', () => {
     mockCouple = coupleData({ user_id: 'u2' });
   });
 
-  test('settings change calls setSettleSchedule and shows "Changes start from your next pact."', async () => {
+  test('settings change calls setSettleSchedule and shows "Changes start from your next week."', async () => {
     api.mockResolvedValue({ schedule: { weekday: 5, time: '20:30' } });
     await ui(<Settings />);
-    expect(screen.getByText('Changes start from your next pact.')).toBeTruthy();
+    expect(screen.getByText('Changes start from your next week.')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Friday'));
     await fireEvent.press(screen.getByLabelText(copy.schedule.hour(8)));
     await fireEvent.press(screen.getByLabelText(copy.schedule.minute(30)));
@@ -202,7 +202,7 @@ describe('settings', () => {
     await fireEvent.press(screen.getByText(copy.settings.save));
     await waitFor(() => expect(api).toHaveBeenCalledWith('setSettleSchedule', { weekday: 5, time: '20:30' }));
     expect(await screen.findByText(copy.settings.saved)).toBeTruthy();
-    expect(screen.getByText('Changes start from your next pact.')).toBeTruthy();
+    expect(screen.getByText('Changes start from your next week.')).toBeTruthy();
   });
 
   test('Delete account asks for confirmation, then calls deleteAccount and signs out', async () => {

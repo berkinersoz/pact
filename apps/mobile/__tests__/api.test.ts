@@ -53,7 +53,7 @@ test('api() throws ApiFailure with server code', async () => {
 test("api() throws code 'network' when fetch rejects", async () => {
   fetchMock.mockRejectedValue(new TypeError('Network request failed'));
 
-  const err = await failure(api('checkIn', { habitId: 'h1', localDate: '2026-12-14' }));
+  const err = await failure(api('createInvite'));
   expect(err).toBeInstanceOf(ApiFailure);
   expect(err.code).toBe('network');
 });
