@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MONEY_WORDS, TEXT_MAX, validateSchedule, validTarget, validText } from '../../../packages/core/src/index.ts';
+import { DREAM_NAME_MAX, MONEY_WORDS, STEPS_MAX, STEPS_MIN, TEXT_MAX, validateSchedule, validTarget, validText } from '../../../packages/core/src/index.ts';
 
 function isValidTimeZone(tz: string): boolean {
   try {
@@ -29,3 +29,16 @@ export const favourTitle = text().refine((s) => !MONEY_WORDS.test(s), 'Favours a
 export const favourChoice = z.union([z.strictObject({ id: z.uuid() }), z.strictObject({ title: favourTitle })]);
 
 export const weeklyTarget = z.number().refine(validTarget, 'Choose 1 to 7 times a week.');
+
+export const dreamName = text(DREAM_NAME_MAX);
+export const dreamSteps = z.number().int().min(STEPS_MIN).max(STEPS_MAX);
+export const pictureSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('postcard'), postcard: z.string().regex(/^[a-z0-9-]{1,40}$/, 'Unknown postcard') }),
+  z.strictObject({
+    kind: z.literal('photo'),
+    path: z.string().min(1).max(300),
+    x: z.number().min(0).max(1),
+    y: z.number().min(0).max(1),
+    zoom: z.number().min(1).max(4),
+  }),
+]);

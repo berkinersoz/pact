@@ -179,3 +179,29 @@ export async function joinPartner(a: TestUser, name = 'B'): Promise<TestUser> {
   await ok(b.client, 'acceptInvite', { code, displayName: name }, MON);
   return b;
 }
+
+/** A Dream saved and sent by `a` and agreed by `b` at the same instant. */
+export async function makeDream(a: TestUser, b: TestUser, over: object = {}, at: Date | string = MON): Promise<string> {
+  const { dreamId } = await ok(a.client, 'saveDream', { name: 'Lisbon', ...over }, at);
+  const d = await dreamRow(dreamId);
+  const { offerId } = await ok(a.client, 'sendDreamOffer', {
+    dreamId, seenOfferId: null, name: d.name, steps: d.steps, picture: { kind: 'postcard', postcard: d.postcard },
+  }, at);
+  await ok(b.client, 'agreeDream', { dreamId, offerId }, at);
+  return dreamId;
+}
+
+export async function dreamRow(dreamId: string) {
+  return (await rows(admin.from('dreams').select('*').eq('id', dreamId)))[0];
+}
+
+/** Final good weeks before 2027 that each earned a step for the Dream. */
+export async function plantSteps(coupleId: string, dreamId: string, count: number) {
+  for (let i = 1; i <= count; i++) {
+    const start = new Date(Date.parse('2026-12-28T00:00:00Z') - i * 7 * 86_400_000).toISOString().slice(0, 10);
+    await rows(admin.from('weeks').insert({
+      couple_id: coupleId, week_start: start, settle_opens_at: `${start}T18:00:00Z`, finalize_at: `${start}T18:00:00Z`,
+      status: 'final', good: true, dream_id: dreamId, step_number: count - i + 1,
+    }).select('id'));
+  }
+}

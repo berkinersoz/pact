@@ -3,6 +3,7 @@ import { localDate } from '../../../../packages/core/src/index.ts';
 import { db, requireCouple } from '../db.ts';
 import type { Context } from '../db.ts';
 import { ApiError, dbFail, refuse } from '../errors.ts';
+import { photoPathAllowed } from '../pictures.ts';
 import { isoDate } from '../schemas.ts';
 import { syncCouple } from '../sync.ts';
 
@@ -11,14 +12,6 @@ export const schema = z.object({
   localDate: isoDate.optional(),
   photoPath: z.string().min(1).max(300).optional(),
 });
-
-/** An uploaded photo must live in the caller's own folder: `<coupleId>/<userId>/<file>`. */
-export function photoPathAllowed(path: string, coupleId: string, userId: string): boolean {
-  const prefix = `${coupleId}/${userId}/`;
-  if (!path.startsWith(prefix) || path.includes('..') || path.includes('\\')) return false;
-  const rest = path.slice(prefix.length);
-  return rest.length > 0 && !rest.startsWith('/') && !rest.includes('//') && !rest.endsWith('/');
-}
 
 export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   const c = requireCouple(ctx);
