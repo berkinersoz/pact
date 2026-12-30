@@ -56,7 +56,7 @@ File: `apps/mobile/src/ui/theme.ts`.
 | `surface` | `#FFFFFF` | Cards, seals, chips |
 | `field` | `#E9E5DF` | Round icon buttons, switch tracks, segmented controls |
 | `line` | `#E6E1DA` | Hairlines and card borders |
-| `ink` | `#222222` | Text, primary buttons, dark screens |
+| `ink` | `#222222` | Text, primary buttons |
 | `muted` | `#6E6964` | Secondary text, only on `bg` or `surface` |
 | `you` | `#FFB04A` | Your character and your marks |
 | `youFill` | gradient `#FFCC80` → `#FFA235`, top to bottom | Filled seals, the wipe, done days |
@@ -66,6 +66,12 @@ File: `apps/mobile/src/ui/theme.ts`.
 | `promise` | gradient `#FFA735` → `#F08C6E` (55%) → `#C452F0`, left to right | Underlines of the sentence and the keyboard edge |
 | `plum` | `#4B3C5E` | Front hill and the Dream card |
 | `darkButton` | `#3A3A3A` | Second button on dark screens |
+| `onInk` | `#FFFFFF` | Text on a primary button |
+| `onFill` | `#222222` | Text and faces on `you`, `youFill` and `partner` |
+| `night` | `#222222` | Sealed and done screens, dark in both modes |
+| `onNight` | `#FFFFFF` | Text on `night`, `darkButton` and `plum` |
+| `danger` | `#B3261E` | Deleting and leaving, nothing else |
+| `scrim` | `#222222` at 45% | Behind a sheet |
 
 Scenery (hills, water, sky, town) uses the colours in `D-Dream` and is drawn as SVG, not tokens.
 
@@ -95,6 +101,8 @@ The small violet favour notes inside the jar on `D-Jar` break the `ink` on `part
 | `youSoft` | `#4D3B1E` | 9.4 |
 | `partnerSoft` | `#4A3155` | 9.9 |
 | `plum` | `#271F3D` | |
+| `onInk` | `#222222` | |
+| `danger` | `#FF8A80` | 7.9 on `bg`, 6.4 on `surface`, 5.0 on `field` |
 
 - `you`, `youFill`, `partner` and `promise` don't change. Text on them, and on a primary button, stays dark (`onFill`, `#222222`). As the fill rises during a hold, the text it covers turns to `onFill`.
 - Sealed and done screens stay `#222222` with their dots in both modes.
@@ -121,9 +129,9 @@ The boards contain a few in-between sizes. Round them to the nearest token. All 
 
 - Spacing: 4, 8, 12, 16, 20, 24, 32, 48. Side margin **20**.
 - Radius: 14 small, 22 pills and round buttons, **28 cards**, 36 sheets.
-- Main button: 54 high, fully rounded, `ink` with white text, full width at the bottom.
-- Shadow: warm and soft, `rgba(60,45,25,.13)`, 8 down, 20 blur. Never on dark screens.
-- Dark screens: `ink` with a fine dot grid (dots 1.5 wide, every 11, white at 8.5%).
+- Main button: 54 high, fully rounded, `ink` with `onInk` text, full width at the bottom.
+- Shadow: warm and soft, `rgba(60,45,25,.13)`, 8 down, 20 blur. Never on dark screens, and none in dark mode, where the card's colour sets it apart.
+- Dark screens: `night` with a fine dot grid (dots 1.5 wide, every 11, white at 8.5%).
 
 ### 2.4 The seal and the characters
 
@@ -390,9 +398,9 @@ The rules (**M0** in `product_plan.md`) are built. Every task starts with failin
 
 **Files:** `src/ui/theme.ts`, `src/ui/seal.ts`, `src/copy.ts`, `app/_layout.tsx`; tests `__tests__/ui/theme.test.ts`, `copy.test.ts`
 
-- [ ] Tests: allowed text and background pairs from 2.1 reach 4.5:1; `muted` on `field` and small text on `partner` are not in the allowed list; no string in `copy.ts` contains a banned word.
-- [ ] Load Newsreader 300 and 400 and Inter 400 and 600 before the first screen shows.
-- [ ] Commit `ui: variant D tokens, fonts and copy rules`
+- [x] Tests: allowed text and background pairs from 2.1 reach 4.5:1; `muted` on `field` and small text on `partner` are not in the allowed list; no string in `copy.ts` contains a banned word.
+- [x] Load Newsreader 300 and 400 and Inter 400 and 600 before the first screen shows.
+- [x] Commit
 
 ### D1: Components and gallery
 

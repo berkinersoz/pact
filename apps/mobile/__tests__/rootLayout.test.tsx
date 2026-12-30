@@ -1,4 +1,7 @@
 import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act } from '@testing-library/react-native';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { Text } from 'react-native';
 import RootLayout from '../app/_layout';
 
@@ -7,7 +10,24 @@ let mockSession: { user: { id: string } } | null = null;
 let mockMe: { userId: string; member: object | null } | null = null;
 let mockPending: string | null = null;
 let mockPartner: object | null = { user_id: 'u2' };
+let mockFonts: [boolean, Error | null] = [true, null];
+let mockFontsFinish = () => {};
 
+jest.mock('expo-font', () => ({
+  ...jest.requireActual('expo-font'),
+  useFonts: jest.fn(() => {
+    const [, redraw] = require('react').useState(0);
+    mockFontsFinish = () => {
+      mockFonts = [true, null];
+      redraw(1);
+    };
+    return mockFonts;
+  }),
+}));
+jest.mock('expo-splash-screen', () => ({
+  preventAutoHideAsync: jest.fn(() => Promise.resolve()),
+  hideAsync: jest.fn(() => Promise.resolve()),
+}));
 jest.mock('../src/auth', () => ({ useSession: () => ({ session: mockSession, loading: false }) }));
 jest.mock('../src/queries', () => {
   const ok = (data: unknown) => ({ data, isSuccess: true, isError: false, refetch: jest.fn() });
@@ -31,6 +51,9 @@ const routes = {
 };
 
 beforeEach(() => {
+  mockFonts = [true, null];
+  jest.mocked(SplashScreen.hideAsync).mockClear();
+  jest.mocked(useFonts).mockClear();
   mockSession = null;
   mockMe = null;
   mockPending = null;
@@ -93,4 +116,36 @@ test('a solo couple with a pending invite goes to join', async () => {
   mockPending = 'ABCDEFGH';
   await renderRouter(routes, { initialUrl: '/' });
   await waitFor(() => expect(screen).toHavePathname('/onboarding/join'));
+});
+
+test('the splash screen stays until the fonts are ready', async () => {
+  mockFonts = [false, null];
+  await renderRouter(routes, { initialUrl: '/' });
+  await waitFor(() => expect(screen).toHavePathname('/sign-in'));
+  expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
+});
+
+test('it goes away when the fonts finish last', async () => {
+  mockFonts = [false, null];
+  await renderRouter(routes, { initialUrl: '/' });
+  await waitFor(() => expect(screen).toHavePathname('/sign-in'));
+  await act(async () => mockFontsFinish());
+  await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalled());
+});
+
+test.each<[string, [boolean, Error | null]]>([
+  ['they are ready', [true, null]],
+  ['one of them cannot load', [false, new Error('no file')]],
+])('the splash screen goes away when %s', async (_name, fonts) => {
+  mockFonts = fonts;
+  await renderRouter(routes, { initialUrl: '/' });
+  await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalled());
+});
+
+test('loads exactly the four font files the design uses', async () => {
+  await renderRouter(routes, { initialUrl: '/' });
+  await waitFor(() => expect(screen).toHavePathname('/sign-in'));
+  expect(Object.keys(jest.mocked(useFonts).mock.calls[0]?.[0] ?? {}).sort()).toEqual([
+    'Inter_400Regular', 'Inter_600SemiBold', 'Newsreader_300Light', 'Newsreader_400Regular',
+  ]);
 });

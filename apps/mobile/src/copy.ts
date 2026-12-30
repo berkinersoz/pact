@@ -1,5 +1,5 @@
 // Every user-facing string lives here, so localisation is one file later.
-// Favours are never about money: no "gamble", "wager", "bet money" or "$" in copy.
+// Words that blame, and words about money or gambling, are banned: see bannedWords in @pact/core.
 
 export const copy = {
   appName: 'Pact',
@@ -27,7 +27,7 @@ export const copy = {
     signInAs: (name: string) => `Demo: sign in as ${name}`,
     switchTo: (name: string) => `Demo: switch to ${name}`,
     switching: 'Switching…',
-    error: "Demo sign-in failed. Did you run `npm run demo:seed`?",
+    error: "Demo sign-in didn't work. Did you run `npm run demo:seed`?",
   },
   invite: {
     opening: 'Opening your invite…',

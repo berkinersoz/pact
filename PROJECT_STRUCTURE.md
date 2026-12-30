@@ -52,6 +52,7 @@ pact/
 │   │   ├── settlement.ts           what a week ends with
 │   │   ├── dream.ts                steps, earliest arrival
 │   │   ├── presets.ts              favour menu, money words
+│   │   ├── words.ts                banned words, for app text and notifications
 │   │   └── index.ts                the only entry point
 │   └── test/                       one test file per source file
 │
@@ -118,7 +119,7 @@ export default function HabitRoute() {
 
 ```
 src/
-├── ui/                             D0, D1  theme.ts, seal.ts and the shared components of design.md section 4
+├── ui/                             D0, D1  theme.ts, seal.ts, fonts.ts and the shared components of design.md section 4
 ├── screens/                        D2 on
 │   └── today/                      one folder per screen
 │       ├── index.tsx               exports Today
