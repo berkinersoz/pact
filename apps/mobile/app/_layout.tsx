@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSession } from '../src/auth';
 import { copy } from '../src/copy';
 import { useCouple, useMe, usePendingInvite } from '../src/queries';
@@ -24,10 +25,12 @@ export default function RootLayout() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }));
   const fontsReady = useAppFonts();
   return (
-    <QueryClientProvider client={client}>
-      <StatusBar style="auto" />
-      <Gate fontsReady={fontsReady} />
-    </QueryClientProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={client}>
+        <StatusBar style="auto" />
+        <Gate fontsReady={fontsReady} />
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
 
