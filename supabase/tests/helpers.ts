@@ -121,3 +121,37 @@ export async function rows<T = any>(q: PromiseLike<{ data: T[] | null; error: an
 export async function menuFavour(coupleId: string, n = 0): Promise<{ id: string; title: string }> {
   return (await rows(admin.from('favours').select('id, title').eq('couple_id', coupleId).order('title')))[n];
 }
+
+/** Mon 2027-01-04 09:00 in London: the first morning of week W1 (01-04 to 01-10, settle Sunday 18:00). */
+export const MON = '2027-01-04T09:00:00Z';
+
+/** Someone who has set up Pact but whose partner hasn't joined yet. */
+export async function makeSolo(opts: { timezone?: string } = {}): Promise<{ a: TestUser; coupleId: string }> {
+  const a = await makeUser();
+  const { coupleId } = await ok(a.client, 'createCouple', { timezone: opts.timezone ?? 'Europe/London', displayName: 'A' });
+  return { a, coupleId };
+}
+
+/** Creates a habit through the API: 'run' at noon, 3 times a week, unless `over` says otherwise. */
+export async function makeHabit(u: TestUser, over: object = {}, at: Date | string = MON) {
+  return await ok(u.client, 'createHabit', { what: 'run', cue: 'at noon', identity: 'a runner', target: 3, ...over }, at) as
+    { habitId: string; offerId: string | null; status: 'active' | 'waiting' };
+}
+
+export type WeekRow = {
+  id: string; week_start: string; status: string; good: boolean | null; step_number: number | null; dream_id: string | null;
+  settle_opens_at: string; finalize_at: string; confirmed_by: string[]; revision: number;
+};
+
+/** The couple's weeks, oldest first. */
+export const weeksOf = (coupleId: string): Promise<WeekRow[]> =>
+  rows(admin.from('weeks').select('*').eq('couple_id', coupleId).order('week_start'));
+
+/** A habit's weekly snapshots, oldest first, as `{ week: 'YYYY-MM-DD', target, ... }`. */
+export async function snapshots(habitId: string) {
+  const data = await rows(admin.from('habit_weeks')
+    .select('first_day, target, favour_id, counts_toward_dream, count, kept, weeks!inner(week_start)').eq('habit_id', habitId));
+  return data
+    .map(({ weeks, ...r }) => ({ week: weeks.week_start as string, ...r }))
+    .sort((x, y) => x.week.localeCompare(y.week));
+}

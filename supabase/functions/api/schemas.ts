@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MONEY_WORDS, TEXT_MAX, validateSchedule, validText } from '../../../packages/core/src/index.ts';
+import { MONEY_WORDS, TEXT_MAX, validateSchedule, validTarget, validText } from '../../../packages/core/src/index.ts';
 
 function isValidTimeZone(tz: string): boolean {
   try {
@@ -27,3 +27,5 @@ export const text = (max: number = TEXT_MAX) =>
 
 export const favourTitle = text().refine((s) => !MONEY_WORDS.test(s), 'Favours are never about money.');
 export const favourChoice = z.union([z.strictObject({ id: z.uuid() }), z.strictObject({ title: favourTitle })]);
+
+export const weeklyTarget = z.number().refine(validTarget, 'Choose 1 to 7 times a week.');
