@@ -1,4 +1,5 @@
 import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act } from '@testing-library/react-native';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { Text } from 'react-native';
@@ -10,8 +11,19 @@ let mockMe: { userId: string; member: object | null } | null = null;
 let mockPending: string | null = null;
 let mockPartner: object | null = { user_id: 'u2' };
 let mockFonts: [boolean, Error | null] = [true, null];
+let mockFontsFinish = () => {};
 
-jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn(() => mockFonts) }));
+jest.mock('expo-font', () => ({
+  ...jest.requireActual('expo-font'),
+  useFonts: jest.fn(() => {
+    const [, redraw] = require('react').useState(0);
+    mockFontsFinish = () => {
+      mockFonts = [true, null];
+      redraw(1);
+    };
+    return mockFonts;
+  }),
+}));
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn(() => Promise.resolve()),
   hideAsync: jest.fn(() => Promise.resolve()),
@@ -111,6 +123,14 @@ test('the splash screen stays until the fonts are ready', async () => {
   await renderRouter(routes, { initialUrl: '/' });
   await waitFor(() => expect(screen).toHavePathname('/sign-in'));
   expect(SplashScreen.hideAsync).not.toHaveBeenCalled();
+});
+
+test('it goes away when the fonts finish last', async () => {
+  mockFonts = [false, null];
+  await renderRouter(routes, { initialUrl: '/' });
+  await waitFor(() => expect(screen).toHavePathname('/sign-in'));
+  await act(async () => mockFontsFinish());
+  await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalled());
 });
 
 test.each<[string, [boolean, Error | null]]>([

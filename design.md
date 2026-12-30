@@ -56,7 +56,7 @@ File: `apps/mobile/src/ui/theme.ts`.
 | `surface` | `#FFFFFF` | Cards, seals, chips |
 | `field` | `#E9E5DF` | Round icon buttons, switch tracks, segmented controls |
 | `line` | `#E6E1DA` | Hairlines and card borders |
-| `ink` | `#222222` | Text, primary buttons, dark screens |
+| `ink` | `#222222` | Text, primary buttons |
 | `muted` | `#6E6964` | Secondary text, only on `bg` or `surface` |
 | `you` | `#FFB04A` | Your character and your marks |
 | `youFill` | gradient `#FFCC80` → `#FFA235`, top to bottom | Filled seals, the wipe, done days |
@@ -129,9 +129,9 @@ The boards contain a few in-between sizes. Round them to the nearest token. All 
 
 - Spacing: 4, 8, 12, 16, 20, 24, 32, 48. Side margin **20**.
 - Radius: 14 small, 22 pills and round buttons, **28 cards**, 36 sheets.
-- Main button: 54 high, fully rounded, `ink` with white text, full width at the bottom.
+- Main button: 54 high, fully rounded, `ink` with `onInk` text, full width at the bottom.
 - Shadow: warm and soft, `rgba(60,45,25,.13)`, 8 down, 20 blur. Never on dark screens, and none in dark mode, where the card's colour sets it apart.
-- Dark screens: `ink` with a fine dot grid (dots 1.5 wide, every 11, white at 8.5%).
+- Dark screens: `night` with a fine dot grid (dots 1.5 wide, every 11, white at 8.5%).
 
 ### 2.4 The seal and the characters
 
