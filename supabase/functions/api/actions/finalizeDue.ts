@@ -8,16 +8,15 @@ export const schema = z.object({});
 const PAGE = 500;
 const AT_ONCE = 10;
 
-/** Cron only (service-role key; see index.ts): brings every couple up to date. */
+/** Cron only (service-role key; see index.ts): brings every couple with something due up to date. */
 export async function handler(at: Date) {
   let checked = 0;
   let failed = 0;
   let after = '00000000-0000-0000-0000-000000000000';
   while (true) {
-    const { data, error } = await db.from('couples').select('id')
-      .is('ended_at', null).gt('id', after).order('id').limit(PAGE);
+    const { data, error } = await db.rpc('due_couples', { p_now: at.toISOString(), p_after: after, p_limit: PAGE });
     dbFail(error);
-    const ids = data!.map((c) => c.id as string);
+    const ids = (data as { couple_id: string }[]).map((c) => c.couple_id);
     for (let i = 0; i < ids.length; i += AT_ONCE) {
       const batch = ids.slice(i, i + AT_ONCE);
       const done = await Promise.allSettled(batch.map((coupleId) => syncCouple({ coupleId, now: at })));

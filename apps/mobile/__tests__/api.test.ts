@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { api, ApiFailure } from '../src/api';
+import { copy } from '../src/copy';
 
 jest.mock('../src/supabase', () => ({
   SUPABASE_URL: 'https://test.supabase.co',
@@ -79,4 +82,16 @@ test('params cannot override the action name', async () => {
   fetchMock.mockResolvedValue(reply(200, { ok: true, data: null }));
   await api('createInvite', { action: 'deleteAccount' });
   expect(JSON.parse(fetchMock.mock.calls[0][1].body).action).toBe('createInvite');
+});
+
+test('every error the API can answer with has its own words', () => {
+  const source = readFileSync(join(__dirname, '../../../supabase/functions/api/errors.ts'), 'utf8');
+  const union = source.slice(source.indexOf('export type ErrorCode'), source.indexOf(';'));
+  const codes = [...union.matchAll(/'(\w+)'/g)].map((m) => m[1]!);
+  expect(codes).toContain('dream_exists');
+  const messages = copy.errors as Record<string, string>;
+  expect(codes.filter((c) => !messages[c])).toEqual([]);
+  for (const text of Object.values(messages)) {
+    expect(text).not.toMatch(/\b(behind|missed|late|failed|lazy|still haven't|bet|stake|money|pay)\b/i);
+  }
 });

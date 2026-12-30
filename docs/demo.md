@@ -1,8 +1,12 @@
-# Demo mode: play the weekly loop on an iOS simulator
+# Demo mode: a ready couple on an iOS simulator
 
-One command seeds a ready-to-play couple on a local Supabase. In a dev build the app offers one-tap
-sign-in as either partner and a quick partner switch, so one person can play both sides on one simulator
-(pact, check-ins, rescue, settle-up, Dream stamp), skipping onboarding.
+One command seeds a couple on a local Supabase: habits, a Dream with one step taken and a favour in the
+Jar. In a dev build the app offers one-tap sign-in as either partner and a quick partner switch, so one
+person can be both sides on one simulator, skipping onboarding.
+
+**The game screens aren't built yet.** Today arrives with D3 in `design.md`, settle-up and the Jar with D4.
+Until then the app shows sign-in, pairing, the favour menu and settings, and the seeded week can only be
+seen in the database.
 
 The demo accounts are **local-only demo credentials**: `alex@demo.pact` and `sam@demo.pact`, password
 `pact-demo-1`. Never seed a real project; the seed refuses non-local Supabase URLs.
@@ -32,8 +36,7 @@ All commands from the repo root unless stated.
    npx supabase start
    ```
 
-3. Create the functions env file and allow the clock override (the seed uses it to sign the pact as of
-   the week's first day).
+3. Create the functions env file and allow the clock override (the seed uses it to play last week).
 
    ```sh
    cp supabase/functions/.env.example supabase/functions/.env
@@ -41,7 +44,7 @@ All commands from the repo root unless stated.
 
    Then open `supabase/functions/.env`, find the commented-out line `# PACT_ALLOW_CLOCK_OVERRIDE=1` and
    uncomment it (remove the leading `# `) so the file contains `PACT_ALLOW_CLOCK_OVERRIDE=1`. Without it
-   the seed fails when signing the pact. Restart step 4 if it was already running.
+   the seed can't settle last week. Restart step 4 if it was already running.
 
 4. Serve the API in its own terminal and leave it running.
 
@@ -55,9 +58,9 @@ All commands from the repo root unless stated.
    npm run demo:seed
    ```
 
-   It prints a summary, including when settle-up opens in your local time (about 15 to 30 minutes after
-   seeding; at 23:45 if that would pass midnight). The couple is premium (3 habits, custom forfeits),
-   in your Mac's time zone, with an active pact for the current week and a few earlier check-ins.
+   It prints a summary. Alex and Sam have two sealed habits each, the 8-step Dream "Lisbon" with step 1
+   taken last week, one favour to do, and a few check-ins this week. The couple uses your Mac's time zone,
+   and settle-up opens at 18:00 the day after tomorrow.
 
 6. Create `apps/mobile/.env` with the local URL, the anon key and the demo flag. Print the key with
    `npx supabase status -o env | grep ANON_KEY` (the long `eyJ...` value; plain `npx supabase status`
@@ -77,14 +80,11 @@ All commands from the repo root unless stated.
 
    Or run `npx expo start` and press `i` in the Expo CLI to open the iOS simulator.
 
-## Playing it
+## Using it
 
 - On the sign-in screen tap **Demo: sign in as Alex** (or Sam). Onboarding is skipped.
-- Tick today's habits, react to your partner's check-ins, and use rescue for missed days.
 - Settings has **Demo: switch to Sam** (or Alex): it signs out, signs in as the other partner and
   refreshes the data, so you can act as both sides.
-- When the settle-up time printed by the seed passes, tap the settle-up card on the Week tab, then
-  confirm as both partners to see the result and the Dream stamp.
 - To start over, run `npm run demo:seed` again, then switch partners or sign in again.
 
 Demo mode only exists in development builds (`__DEV__`, which `expo start` gives you) with

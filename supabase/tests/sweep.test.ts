@@ -40,7 +40,14 @@ describe('finalizeDue', () => {
       expect(after[2]).toHaveLength(1);
       expect((await habitRow(waiting.habitId)).status).toBe('resting');
 
-      await sweep(AT);
+      const due = async () => (await rows(admin.rpc('due_couples', { p_now: AT }))).map((c) => c.couple_id);
+      expect(await due()).not.toContain(m.coupleId);
+      expect(await due()).not.toContain(solo.coupleId);
+      expect(await due()).not.toContain(quiet.coupleId);
+      const second = await sweep(AT);
+      // Only couples with something to do are looked at: the one in trouble still is.
+      expect(second.checked).toBeLessThan(first.checked);
+      expect(second.failed).toBeGreaterThanOrEqual(1);
       expect(await seen()).toEqual(after);
     } finally {
       await admin.from('couples').update({ timezone: 'Europe/London' }).eq('id', broken.coupleId);

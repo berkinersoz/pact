@@ -4,7 +4,7 @@
  *   npm run demo:seed
  *
  * Needs the local stack and `npx supabase functions serve api --env-file supabase/functions/.env`
- * with PACT_ALLOW_CLOCK_OVERRIDE=1 (the seed pins the clock to the week's first day to sign the pact).
+ * with PACT_ALLOW_CLOCK_OVERRIDE=1 (the seed pins the clock to last week to play it through).
  * Reads SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY from the environment, else from
  * `npx supabase status -o json`.
  *
@@ -16,12 +16,11 @@
  */
 import { execSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { localDate, weekDates, weekStartFor, FORFEIT_PRESETS } from '../packages/core/src/index.ts';
+import { addWeeks, localDate, weekDates, weekEnd, weekStartFor } from '../packages/core/src/index.ts';
 
 const PASSWORD = 'pact-demo-1';
-const DREAM = 'Weekend in Bath';
-const STAMPS = 6;
-const PRESETS_TO_APPROVE = 8;
+const DREAM = 'Lisbon';
+const SETTLE_TIME = '18:00';
 
 type Env = { url: string; anon: string; service: string };
 
@@ -80,10 +79,8 @@ async function api<T = any>(who: Person, action: string, params: object = {}, no
 async function removeExisting(emails: string[]) {
   const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
   if (error) throw error;
+  // Their couple, and any archive, goes once nobody belongs to it any more.
   for (const u of data.users.filter((x) => emails.includes(x.email ?? ''))) {
-    // Members cascade from the user, but the couple (and its pacts) would be left behind.
-    const { data: m } = await admin.from('members').select('couple_id').eq('user_id', u.id).maybeSingle();
-    if (m) await admin.from('couples').delete().eq('id', m.couple_id);
     const { error: dErr } = await admin.auth.admin.deleteUser(u.id);
     if (dErr) throw dErr;
   }
@@ -112,100 +109,72 @@ function hourIn(d: Date, tz: string): number {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(d));
 }
 
+type Plan = { who: Person; partner: Person; what: string; cue: string; identity: string; target: number; favour: string; counts: boolean; lastWeek: number; thisWeek: number };
+
 async function main() {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const now = new Date();
   const today = localDate(now, tz);
-  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
-
-  // Settle-up opens at the next quarter hour plus 15 minutes (23:45 if that would pass midnight).
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-      .formatToParts(now).map((p) => [p.type, Number(p.value)]),
-  ) as { hour: number; minute: number };
-  const nowMin = hour2min(parts);
-  const minutes = Math.floor(nowMin / 15) * 15 + 15 + 15;
-  const clamped = minutes >= 24 * 60;
-  const settleMin = clamped ? 23 * 60 + 45 : minutes;
-  const settleTime = `${String(Math.floor(settleMin / 60)).padStart(2, '0')}:${String(settleMin % 60).padStart(2, '0')}`;
+  // Settle-up is the day after tomorrow, so this week already has four earlier days to fill in.
+  const weekday = (new Date(`${today}T12:00:00Z`).getUTCDay() + 2) % 7;
+  const thisWeek = weekStartFor(today, weekday);
+  const lastWeek = addWeeks(thisWeek, -1);
+  const start = noonOn(lastWeek, tz);
 
   await removeExisting(['alex@demo.pact', 'sam@demo.pact']);
   const alex = await makePerson('Alex');
   const sam = await makePerson('Sam');
 
-  const { coupleId } = await api(alex, 'createCouple', { timezone: tz, displayName: 'Alex', schedule: { weekday, time: settleTime } });
-  const { code } = await api(alex, 'createInvite');
-  await api(sam, 'acceptInvite', { code, displayName: 'Sam' });
-  const { error: pErr } = await admin.from('couples').update({ is_premium: true }).eq('id', coupleId);
-  if (pErr) throw pErr;
+  const { coupleId } = await api(alex, 'createCouple', { timezone: tz, displayName: 'Alex', schedule: { weekday, time: SETTLE_TIME } }, start);
+  const { code } = await api(alex, 'createInvite', {}, start);
+  await api(sam, 'acceptInvite', { code, displayName: 'Sam' }, start);
 
-  // Both approve the first few presets.
-  const { data: items, error: iErr } = await admin.from('forfeit_items').select('id, title').eq('couple_id', coupleId).eq('is_preset', true);
-  if (iErr) throw iErr;
-  const ordered = FORFEIT_PRESETS.map((t) => items!.find((i) => i.title === t)).filter((i) => !!i).slice(0, PRESETS_TO_APPROVE) as { id: string; title: string }[];
-  for (const item of ordered) for (const p of [alex, sam]) await api(p, 'approveForfeit', { itemId: item.id });
-
-  // The week runs weekStart..today (settle day is today). Sign it "at" the week's first day so the
-  // real rules accept 3x/5x targets, activation = weekStart, and earlier days can be ticked.
-  const weekStart = weekStartFor(today, weekday);
-  const signAt = noonOn(weekStart, tz);
-  await api(alex, 'startSeason', { dreamTitle: DREAM, stampsNeeded: STAMPS, firstWeekStart: weekStart }, signAt);
-
-  const plan = [
-    { who: alex, forfeit: ordered[0]!, habits: [{ title: 'Gym', targetPerWeek: 3 }, { title: 'Read 20 min', targetPerWeek: 5 }] },
-    { who: sam, forfeit: ordered[1]!, habits: [{ title: 'Run', targetPerWeek: 3 }, { title: 'No phone in bed', targetPerWeek: 5 }] },
+  // Last week: everything that counts is kept, and Sam's reading slips.
+  const plans: Plan[] = [
+    { who: alex, partner: sam, what: 'Go to the gym', cue: 'before work', identity: 'someone strong', target: 3, favour: 'Breakfast in bed', counts: true, lastWeek: 3, thisWeek: 2 },
+    { who: alex, partner: sam, what: 'Read 10 pages', cue: 'after dinner', identity: 'a reader', target: 5, favour: 'A long massage', counts: false, lastWeek: 5, thisWeek: 3 },
+    { who: sam, partner: alex, what: 'Go for a run', cue: 'at lunch', identity: 'a runner', target: 3, favour: 'Cook my favourite dinner', counts: true, lastWeek: 4, thisWeek: 1 },
+    { who: sam, partner: alex, what: 'No phone in bed', cue: 'after ten', identity: 'a good sleeper', target: 5, favour: 'Pick the film tonight', counts: false, lastWeek: 3, thisWeek: 2 },
   ];
-  let pactId = '';
-  for (const p of plan) {
-    ({ pactId } = await api(p.who, 'saveDraft', { weekStart, habits: p.habits, forfeitItemId: p.forfeit.id }, signAt));
+  const habitIds: string[] = [];
+  for (const p of plans) {
+    const { habitId, offerId } = await api(p.who, 'createHabit', {
+      what: p.what, cue: p.cue, identity: p.identity, target: p.target, favour: { title: p.favour }, countsTowardDream: p.counts,
+    }, start);
+    await api(p.partner, 'sealHabit', { habitId, offerId }, start);
+    habitIds.push(habitId);
   }
-  for (const p of plan) await api(p.who, 'signPact', { pactId }, signAt);
+  const { dreamId } = await api(alex, 'saveDream', { name: DREAM }, start);
+  const { offerId } = await api(alex, 'sendDreamOffer', {
+    dreamId, seenOfferId: null, name: DREAM, steps: 8, picture: { kind: 'postcard', postcard: 'lisbon' },
+  }, start);
+  await api(sam, 'agreeDream', { dreamId, offerId }, start);
 
-  // Check-ins on earlier days (never today, so there is still something to tick in the app).
-  const days = weekDates(weekStart).filter((d) => d < today);
-  const counts: Record<string, Record<string, number>> = {
-    Alex: { Gym: 2, 'Read 20 min': 4 },
-    Sam: { Run: 1, 'No phone in bed': 2 },
-  };
-  const { data: habits, error: hErr } = await admin.from('habits').select('id, title, user_id').eq('pact_id', pactId);
-  if (hErr) throw hErr;
-  const notes: string[] = [];
-  const seeded: Record<string, Record<string, number>> = { Alex: {}, Sam: {} };
-  for (const p of plan) {
-    for (const [title, n] of Object.entries(counts[p.who.name]!)) {
-      const habit = habits!.find((h) => h.user_id === p.who.id && h.title === title)!;
-      // Spread over the earlier days, offset per habit so the days differ.
-      const picks = days.filter((_, i) => (i + title.length) % days.length < n).slice(0, n);
-      const use = picks.length === n ? picks : days.slice(0, n);
-      if (use.length < n) notes.push(`${p.who.name} ${title}: only ${use.length} earlier day(s) available this week (wanted ${n}).`);
-      for (const d of use) await api(p.who, 'checkIn', { habitId: habit.id, localDate: d });
-      seeded[p.who.name]![title] = use.length;
+  const settleDay = noonOn(weekEnd(lastWeek), tz);
+  for (const [i, p] of plans.entries()) {
+    for (const localDate of weekDates(lastWeek).slice(0, p.lastWeek)) {
+      await api(p.who, 'checkIn', { habitId: habitIds[i], localDate }, settleDay);
     }
   }
+  const { data: weeks, error } = await admin.from('weeks').select('id, settle_opens_at').eq('couple_id', coupleId).eq('week_start', lastWeek);
+  if (error) throw error;
+  const settleAt = new Date(weeks[0]!.settle_opens_at);
+  await api(alex, 'confirmWeek', { weekId: weeks[0]!.id }, settleAt);
+  const { result } = await api(sam, 'confirmWeek', { weekId: weeks[0]!.id }, settleAt);
 
-  const { data: pact, error: rErr } = await admin.from('pacts').select('status, settle_opens_at, activation_date').eq('id', pactId).single();
-  if (rErr) throw rErr;
-  const fmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'short' });
+  // This week: a few check-ins on earlier days, so today is still open.
+  const earlier = weekDates(thisWeek).filter((d) => d < today);
+  for (const [i, p] of plans.entries()) {
+    for (const localDate of earlier.slice(0, p.thisWeek)) await api(p.who, 'checkIn', { habitId: habitIds[i], localDate });
+  }
+
   console.log('Demo couple ready.');
   console.log(`  Users      alex@demo.pact, sam@demo.pact  (password: ${PASSWORD}, local demo only)`);
-  console.log(`  Couple     ${coupleId}, premium, time zone ${tz}`);
-  console.log(`  Dream      ${DREAM}, ${STAMPS} stamps`);
-  console.log(`  Pact       ${pact!.status}, week ${weekStart} to ${today}, activation ${pact!.activation_date}`);
-  for (const p of plan) {
-    const line = p.habits.map((h) => `${h.title} ${seeded[p.who.name]![h.title] ?? 0}/${h.targetPerWeek}`).join(', ');
-    console.log(`  ${p.who.name.padEnd(10)} ${line}`);
-  }
-  console.log(`  Settle-up  opens ${fmt.format(new Date(pact!.settle_opens_at))} (${tz})`);
-  if (clamped) console.log('  Note       Settle-up would have been after midnight, so it is set to 23:45.');
-  const minsAway = Math.round((new Date(pact!.settle_opens_at).getTime() - Date.now()) / 60_000);
-  if (minsAway < 15) {
-    console.log(`  WARNING    Settle-up ${minsAway <= 0 ? 'has already opened' : `opens in only ${minsAway} min`}, so there is little or no "before settle" time to play. Re-run earlier in the day, or just play the settle-up flow.`);
-  }
-  for (const n of notes) console.log(`  Note       ${n}`);
-}
-
-function hour2min(p: { hour: number; minute: number }): number {
-  return p.hour * 60 + p.minute;
+  console.log(`  Couple     ${coupleId}, time zone ${tz}`);
+  console.log(`  Dream      ${DREAM}, step ${result.step.number} of 8`);
+  console.log(`  Jar        ${result.jar.length} favour to do`);
+  console.log(`  This week  ${thisWeek} to ${weekEnd(thisWeek)}, settle-up at ${SETTLE_TIME} on the last day`);
+  for (const p of plans) console.log(`  ${p.who.name.padEnd(10)} ${p.what} ${p.thisWeek}/${p.target}`);
 }
 
 main().catch((e) => {

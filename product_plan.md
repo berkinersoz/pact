@@ -76,6 +76,8 @@ This is the original research. Some ideas in the "What Pact takes" columns are n
 - Exactly two partners. A person belongs to one couple at a time.
 - The couple has one timezone. All "days" and "weeks" are measured in it.
 - The couple picks a **settle day and time** (default Sunday 18:00). Either partner can change it; a change applies from the next week.
+- Either partner can leave. The running week ends without favours or a step, the Dream stops, and both keep reading what they shared, but nobody can change it.
+- The partner who stays goes on alone with copies of their running habits, as someone without a partner. A later partner never sees the earlier couple's history.
 
 **Habits**
 - Each partner has **1 to 3 habits** at a time.
@@ -88,6 +90,7 @@ This is the original research. Some ideas in the "What Pact takes" columns are n
 - If a habit isn't sealed by both within **7 days** of the last answer, it **rests**: it leaves Today, nothing is owed, and the owner can ask again, change it or let it go.
 - Habits **carry over** from week to week until the owner changes or ends them. There is no weekly setup to redo.
 - Changing the target or the favour needs the partner's seal again and applies from the next week. The partner can suggest a change here too; until both agree, the habit goes on as it was. Changing the wording, the reminder or the Dream switch doesn't need a seal.
+- Turning the Dream switch on applies to this week; turning it off applies from the next, so a habit can't be switched off to save a week.
 - A habit sealed mid-week starts that day. For that first week only, its target is lowered to the days left if it is higher.
 
 **Before the partner joins**
@@ -103,18 +106,19 @@ This is the original research. Some ideas in the "What Pact takes" columns are n
 - One check-in per habit per day. Checking in twice on the same day does nothing.
 - You can check in for today or an earlier day of the current week, never for a future day or a day before the habit was sealed.
 - You can undo a check-in until the week is final.
+- Weeks never overlap. A new settle day can leave up to 6 days between two weeks, and there are no check-ins on those days.
 - An optional photo can be added to a check-in.
 
 **Settle-up**
 - Opens at the settle time on the settle day. Each partner opens it and confirms. When both confirm, the week is final.
 - If someone doesn't confirm, the week becomes final automatically **18 hours** after settle-up opens. Check-ins are then locked.
 - A habit is **kept** if it reached its target. If it didn't, the week **slipped** for that habit.
-- **Each habit that slipped puts its own favour in the Jar.** Two habits that slip mean two favours.
+- **Each habit that slipped puts its own favour in the Jar.** Two habits that slip mean two favours. There is no limit.
 - Both partners answer "How did this week feel?" (Heavy, Bumpy, Steady, Warm, Wonderful) and can add a best moment. Answers stay hidden until both have answered.
 
 **Favours and the Jar**
 - A menu of about 30 preset favours plus custom ones. A favour can be used only when **both** said yes. A new one written while making a habit is approved when the partner seals that habit.
-- Either partner can take a favour off the menu at any time. A habit that used it needs a new favour before the next week starts.
+- Either partner can take a favour off the menu at any time. A habit that used it needs a new favour before the next week starts. Until both agree on one, the habit goes on and owes nothing.
 - Favours are never money, never punishment, never humiliation. No gambling words in the app.
 - An owed favour sits in the **To do** jar until the **receiver** marks it done. It then moves to the **Done** jar for good, with an optional photo and a one-line memory.
 - "Shake out a memory" shows one random favour from the Done jar.
@@ -124,6 +128,7 @@ This is the original research. Some ideas in the "What Pact takes" columns are n
 - **One good week is one step.** A week is good when **both** partners kept **every habit that counts toward the Dream**. A habit that doesn't count can still owe a favour, but never blocks a step.
 - Each partner picks their own counting habits, at least one each.
 - **There is no deadline and no way to lose a Dream.** A week that isn't good adds nothing and removes nothing.
+- A Dream agreed after a week's last day takes no step for that week, even if the week isn't final yet.
 - "Earliest arrival" is the settle day of the week in which the last step would land if every remaining week were good.
 - A Dream starts when both agree. The partner can **say yes** or **suggest changes** to the name, the picture and the number of steps, with an optional line. The answer works as it does for a habit: "Yours" or "Sam's" for each change, and the Dream starts once both have said yes to the same version.
 - A Dream nobody has agreed on yet waits without a time limit, and either partner can start a new suggestion.
@@ -183,7 +188,7 @@ Variant D has no screen for these. They are **not** in the first release unless 
 | # | Feature | Why it is on hold |
 | --- | --- | --- |
 | F7 | Partner reactions | Left the home page when it was simplified |
-| F8 | Rescue | No place in the design. The backend already supports it, so it can return cheaply |
+| F8 | Rescue | No place in the design. It cancelled the one weekly favour, which no longer exists, so its backend was removed too; the code is in the git history |
 | F16 | Grace Pass | Less needed now that a slower week costs no progress on the Dream |
 | F15 | Together Ritual | Shared habits were removed from the home page |
 | F17 | Cheers | Left the home page with the partner section |
@@ -311,19 +316,15 @@ Good news only: sealed your habit, checked in (can be switched off), marked a fa
 
 ### 9.1 What already exists
 
-- `main` has the rules package (`packages/core`) and the backend (`supabase`), both written for the **first** plan.
-- The branch `feat/core-loop` also has a working mobile app (sign-in, pairing, weekly pact, check-ins, rescue, settle-up, Dream, history). It is **not merged** and also follows the first plan.
-
-These parts no longer match the rules above:
+**M0 is built.** The rules package, the database and the API follow sections 3 and 7. The mobile app has sign-in, pairing, the favour menu and settings; its first-plan game screens are gone, and the new ones come with `design.md`.
 
 | Part | Today | Needs |
 | --- | --- | --- |
-| `packages/core/src/season.ts` | 8-week season, 4 to 8 stamps, `missed` | 4 to 12 steps, no deadline, no `missed`, earliest arrival |
-| `packages/core/src/settlement.ts` | One outcome and one forfeit per person | One result and one favour per habit; good week from counting habits only |
-| Tables `seasons`, `pacts`, `commitments`, `habits`, `week_results` | Habits belong to one weekly pact | Habits that carry over, weekly snapshots, one Jar entry per habit |
-| API `saveDraft`, `signPact`, `startSeason` | Weekly draft and signature | Make, seal and change a habit; agree on a Dream |
-| API `rescue`, `react` | Live | Unused while those features are on hold |
-| Mobile screens | First design | `design.md` |
+| `packages/core` | Weeks, habits, pace, settlement per habit, Dreams of 4 to 12 steps | Nothing for the first release |
+| Tables | Habits that carry over, offers, weekly snapshots, one Jar entry per habit, feelings, an archive for couples that ended | Notification tokens (M4) |
+| API | Make, seal, change and end a habit; check in; agree on a Dream; settle-up; the Jar; leave; delete account | Sending notifications (M4) |
+| API `react` | Live | Unused while reactions are on hold. Rescue was removed; its code is in the git history |
+| Mobile screens | Sign-in, pairing, favours, settings | `design.md` D0 to D6 |
 
 `docs/superpowers/plans/2026-12-14-pact-mvp-core-loop.md` describes the first plan. Keep it as a record; don't build new work from it.
 

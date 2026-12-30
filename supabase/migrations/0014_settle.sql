@@ -130,6 +130,25 @@ begin
 end;
 $$;
 
+-- Couples the hourly job has something to do for: a week past its deadline, a habit that should rest,
+-- or no week yet for today. "Today" is the latest date anywhere on Earth, so nobody is left out and no
+-- time zone name can break the query; looking at a couple early changes nothing.
+create function due_couples(p_now timestamptz, p_after uuid default '00000000-0000-0000-0000-000000000000', p_limit int default 500)
+returns table (couple_id uuid)
+language sql stable set search_path = public as $$
+  select c.id from couples c
+   where c.ended_at is null and c.id > p_after and (
+     exists (select 1 from weeks w where w.couple_id = c.id and w.status = 'open'
+               and w.settle_opens_at <= p_now and week_deadline(w.id) <= p_now)
+     or exists (select 1 from habits h join habit_offers o on o.habit_id = h.id
+                 where h.couple_id = c.id and h.status = 'waiting' and o.status = 'open'
+                   and o.sent_at + interval '168 hours' <= p_now)
+     or (exists (select 1 from habits h where h.couple_id = c.id and h.status = 'active')
+         and not exists (select 1 from weeks w where w.couple_id = c.id
+                           and w.week_start + 6 >= ((p_now at time zone 'utc') + interval '14 hours')::date)))
+   order by c.id limit p_limit;
+$$;
+
 do $$
 declare
   f text;
@@ -137,7 +156,7 @@ begin
   foreach f in array array[
     'week_snapshot(uuid)', 'next_step(uuid)', 'finalize_week(uuid, timestamptz, int, jsonb)',
     'confirm_week(uuid, uuid, timestamptz)', 'answer_week(uuid, uuid, text, text, timestamptz)',
-    'mark_favour_done(uuid, uuid, text, text, timestamptz)'
+    'mark_favour_done(uuid, uuid, text, text, timestamptz)', 'due_couples(timestamptz, uuid, int)'
   ] loop
     execute format('revoke execute on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);

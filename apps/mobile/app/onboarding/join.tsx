@@ -61,7 +61,7 @@ export default function Join() {
       <Text style={styles.label}>{t.nameLabel}</Text>
       <TextInput accessibilityLabel={t.nameLabel} style={styles.input} value={shownName} onChangeText={setName}
         maxLength={30} autoComplete="given-name" />
-      {accept.error && <Text style={styles.error}>{errorMessage(accept.error)}</Text>}
+      {accept.error && <Text style={styles.error}>{accept.error.code === 'not_found' ? t.codeNotFound : errorMessage(accept.error)}</Text>}
       <Button title={accept.isPending ? t.joining : t.submit} onPress={submit} disabled={!ok || accept.isPending} />
       <Button variant="link" title={solo ? t.backToInvite : t.backToCreate}
         onPress={() => router.replace((solo ? '/onboarding/invite' : '/onboarding') as never)} />

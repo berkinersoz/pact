@@ -2,7 +2,7 @@
 
 Where code lives and which part may use which. `product_plan.md` says what the app does, `design.md` how it looks. If you add, move or remove a folder, update this file in the same commit.
 
-Marks: **M0** arrives with `docs/superpowers/plans/2026-12-30-pact-m0-new-rules.md`. **D0** to **D6** arrive with the build tasks in `design.md`. No mark means it exists today.
+Marks: **D0** to **D6** arrive with the build tasks in `design.md`. No mark means it exists today.
 
 ## 1. The big picture
 
@@ -48,22 +48,23 @@ pact/
 ├── packages/core/
 │   ├── src/
 │   │   ├── time.ts                 dates, weeks, settle times
-│   │   ├── habits.ts               M0  limits, targets, pace (replaces rules.ts)
-│   │   ├── settlement.ts           M0  what a week ends with (rewritten)
-│   │   ├── dream.ts                M0  steps, earliest arrival (replaces season.ts)
+│   │   ├── habits.ts               limits, targets, pace
+│   │   ├── settlement.ts           what a week ends with
+│   │   ├── dream.ts                steps, earliest arrival
 │   │   ├── presets.ts              favour menu, money words
 │   │   └── index.ts                the only entry point
 │   └── test/                       one test file per source file
 │
 ├── supabase/
-│   ├── migrations/                 0001 to 0009 today; 0010 to 0015 in M0
+│   ├── migrations/                 0001 to 0009 first plan, 0010 on the new rules
 │   ├── functions/api/
 │   │   ├── index.ts                sign-in check, input check, routing, errors
 │   │   ├── actions/                one file per action, listed in actions/index.ts
 │   │   ├── db.ts  errors.ts  schemas.ts
-│   │   ├── settle.ts               making a week final (rewritten in M0)
-│   │   ├── sync.ts                 M0  brings a couple up to date
-│   │   └── favours.ts              M0
+│   │   ├── sync.ts                 brings a couple up to date; most actions call it first
+│   │   ├── settle.ts               making a week final
+│   │   ├── favours.ts  dreams.ts  pictures.ts
+│   │   └── leave.ts                leaving, shared by leaveCouple and deleteAccount
 │   └── tests/                      API tests against a local Supabase
 │
 └── apps/mobile/
@@ -87,20 +88,18 @@ app/
 ├── i/[code].tsx                    invite links
 ├── (tabs)/
 │   ├── _layout.tsx
-│   ├── today.tsx                   M0 placeholder, built in D3 (replaces week.tsx)
-│   ├── dream.tsx                   D2 (the first version goes in M0)
+│   ├── today.tsx                   placeholder, built in D3
+│   ├── dream.tsx                   D2
 │   ├── jar.tsx                     D2 empty, D4 full
-│   └── us.tsx                      D2 for someone on their own, D6 full (replaces history.tsx)
+│   └── us.tsx                      D2 for someone on their own, D6 full
 ├── habit/new.tsx  habit/[id].tsx   D3
 ├── dream/new.tsx  dream/[id].tsx   D2, D6
-├── settle/[week].tsx               D4 (the first version goes in M0)
+├── settle/[week].tsx               D4
 ├── calendar.tsx                    D6
-├── favours.tsx                     M0 (renamed from forfeits.tsx)
+├── favours.tsx
 ├── settings.tsx
 └── dev/gallery.tsx                 D1, development builds only
 ```
-
-`pact/setup.tsx` goes in M0 and isn't replaced.
 
 **New routes stay thin.** A route reads its URL parameters and renders one screen from `src/screens/`:
 
@@ -113,7 +112,7 @@ export default function HabitRoute() {
 }
 ```
 
-The first version kept whole screens in route files, up to 285 lines. Don't copy that. `sign-in`, `onboarding` and `settings` stay as they are until D2 redesigns them.
+The first version kept whole screens in route files, up to 285 lines; most of them are gone. Don't copy that. `sign-in`, `onboarding` and `settings` stay as they are until D2 redesigns them.
 
 ## 4. App code: `apps/mobile/src/`
 
@@ -129,7 +128,7 @@ src/
 ├── types.ts                        row types, matching the migrations
 ├── supabase.ts  auth.ts  routing.ts
 ├── copy.ts                         every word the app shows
-├── errors.ts  invite.ts  schedule.ts  clock.ts  uploadProof.ts  demo.ts
+├── errors.ts  invite.ts  schedule.ts  uploadProof.ts  demo.ts
 ├── SchedulePicker.tsx              joins ui/ or a screen folder in D2
 └── ui.tsx                          first shared UI; emptied and deleted in D0 to D2
 ```
@@ -172,6 +171,6 @@ Expo's recommended layout is meant for new projects and says not to move an exis
 | --- | --- | --- |
 | `src/app/` | `app/` next to `src/` | Both work. Moving would touch every import and the paths in `design.md`, for no gain |
 | kebab-case file names | PascalCase and camelCase | All existing files use it, and `design.md` names components this way |
-| Tests beside the code | `__tests__/` | 17 test files and the plans already use it |
+| Tests beside the code | `__tests__/` | 12 test files and the plans already use it |
 
 There is no `app/api/` or `src/server/`. Pact's server is the Supabase Edge Function.
