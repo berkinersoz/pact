@@ -82,7 +82,23 @@ Scenery (hills, water, sky, town) uses the colours in `D-Dream` and is drawn as 
 
 The small violet favour notes inside the jar on `D-Jar` break the `ink` on `partner` rule. Build them with `partnerSoft`.
 
-**Dark mode:** not drawn. The first release is light only. Keep every colour behind a token so dark mode can be added later.
+**Dark mode** follows the phone's setting. Same names, second value; drawn in `D-TodayDark`, `D-TodayCollapsedDark`, `D-CalendarDark`, `D-HabitDetailDark`, `D-Habit-1Dark`, `D-DreamDark`, `D-JarDark`, `D-UsDark` and `D-Settle-1Dark`. Every other screen takes the same values.
+
+| Token | Dark value | Contrast of text on it (`ink` / `muted`) |
+| --- | --- | --- |
+| `bg` | `#181614` | 15.9 / 8.1 |
+| `surface` | `#2B2825` | 12.9 / 6.5 |
+| `field` | `#3D3934` | 10.1 / 5.1 |
+| `line` | `#403B36` | |
+| `ink` (text and primary buttons) | `#F5F0E8` | |
+| `muted` | `#B5ACA1` | |
+| `youSoft` | `#4D3B1E` | 9.4 |
+| `partnerSoft` | `#4A3155` | 9.9 |
+| `plum` | `#271F3D` | |
+
+- `you`, `youFill`, `partner` and `promise` don't change. Text on them, and on a primary button, stays dark (`onFill`, `#222222`). As the fill rises during a hold, the text it covers turns to `onFill`.
+- Sealed and done screens stay `#222222` with their dots in both modes.
+- The Dream becomes night: violet sky and hills, lit windows. The couple's own photo isn't changed.
 
 ### 2.2 Type
 
@@ -269,13 +285,16 @@ Two large characters that move closer or apart with the answer, the word (Heavy,
 | On your own, Today | `D-SoloEmpty`, `D-TodaySolo` | From **Start on my own for now** on `D-PairInvite`. An outlined character stands in for the partner. Seals are half outlined and can be held; the violet invite card takes the Dream card's place |
 | On your own, new habit | `D-Solo-1` to `D-Solo-4` | The flow in 5.3 with three blanks: no favour and no Dream switch |
 | The partner joins | `D-PartnerHere`, `D-TodayAsking` | After `D-Paired`, only when there are habits to show. One favour for each habit, then **Send to Sam**. Check-ins go on while waiting |
+| On your own, other tabs | `D-SoloDream`, `D-SoloJar`, `D-SoloUs` | A Dream can be prepared, the Jar waits for two, and Us keeps the settings |
 | Waiting for a seal | `D-TodayWaiting` | Your unsealed habit is half outlined with **Take it back**. A partner's new habit is a violet card above the habits |
 | Seal the partner's habit | `D-SealAsk`, `D-SealDone` | Same press and hold as your own. **Suggest a change** is the only other answer; there is no "no" |
 | Suggest a change to a habit | `D-HabitSuggest`, `D-HabitSent` | How often, when, favour and a line. What and who can't be changed. With nothing changed, the button reads **Seal it as it is** |
 | Answer a suggestion | `D-TodaySuggested`, `D-HabitReply`, `D-HabitAgreed` | One row for each change, "Yours" beside "Sam's", Sam's chosen at first. All Sam's: **Seal it with Sam's idea**. Any of yours: **Send back to Sam** |
 | A resting habit | `D-HabitRest` | After 7 days without both halves. Ask again, change it, or let it go |
 | Edit or end a habit | `D-HabitEdit`, `D-HabitEnd` | Opens from **Edit** on habit details. A new target or favour goes to the partner first |
-| An earlier day | `D-DayEdit` | Opens from the chosen day in the calendar, for days of the open week only. Add that link to the calendar when building; the board doesn't have it |
+| An earlier day | `D-DayEdit` | Opens from **Fill in this day** in the calendar, shown for earlier days of the open week only |
+| Past weeks | `D-Weeks`, `D-Week`, `D-WeekSlow` | From **See all** on Us. Grouped by Dream, with the step number or a dashed seal for a slower week. A week shows both feelings and best moments, the habits, and what went in the Jar |
+| The partner's habits | `D-SamHabit` | From the partner's name on the Dream tab. The same facts as your own habit, in violet, to read only |
 | Add a photo | `D-AddPhoto` | From the camera button on a done habit |
 | A Dream from the partner | `D-DreamAsk`, `D-DreamAgreed` | **Say yes** or **Suggest changes**. After a yes, each partner picks their own habits |
 | Suggest changes to a Dream | `D-DreamSuggest`, `D-DreamSent` | Name, picture, steps and a line. Earliest arrival follows the number |
@@ -290,8 +309,6 @@ Two large characters that move closer or apart with the answer, the word (Heavy,
 | Empty, loading, offline | `D-TodayEmpty`, `D-TodayLoading`, `D-TodayOffline`, `D-DreamEmpty`, `D-JarEmpty`, `D-UsEmpty` | Dream, Jar and Us use the loading and offline patterns from Today |
 
 `D-Settle-3` replaces `D-Reflection`: use its layout, and keep the characters that move closer or apart from 5.10.
-
-**Still to draw:** all past weeks ("See all" on Us), one past week, details of a partner's habit, and dark mode.
 
 ---
 
@@ -384,13 +401,13 @@ The rules come first: finish **M0** in `product_plan.md` before D2. D0 and D1 ca
 **Files:** everything in section 4, `app/dev/gallery.tsx`; tests `__tests__/ui/components.test.tsx`
 
 - [ ] Tests: `HoldSeal` fires once after a full hold, not after an early release or a 10-point sideways move, and once on screen-reader activation; `HabitCarousel` keeps the neighbour visible for 2 and 3 habits and doesn't scroll with 1; `DreamPath` places 4, 8 and 12 steps without overlap; `WeekRing` draws one arc per target from 1 to 7; `HabitRow` switches between + and undo.
-- [ ] Check the gallery on an iPhone at normal and largest text, and with Reduce Motion.
+- [ ] Check the gallery on an iPhone in light and dark mode, at normal and largest text, and with Reduce Motion.
 - [ ] Commit `ui: variant D components and gallery`
 
 ### D2: Pairing, Dream, favours, settings (M1)
 
 - [ ] Tests: each invite problem shows its own sentence; steps stop at 4 and 12 and the earliest arrival follows; own photo keeps its position and zoom; the Dream starts only after both agree; a favour with a money word can't be saved; leaving and deleting ask for confirmation.
-- [ ] Build 5.6 (path and list), 5.7, the favour menu, and from section 6: sign in to paired, both partner-side Dream screens, settings, and the empty Dream and Jar.
+- [ ] Build 5.6 (path and list), 5.7, the favour menu, and from section 6: sign in to paired, both partner-side Dream screens, settings, the empty Dream and Jar, and the tabs for someone on their own.
 - [ ] Commit `mobile: pairing, dream, favours and settings`
 
 ### D3: New habit and Today (M2)
@@ -413,7 +430,7 @@ The rules come first: finish **M0** in `product_plan.md` before D2. D0 and D1 ca
 ### D6: Looking back (M5)
 
 - [ ] Tests: the calendar shows both partners and filters by person; bands appear only on weeks with a step; a past dream shows its own steps, weeks and moments; the memory card never repeats the same favour twice in a row when there are more.
-- [ ] Build 5.4, 5.9, past dreams, arriving, and memories.
+- [ ] Build 5.4, 5.9, past dreams, arriving, memories, and from section 6: past weeks and the partner's habits.
 - [ ] Commit `mobile: calendar, past dreams and memories`
 
 ---
@@ -421,7 +438,7 @@ The rules come first: finish **M0** in `product_plan.md` before D2. D0 and D1 ca
 ## 12. Open design questions
 
 1. Is press and hold right for a daily check-in, or does it get slow? Watch how many people stay on the collapsed list.
-2. When does dark mode come, and does the amber wipe still work in it?
+2. Is the amber wipe too bright in dark mode at night?
 3. Violet and amber are clear for most people. Check both with a colour-blindness simulator, especially `DaySeal`.
 4. App icon and wordmark: a seal in amber on cream is the working direction.
 5. Where do Rescue, Cheers and the other features on hold go, if they return?
