@@ -1,0 +1,164 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+import { carouselStops, contentWidth, sealSize } from '../../src/ui/carousel';
+import { HabitCarousel, type HabitView } from '../../src/ui/HabitCarousel';
+import { HabitRow } from '../../src/ui/HabitRow';
+import { flat, hidden } from '../../test-tree';
+
+jest.mock('expo-haptics');
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
+}));
+
+const habit = (id: string, over: Partial<HabitView> = {}): HabitView =>
+  ({ id, name: `Habit ${id}`, who: 'someone who keeps going', count: 1, target: 3, doneToday: false, ...over });
+const three = [habit('a'), habit('b'), habit('c')];
+
+const onIndex = jest.fn(), onDone = jest.fn(), onUndo = jest.fn(), onTakeBack = jest.fn();
+beforeEach(() => jest.clearAllMocks());
+const carousel = (habits: HabitView[], index: number) => (
+  <GestureHandlerRootView>
+    <HabitCarousel habits={habits} index={index} onIndex={onIndex} onDone={onDone} onUndo={onUndo} onTakeBack={onTakeBack} />
+  </GestureHandlerRootView>
+);
+const scroll = () => screen.getByTestId('carousel');
+const endAt = (x: number) =>
+  fireEvent(scroll(), 'momentumScrollEnd', { nativeEvent: { contentOffset: { x, y: 0 } } });
+
+describe('stops', () => {
+  test('one seal stays, two reach both ends, three have the middle one centred', () => {
+    expect(carouselStops(1, 390)).toEqual([0]);
+    expect(carouselStops(2, 390)).toEqual([0, 234]);
+    expect(carouselStops(3, 390)).toEqual([0, 266, 532]);
+  });
+  test.each([320, 375, 390, 430])('at %i wide a neighbour always shows', (width) => {
+    const size = sealSize(width);
+    for (const count of [2, 3]) {
+      const stops = carouselStops(count, width);
+      expect(stops[count - 1]).toBeLessThanOrEqual(contentWidth(count, width) - width);
+      stops.forEach((x, i) => {
+        const left = (n: number) => 20 + n * (size + 12) - x;
+        const seen = (n: number) => Math.min(width, left(n) + size) - Math.max(0, left(n));
+        expect(seen(i)).toBe(size);
+        const neighbours = [i - 1, i + 1].filter((n) => n >= 0 && n < count).map(seen);
+        expect(Math.max(...neighbours)).toBeGreaterThanOrEqual(24);
+      });
+    }
+  });
+});
+
+describe('HabitCarousel', () => {
+  test('one habit: nothing to scroll, no dots', async () => {
+    await render(carousel([habit('a')], 0));
+    expect(scroll().props.scrollEnabled).toBe(false);
+    expect(screen.queryByRole('adjustable')).toBeNull();
+  });
+  test('it scrolls to a stop at each habit', async () => {
+    await render(carousel(three, 0));
+    expect(scroll().props.scrollEnabled).toBe(true);
+    expect(scroll().props.snapToOffsets).toEqual([0, 266, 532]);
+  });
+  test('only the current habit can be held', async () => {
+    await render(carousel(three, 1));
+    expect(screen.getAllByRole('button', { name: /Double-tap when done/ })).toHaveLength(1);
+    const { handlers } = getByGestureTestId('hold') as unknown as { handlers: Record<string, (...a: unknown[]) => void> };
+    await act(async () => {
+      handlers.onBegin!({});
+      handlers.onStart!({});
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(onDone.mock.calls).toEqual([['b']]);
+  });
+  test('tapping a neighbour goes to it', async () => {
+    await render(carousel(three, 1));
+    await fireEvent.press(screen.getByRole('button', { name: 'Show Habit c' }));
+    expect(onIndex.mock.calls).toEqual([[2]]);
+  });
+  test('a swipe reports the new habit once, with one tick', async () => {
+    await render(carousel(three, 0));
+    await endAt(260);
+    await endAt(266);
+    expect(onIndex.mock.calls).toEqual([[1]]);
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+  });
+  test('letting go exactly on a habit reports it, letting go between two waits for the scroll to settle', async () => {
+    await render(carousel(three, 0));
+    const letGoAt = (x: number) => fireEvent(scroll(), 'scrollEndDrag', { nativeEvent: { contentOffset: { x, y: 0 } } });
+    await letGoAt(200);
+    expect(onIndex).not.toHaveBeenCalled();
+    await letGoAt(266);
+    expect(onIndex.mock.calls).toEqual([[1]]);
+  });
+  test('landing back on the same habit reports nothing', async () => {
+    await render(carousel(three, 1));
+    await endAt(270);
+    expect(onIndex).not.toHaveBeenCalled();
+  });
+  test('done today: says so and can be undone', async () => {
+    await render(carousel([habit('a', { doneToday: true, count: 2 }), habit('b')], 0));
+    expect(screen.getByText('Done for today')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Double-tap/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo: Habit a' }));
+    expect(onUndo.mock.calls).toEqual([['a']]);
+  });
+  test('a habit waiting for the partner cannot be held, only taken back', async () => {
+    const waiting = { line: "Waiting for Sam's half", detail: 'It starts when Sam seals it', action: 'Take it back' };
+    await render(carousel([habit('a', { waiting })], 0));
+    expect(screen.getByText(waiting.line)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Double-tap/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Take it back' }));
+    expect(onTakeBack.mock.calls).toEqual([['a']]);
+  });
+  test('screen readers move through it as one control', async () => {
+    await render(carousel(three, 1));
+    const dots = screen.getByRole('adjustable');
+    expect(dots.props.accessibilityValue).toEqual({ text: 'Habit 2 of 3' });
+    await fireEvent(dots, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    await fireEvent(dots, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    expect(onIndex.mock.calls).toEqual([[2], [0]]);
+  });
+  test('it stops at the last habit', async () => {
+    await render(carousel(three, 2));
+    await fireEvent(screen.getByRole('adjustable'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(onIndex).not.toHaveBeenCalled();
+  });
+  test('when the list gets shorter it moves to a habit that exists', async () => {
+    await render(carousel(three, 2));
+    await screen.rerender(carousel(three.slice(0, 2), 2));
+    expect(onIndex.mock.calls).toEqual([[1]]);
+    expect(screen.getByRole('button', { name: /^Habit b, .*Double-tap/ })).toBeTruthy();
+  });
+  test('no habits draws nothing', async () => {
+    await render(carousel([], 0));
+    expect(screen.queryByTestId('carousel')).toBeNull();
+    expect(onIndex).not.toHaveBeenCalled();
+  });
+});
+
+describe('HabitRow', () => {
+  test('open: plus marks it done', async () => {
+    await render(<HabitRow habit={habit('a')} onToggle={onDone} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Mark done: Habit a' }));
+    expect(onDone.mock.calls).toEqual([['a']]);
+    expect(flat(screen.getByText('Habit a')).textDecorationLine).not.toBe('line-through');
+  });
+  test('done: undo, and the name is struck through', async () => {
+    await render(<HabitRow habit={habit('a', { doneToday: true })} onToggle={onUndo} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo: Habit a' }));
+    expect(onUndo.mock.calls).toEqual([['a']]);
+    expect(flat(screen.getByText('Habit a')).textDecorationLine).toBe('line-through');
+  });
+  test('a long name gets the room it needs', async () => {
+    const name = 'Practise the piano before breakfast time';
+    await render(<HabitRow habit={habit('a', { name })} onToggle={onDone} />);
+    const row = flat(screen.getByTestId('habit-row'));
+    expect(row.minHeight).toBe(96);
+    expect(row.height).toBeUndefined();
+    expect(screen.getByText(name).props.numberOfLines).toBeUndefined();
+    await render(carousel([habit('a', { name })], 0));
+    for (const t of screen.getAllByText(name, hidden)) expect(t.props.numberOfLines).toBeUndefined();
+  });
+});

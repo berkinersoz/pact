@@ -32,6 +32,10 @@ export const light = {
   /** On `night`: the fine dots, and the part of a ring still to do. */
   nightDots: 'rgba(255,255,255,0.085)',
   ringOff: '#4A4A4A',
+  /** A button on `you` or its gradient; its text is `onFill`. */
+  onAmber: 'rgba(255,255,255,0.55)',
+  /** Dots and outlines of things not reached yet. Decoration only: never text. */
+  faint: '#CFC8BE',
   /** The soft edge under a white seal. */
   sealShade: 'rgba(60,45,25,0.04)',
 };
@@ -51,6 +55,7 @@ export const dark: Palette = {
   partnerSoft: '#4A3155',
   plum: '#271F3D',
   danger: '#FF8A80',
+  faint: '#5A534B',
   sealShade: 'transparent',
 };
 
