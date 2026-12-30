@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { Text } from './Text';
 import { curve, radius, sizes, spacing, useTheme } from './theme';
+import { useAnnounce } from './useAnnounce';
 
 type ToastProps = {
   message: string;
@@ -16,6 +17,7 @@ const STAY = 4000;
 /** A short message at the bottom. The screen places it above the tab bar. */
 export function Toast({ message, onPress, onHide }: ToastProps) {
   const p = useTheme();
+  useAnnounce(message);
   const hide = useRef(onHide);
   useEffect(() => { hide.current = onHide; });
   const stays = onPress !== undefined;

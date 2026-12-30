@@ -144,6 +144,39 @@ describe('HabitCarousel', () => {
   });
 });
 
+describe('words inside a seal', () => {
+  const forty = 'Read a whole chapter before going to bed';
+  test('they never grow with the phone, because the seal cannot', async () => {
+    await render(carousel([habit('a', { note: 'Short first week' })], 0));
+    const words = ['1 of 3 this week', 'Habit a', 'so that I can become', 'someone who keeps going', 'Short first week', 'Press and hold when done'];
+    for (const w of words) for (const t of screen.getAllByText(w, hidden)) expect([w, t.props.maxFontSizeMultiplier]).toEqual([w, 1]);
+  });
+  test('the more there is to say, the smaller it is said', async () => {
+    const shown = async (over: Partial<HabitView>) => {
+      await render(carousel([habit('a', { name: 'Morning walk', who: 'a reader', ...over })], 0));
+      const h = { name: over.name ?? 'Morning walk', who: over.who ?? 'a reader' };
+      const got = [flat(screen.getAllByText(h.name, hidden)[0]!).fontSize, flat(screen.getAllByText(h.who, hidden)[0]!).fontSize];
+      await screen.unmount();
+      return got;
+    };
+    expect(await shown({})).toEqual([36, 20]);
+    expect(await shown({ name: forty })).toEqual([26, 20]);
+    expect(await shown({ name: forty, note: 'Short first week' })).toEqual([20, 20]);
+    const who = 'someone who always finishes what I start';
+    expect(await shown({ who })).toEqual([36, 14]);
+    expect(await shown({ name: 'Practise guitar together', who, note: 'Short first week' })).toEqual([20, 14]);
+    expect(await shown({ name: forty, who, note: 'Short first week' })).toEqual([20, 14]);
+  });
+});
+
+test('going to a neighbour leaves the scroll to slide there by itself', async () => {
+  await render(carousel(three, 0));
+  const { contentOffset } = scroll().props;
+  await screen.rerender(carousel(three, 2));
+  // iOS jumps to a changed contentOffset at once, before the slide can start.
+  expect(scroll().props.contentOffset).toEqual(contentOffset);
+});
+
 describe('HabitRow', () => {
   test('open: plus marks it done', async () => {
     await render(<HabitRow habit={habit('a')} onToggle={onDone} />);

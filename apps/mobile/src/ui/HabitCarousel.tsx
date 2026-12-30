@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable, ScrollView, StyleSheet, useWindowDimensions, View,
   type AccessibilityActionEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance,
@@ -8,7 +8,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 import { copy } from '../copy';
 import { Button } from './Button';
-import { carouselStops, GAP, LARGEST, nearestStop, sealSize } from './carousel';
+import { carouselStops, GAP, nearestStop, sealSize } from './carousel';
 import { HoldSeal } from './HoldSeal';
 import { Seal, unread, useSvgId } from './Seal';
 import { SEAL_BOX, SEAL_PATH } from './seal';
@@ -50,6 +50,9 @@ export function HabitCarousel({ habits, index, onIndex, onDone, onUndo, onTakeBa
   const stops = carouselStops(count, width);
   const stop = stops[current] ?? 0;
 
+  /** Only where it opens: iOS jumps to a changed offset, and `scrollTo` would have nothing left to slide. */
+  const [start] = useState({ x: stop, y: 0 });
+
   /** The habit last asked for, so that one swipe is reported once. */
   const asked = useRef(current);
   useEffect(() => {
@@ -81,7 +84,7 @@ export function HabitCarousel({ habits, index, onIndex, onDone, onUndo, onTakeBa
   return (
     <View>
       <ScrollView ref={scroll} testID="carousel" horizontal scrollEnabled={count > 1} showsHorizontalScrollIndicator={false}
-        snapToOffsets={stops} decelerationRate="fast" disableIntervalMomentum contentOffset={{ x: stop, y: 0 }}
+        snapToOffsets={stops} decelerationRate="fast" disableIntervalMomentum contentOffset={start}
         onMomentumScrollEnd={settle} onScrollEndDrag={letGo} style={styles.scroll} contentContainerStyle={[styles.content, { minWidth: width }]}>
         {habits.map((h, i) =>
           i === current ? (
@@ -134,7 +137,7 @@ function CurrentHabit({ habit: h, size, onDone, onUndo, onTakeBack }: CurrentPro
     <HoldSeal size={size} label={copy.habit.holdLabel(h.name, h.count, h.target)} onDone={() => onDone(h.id)}>
       {(tone) => (
         <Words habit={h} tone={tone}>
-          <Text variant="smallStrong" tone={tone} maxFontSizeMultiplier={LARGEST} style={styles.text}>{copy.habit.hold}</Text>
+          <Text variant="smallStrong" tone={tone} maxFontSizeMultiplier={1} style={styles.text}>{copy.habit.hold}</Text>
         </Words>
       )}
     </HoldSeal>
@@ -144,21 +147,24 @@ function CurrentHabit({ habit: h, size, onDone, onUndo, onTakeBack }: CurrentPro
 function Words({ habit: h, tone, children }: { habit: HabitView; tone: 'ink' | 'onFill'; children?: ReactNode }) {
   const quiet: Tone = tone === 'ink' ? 'muted' : tone;
   const top = h.waiting?.line ?? (h.doneToday ? copy.habit.doneToday : copy.habit.progress(h.count, h.target));
-  // Three lines of name push the last words down to where the seal gets narrow.
-  const long = h.name.length > 24;
+  // A seal is widest in the middle: the more there is to say, the smaller it is said,
+  // so that the last line still fits where the seal gets narrow.
+  const more = Number(h.note !== undefined) + Number(h.who.length > 24);
+  const lines = h.name.length > 24 ? 2 : h.name.length > 13 ? 1 : 0; // beyond the first, roughly
+  const name = (['display', 'heading', 'item'] as const)[lines === 0 ? 0 : Math.min(2, lines - 1 + more)]!;
   return (
-    <View style={[styles.words, long && styles.close]}>
-      <Text variant="smallStrong" tone={tone} maxFontSizeMultiplier={LARGEST} style={styles.text}>{top}</Text>
-      <Text variant={long ? 'heading' : 'display'} tone={tone} maxFontSizeMultiplier={LARGEST} style={styles.text}>{h.name}</Text>
+    <View style={[styles.words, lines + more > 1 && styles.close]}>
+      <Text variant="smallStrong" tone={tone} maxFontSizeMultiplier={1} style={styles.text}>{top}</Text>
+      <Text variant={name} tone={tone} maxFontSizeMultiplier={1} style={styles.text}>{h.name}</Text>
       {h.waiting ? (
-        <Text variant="small" tone={quiet} maxFontSizeMultiplier={LARGEST} style={styles.text}>{h.waiting.detail}</Text>
+        <Text variant="small" tone={quiet} maxFontSizeMultiplier={1} style={styles.text}>{h.waiting.detail}</Text>
       ) : (
         <View>
-          <Text variant="small" tone={quiet} maxFontSizeMultiplier={LARGEST} style={styles.text}>{copy.habit.become}</Text>
-          <Text variant="item" tone={tone} maxFontSizeMultiplier={LARGEST} style={styles.text}>{h.who}</Text>
+          <Text variant="small" tone={quiet} maxFontSizeMultiplier={1} style={styles.text}>{copy.habit.become}</Text>
+          <Text variant={h.who.length > 24 ? 'small' : 'item'} tone={tone} maxFontSizeMultiplier={1} style={styles.text}>{h.who}</Text>
         </View>
       )}
-      {h.note !== undefined && <Text variant="small" tone={quiet} maxFontSizeMultiplier={LARGEST} style={styles.text}>{h.note}</Text>}
+      {h.note !== undefined && <Text variant="small" tone={quiet} maxFontSizeMultiplier={1} style={styles.text}>{h.note}</Text>}
       {children}
     </View>
   );

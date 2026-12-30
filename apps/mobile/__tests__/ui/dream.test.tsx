@@ -2,6 +2,7 @@ import * as RN from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+import { accessibilityLabel } from '@expo/ui/swift-ui/modifiers';
 import { DreamCard } from '../../src/ui/DreamCard';
 import { DreamPath, type Picture } from '../../src/ui/DreamPath';
 import { cardSpots, stepSpots } from '../../src/ui/dreamPath';
@@ -141,6 +142,14 @@ describe('placing a photo', () => {
       expect(left + size.width * zoom).toBeGreaterThanOrEqual(300 - 1e-6);
       expect(top + size.height * zoom).toBeGreaterThanOrEqual(220 - 1e-6);
     }
+  });
+  test('the slider itself carries its name', async () => {
+    await render(
+      <GestureHandlerRootView>
+        <PhotoFrame uri="https://x.test/p.jpg" x={0.5} y={0.5} zoom={2} zoomLabel="Zoom" onChange={jest.fn()} />
+      </GestureHandlerRootView>,
+    );
+    expect(JSON.stringify(screen.toJSON())).toContain(JSON.stringify(accessibilityLabel('Zoom')));
   });
   test('a drag reports the new place once, when it ends', async () => {
     const onChange = jest.fn();

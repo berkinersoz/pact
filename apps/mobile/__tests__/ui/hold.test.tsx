@@ -50,6 +50,11 @@ const report = (...steps: ('begin' | 'start' | 'done' | 'cancelled')[]) =>
   });
 const activate = () => fireEvent(screen.getByRole('button'), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
 
+test('a VoiceOver double-tap does it once: iOS sends it as a tap, not as an action', async () => {
+  await render(seal());
+  await fireEvent(screen.getByRole('button'), 'accessibilityTap');
+  expect(done).toHaveBeenCalledTimes(1);
+});
 test('a hold takes 0.9 seconds and ends after a 10-point move', async () => {
   await render(seal());
   expect(gesture().config).toMatchObject({ minDurationMs: motion.hold, maxDist: motion.holdSlop });

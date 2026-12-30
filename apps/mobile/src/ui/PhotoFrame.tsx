@@ -5,6 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { nativeLabel } from './nativeLabel';
 import { clampSpot, photoSize, ZOOM_MAX, type PhotoSpot } from './photo';
 import { curve, radius, screenMargin, shadow, sizes, spacing, useTheme } from './theme';
 
@@ -73,9 +74,9 @@ export function PhotoFrame({ uri, x, y, zoom, zoomLabel, onChange }: PhotoFrameP
           </View>
         </GestureDetector>
       </View>
-      <View accessibilityLabel={zoomLabel} style={styles.zoom}>
+      <View style={styles.zoom}>
         <Host style={styles.slider} seedColor={p.ink}>
-          <Slider value={spot.zoom} min={1} max={ZOOM_MAX} onValueChange={(z) => onChange(clampSpot({ ...spot, zoom: z }, ratio, frame))} />
+          <Slider modifiers={nativeLabel(zoomLabel)} value={spot.zoom} min={1} max={ZOOM_MAX} onValueChange={(z) => onChange(clampSpot({ ...spot, zoom: z }, ratio, frame))} />
         </Host>
       </View>
     </View>

@@ -87,6 +87,8 @@ export function HoldSeal({ size, label, onDone, disabled = false, children }: Ho
     <GestureDetector gesture={hold}>
       <Animated.View accessible accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}
         accessibilityActions={[{ name: 'activate' }]}
+        // A double-tap reaches iOS as a tap and Android as the action.
+        onAccessibilityTap={() => { arm(); finish(); }}
         onAccessibilityAction={() => { arm(); finish(); }}
         style={[{ width: size, height: size }, grow]}>
         <Svg style={styles.shade} width={size} height={size} viewBox={`0 0 ${SEAL_BOX} ${SEAL_BOX}`} {...unread}>

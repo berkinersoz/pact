@@ -42,7 +42,7 @@ import { samplePhoto } from './photo';
 const LONG = 'Read a whole chapter before going to bed'; // 40 letters, the most a habit may have
 const start: HabitView[] = [
   { id: 'walk', name: 'Morning walk', who: 'someone who moves', count: 1, target: 3, doneToday: false },
-  { id: 'read', name: LONG, who: 'a reader', count: 4, target: 5, doneToday: false },
+  { id: 'read', name: LONG, who: 'someone who always finishes what I start', count: 4, target: 5, doneToday: false, note: 'Short first week' },
   { id: 'yoga', name: 'Yoga', who: 'someone calm', count: 2, target: 2, doneToday: true },
   {
     id: 'new', name: 'Cook together', who: 'a better cook', count: 0, target: 1, doneToday: false,

@@ -1,3 +1,4 @@
+import { AccessibilityInfo, Platform } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Empty } from '../../src/ui/Empty';
 import { Offline } from '../../src/ui/Offline';
@@ -10,6 +11,21 @@ const onHide = jest.fn(), onPress = jest.fn();
 beforeEach(() => { jest.clearAllMocks(); jest.useFakeTimers(); });
 afterEach(() => { jest.useRealTimers(); });
 const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+
+describe('spoken by VoiceOver, which has no live regions', () => {
+  const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+  beforeEach(() => { expect(Platform.OS).toBe('ios'); });
+  test('a toast, and each new message once', async () => {
+    await render(<Toast message="Saved" onHide={onHide} />);
+    await screen.rerender(<Toast message="Saved" onHide={() => {}} />);
+    await screen.rerender(<Toast message="Couldn't save. Tap to try again." onPress={onPress} onHide={onHide} />);
+    expect(said.mock.calls).toEqual([['Saved'], ["Couldn't save. Tap to try again."]]);
+  });
+  test('being offline', async () => {
+    await render(<Offline message="You're offline." />);
+    expect(said.mock.calls).toEqual([["You're offline."]]);
+  });
+});
 
 describe('Toast', () => {
   test('is announced, and leaves after four seconds', async () => {

@@ -210,7 +210,8 @@ How they behave where the boards leave it open:
 - A **picture** is `{ kind: 'postcard', postcard }` or `{ kind: 'photo', uri, x, y, zoom }`. The landscape is the same for every Dream; a postcard is what stands across the river, a photo stands there in a frame. A name this version doesn't know shows a plain seal.
 - Things on paper (step numbers, notes in the Jar, favour pictures) keep their light colours in dark mode.
 - Favours that are done lie in the Jar as pictures on a seal in the giver's colour.
-- A seal can't grow with its text. Below 360 points wide or above 1.2 times the text size, habits show as rows.
+- A seal can't grow, so its words don't grow with the phone's text size; the more there is to say, the smaller the name. Below 360 points wide or above 1.2 times the text size, habits show as rows.
+- iOS has no live regions: `Toast` and `Offline` speak their message themselves (`useAnnounce`).
 - Two cards side by side become one column when the text is large. The screen decides that.
 - Art and its colours live in `src/ui/art/`, copied from the boards. Everything else reads `theme.ts`; a test checks it.
 - See them all at `/dev/gallery`, in development builds only.
