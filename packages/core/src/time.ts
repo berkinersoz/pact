@@ -57,3 +57,23 @@ export function finalizeDeadline(weekStart: string, tz: string, settleTime: stri
 export function addWeeks(weekStart: string, n: number): string {
   return addDaysStr(weekStart, n * 7);
 }
+
+/**
+ * Start dates of the weeks to open: every week after the last one that has started by `today`,
+ * leaving out weeks that ended before the first active day. Weeks never overlap, so after a
+ * settle-day change there can be a gap of up to 6 days before the next one.
+ */
+export function weeksToOpen(o: {
+  lastWeekStart: string | null;
+  firstActiveDay: string;
+  today: string;
+  settleWeekday: number;
+}): string[] {
+  const lastEnd = o.lastWeekStart === null ? null : weekEnd(o.lastWeekStart);
+  const from = lastEnd !== null && lastEnd >= o.firstActiveDay ? addDaysStr(lastEnd, 1) : o.firstActiveDay;
+  let start = weekStartFor(from, o.settleWeekday);
+  if (lastEnd !== null && start <= lastEnd) start = addWeeks(start, 1);
+  const starts: string[] = [];
+  for (; start <= o.today; start = addWeeks(start, 1)) starts.push(start);
+  return starts;
+}
