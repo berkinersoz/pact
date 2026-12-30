@@ -1,46 +1,38 @@
 import { z } from 'zod';
 import { db } from '../db.ts';
-import type { Context } from '../db.ts';
+import type { Context, CoupleContext } from '../db.ts';
 import { dbFail } from '../errors.ts';
+import { leaveCouple } from '../leave.ts';
 
 export const schema = z.object({});
 
 const BATCH = 1000;
+const MAX_ROUNDS = 100;
 
-async function removeBatch(paths: string[]): Promise<void> {
-  for (let i = 0; i < paths.length; i += BATCH) {
-    const { error } = await db.storage.from('proofs').remove(paths.slice(i, i + BATCH));
-    if (error) throw new Error(`storage remove: ${error.message}`);
-  }
-}
-
-/** Removes every object whose name starts with `prefix` (any depth), until none remain. */
-async function removePrefix(prefix: string): Promise<void> {
-  for (;;) {
-    const { data, error } = await db.rpc('storage_object_names', { p_prefix: prefix, p_limit: BATCH });
-    if (error) throw new Error(`storage list: ${error.message}`);
+/** Removes every photo the person uploaded, in any couple, until none remain. */
+async function removePhotos(userId: string): Promise<void> {
+  for (let round = 0; round < MAX_ROUNDS; round++) {
+    const { data, error } = await db.rpc('user_photo_names', { p_user: userId, p_limit: BATCH });
+    dbFail(error);
     const names = (data as string[] | null) ?? [];
     if (names.length === 0) return;
-    await removeBatch(names);
+    const { error: rErr } = await db.storage.from('proofs').remove(names);
+    if (rErr) throw new Error(`storage remove: ${rErr.message}`);
   }
+  // A remove that silently does nothing must not loop forever.
+  throw new Error('photo cleanup did not finish');
 }
 
 /**
- * Deletes the caller's account. Order is chosen so every step can be retried:
- * own photos (by prefix, any depth) and the partner's photos on doomed pacts first (needs the couple id, which the DB step removes), then the
- * couple data (a no-op once done), then the auth user (deleting an absent user
- * is treated as done).
+ * Deletes the caller's account. Leaving comes first, so nothing new can be uploaded to the shared
+ * folder; the auth user goes last and takes the person's own rows along. Every step can be repeated,
+ * so a try that stopped halfway can simply be made again.
  */
 export async function handler(ctx: Context, _p: z.infer<typeof schema>) {
-  if (ctx.coupleId) {
-    await removePrefix(`${ctx.coupleId}/${ctx.userId}/`);
-    // The partner's photos on the draft/active pacts the DB step deletes would be orphaned.
-    const { data, error: pErr } = await db.rpc('open_pact_photo_paths', { p_couple: ctx.coupleId });
-    dbFail(pErr);
-    await removeBatch((data as string[] | null) ?? []);
-  }
-  const { error } = await db.rpc('delete_account_data', { p_user: ctx.userId });
+  if (ctx.coupleId && ctx.partnerId) await leaveCouple(ctx as CoupleContext);
+  const { error } = await db.rpc('forget_person', { p_user: ctx.userId });
   dbFail(error);
+  await removePhotos(ctx.userId);
   const { error: aErr } = await db.auth.admin.deleteUser(ctx.userId);
   if (aErr && !/not.?found/i.test(aErr.message)) throw new Error(`auth: ${aErr.message}`);
   return {};

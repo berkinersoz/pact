@@ -1,102 +1,55 @@
-import { describe, it, expect } from 'vitest';
-import { computeWeekResults, type SettlementInput } from '../src/settlement';
+import { expect, it } from 'vitest';
+import { settleWeek, type HabitWeek } from '../src/settlement';
 
-const base = (over: Partial<SettlementInput> = {}): SettlementInput => ({
-  members: ['A', 'B'],
-  habits: { A: [{ target: 3, count: 3 }], B: [{ target: 2, count: 2 }] },
-  forfeitItemId: { A: 'fA', B: 'fB' },
-  rescues: [],
-  openDebts: [],
-  ...over,
+const h = (habitId: string, userId: string, target: number, count: number, favourId: string | null, counts: boolean): HabitWeek =>
+  ({ habitId, userId, target, count, favourId, counts });
+const members = ['A', 'B'];
+
+it('everyone kept everything: a good week, an empty jar', () => {
+  const r = settleWeek({ members, habits: [h('a', 'A', 3, 3, 'f1', true), h('b', 'B', 2, 4, 'f2', true)] });
+  expect(r.good).toBe(true);
+  expect(r.jar).toEqual([]);
+  expect(r.habits).toEqual([
+    { habitId: 'a', userId: 'A', target: 3, count: 3, kept: true },
+    { habitId: 'b', userId: 'B', target: 2, count: 4, kept: true },
+  ]);
 });
-const aMiss = { A: [{ target: 3, count: 2 }], B: [{ target: 2, count: 2 }] };
-
-describe('computeWeekResults', () => {
-  it('both deliver → stamp, no forfeits', () => {
-    expect(computeWeekResults(base())).toEqual({
-      results: {
-        A: { outcome: 'delivered', forfeitItemId: null },
-        B: { outcome: 'delivered', forfeitItemId: null },
-      },
-      rescueOutcomes: {},
-      debtsCreated: [],
-      debtsRepaid: [],
-      stamp: true,
-    });
-  });
-
-  it('one misses → owes own forfeit', () => {
-    const r = computeWeekResults(base({ habits: aMiss }));
-    expect(r.results).toEqual({
-      A: { outcome: 'owes', forfeitItemId: 'fA' },
-      B: { outcome: 'delivered', forfeitItemId: null },
-    });
-    expect(r.stamp).toBe(false);
-    expect(r.debtsCreated).toEqual([]);
-  });
-
-  it('a habit over target does not cover another under target', () => {
-    const r = computeWeekResults(
-      base({ habits: { A: [{ target: 3, count: 5 }, { target: 2, count: 1 }], B: [{ target: 2, count: 2 }] } }),
-    );
-    expect(r.results.A).toEqual({ outcome: 'owes', forfeitItemId: 'fA' });
-  });
-
-  it('rescue cancels the forfeit and creates a debt', () => {
-    const r = computeWeekResults(
-      base({ habits: aMiss, rescues: [{ id: 'r1', rescuerId: 'B', rescuedId: 'A' }] }),
-    );
-    expect(r).toEqual({
-      results: {
-        A: { outcome: 'rescued', forfeitItemId: null },
-        B: { outcome: 'delivered', forfeitItemId: null },
-      },
-      rescueOutcomes: { r1: 'applied' },
-      debtsCreated: [{ owedBy: 'A', owedTo: 'B', rescueId: 'r1' }],
-      debtsRepaid: [],
-      stamp: false,
-    });
-  });
-
-  it('rescue of someone who delivered anyway is unneeded', () => {
-    const r = computeWeekResults(base({ rescues: [{ id: 'r1', rescuerId: 'B', rescuedId: 'A' }] }));
-    expect(r.rescueOutcomes).toEqual({ r1: 'unneeded' });
-    expect(r.debtsCreated).toEqual([]);
-    expect(r.debtsRepaid).toEqual([]);
-    expect(r.results.A?.outcome).toBe('delivered');
-    expect(r.stamp).toBe(true);
-  });
-
-  it('rescuer who missed cannot rescue', () => {
-    const r = computeWeekResults(
-      base({
-        habits: { A: [{ target: 3, count: 2 }], B: [{ target: 2, count: 1 }] },
-        rescues: [
-          { id: 'r1', rescuerId: 'B', rescuedId: 'A' },
-          { id: 'r2', rescuerId: 'A', rescuedId: 'B' },
-        ],
-      }),
-    );
-    expect(r.rescueOutcomes).toEqual({ r1: 'void', r2: 'void' });
-    expect(r.results).toEqual({
-      A: { outcome: 'owes', forfeitItemId: 'fA' },
-      B: { outcome: 'owes', forfeitItemId: 'fB' },
-    });
-    expect(r.debtsCreated).toEqual([]);
-    expect(r.stamp).toBe(false);
-  });
-
-  it('rescue repays an existing debt instead of creating one', () => {
-    const r = computeWeekResults(
-      base({
-        habits: aMiss,
-        openDebts: [{ id: 'd1', owedBy: 'B', owedTo: 'A' }],
-        rescues: [{ id: 'r1', rescuerId: 'B', rescuedId: 'A' }],
-      }),
-    );
-    expect(r.debtsRepaid).toEqual([{ debtId: 'd1', rescueId: 'r1' }]);
-    expect(r.debtsCreated).toEqual([]);
-    expect(r.results.A).toEqual({ outcome: 'rescued', forfeitItemId: null });
-    expect(r.rescueOutcomes).toEqual({ r1: 'applied' });
-  });
+it('two slipped habits owe two favours', () => {
+  const r = settleWeek({ members, habits: [h('a1', 'A', 3, 2, 'f1', true), h('a2', 'A', 2, 0, 'f2', false), h('b1', 'B', 1, 1, 'f3', true)] });
+  expect(r.jar).toEqual([
+    { habitId: 'a1', favourId: 'f1', owedBy: 'A', owedTo: 'B' },
+    { habitId: 'a2', favourId: 'f2', owedBy: 'A', owedTo: 'B' },
+  ]);
+  expect(r.good).toBe(false);
+});
+it('a slipped habit that does not count owes its favour but the week is good', () => {
+  const r = settleWeek({ members, habits: [h('a1', 'A', 3, 3, 'f1', true), h('a2', 'A', 2, 0, 'f2', false), h('b1', 'B', 1, 1, 'f3', true)] });
+  expect(r.jar).toHaveLength(1);
+  expect(r.good).toBe(true);
+});
+it('extra check-ins on one habit never cover another', () => {
+  const r = settleWeek({ members, habits: [h('a1', 'A', 3, 7, 'f1', true), h('a2', 'A', 3, 2, 'f2', true), h('b1', 'B', 1, 1, 'f3', true)] });
+  expect(r.habits.map((x) => x.kept)).toEqual([true, false, true]);
+  expect(r.good).toBe(false);
+});
+it('a partner with no counting habit: not good', () => {
+  const r = settleWeek({ members, habits: [h('a', 'A', 1, 1, 'f1', true), h('b', 'B', 1, 1, 'f2', false)] });
+  expect(r.good).toBe(false);
+  expect(settleWeek({ members, habits: [] }).good).toBe(false);
+});
+it('a slipped habit without a favour owes nothing', () => {
+  const r = settleWeek({ members, habits: [h('a', 'A', 2, 1, null, true)] });
+  expect(r.jar).toEqual([]);
+  expect(r.habits[0]?.kept).toBe(false);
+});
+it('one member: no jar, never good, kept is still worked out', () => {
+  const r = settleWeek({ members: ['A'], habits: [h('a1', 'A', 1, 1, 'f1', true), h('a2', 'A', 2, 1, 'f2', true)] });
+  expect(r.jar).toEqual([]);
+  expect(r.good).toBe(false);
+  expect(r.habits.map((x) => x.kept)).toEqual([true, false]);
+});
+it('two people, six slipped habits: six jar entries', () => {
+  const r = settleWeek({ members, habits: ['A', 'B'].flatMap((u) => [1, 2, 3].map((n) => h(`${u}${n}`, u, 2, 1, `f${n}`, true))) });
+  expect(r.jar).toHaveLength(6);
+  expect(r.jar.filter((j) => j.owedBy === 'B').every((j) => j.owedTo === 'A')).toBe(true);
 });

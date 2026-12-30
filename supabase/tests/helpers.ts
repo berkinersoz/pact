@@ -60,7 +60,7 @@ export async function callApi(
 }
 
 export async function makeCouple(
-  opts: { premium?: boolean; timezone?: string } = {},
+  opts: { timezone?: string } = {},
 ): Promise<{ a: TestUser; b: TestUser; coupleId: string }> {
   const [a, b] = await Promise.all([makeUser(), makeUser()]);
   const created = await callApi(a.client, 'createCouple', { timezone: opts.timezone ?? 'Europe/London', displayName: 'A' });
@@ -70,10 +70,6 @@ export async function makeCouple(
   if (inv.status !== 200) throw new Error(`createInvite failed: ${JSON.stringify(inv.body)}`);
   const acc = await callApi(b.client, 'acceptInvite', { code: inv.body.data.code, displayName: 'B' });
   if (acc.status !== 200) throw new Error(`acceptInvite failed: ${JSON.stringify(acc.body)}`);
-  if (opts.premium) {
-    const { error } = await admin.from('couples').update({ is_premium: true }).eq('id', coupleId);
-    if (error) throw error;
-  }
   return { a, b, coupleId };
 }
 
@@ -99,55 +95,125 @@ export async function callService(
   return { status: res.status, body };
 }
 
-type Couple = { a: TestUser; b: TestUser; coupleId: string };
+export type Couple = { a: TestUser; b: TestUser; coupleId: string };
 
-/** Drafts and signs a pact for `weekStart` (both partners, at `signAt`); returns its id and habit ids. */
-export async function addPact(
-  c: Couple,
-  o: { weekStart: string; signAt: Date | string; forfeitId: string; targetA?: number; targetB?: number },
-) {
-  let pactId = '';
-  for (const [u, title, target] of [[c.a, 'Run', o.targetA ?? 3], [c.b, 'Read', o.targetB ?? 3]] as const) {
-    const r = await callApi(u.client, 'saveDraft',
-      { weekStart: o.weekStart, habits: [{ title, targetPerWeek: target }], forfeitItemId: o.forfeitId }, { now: o.signAt });
-    if (r.status !== 200) throw new Error(`saveDraft failed: ${JSON.stringify(r.body)}`);
-    pactId = r.body.data.pactId;
-  }
-  for (const u of [c.a, c.b]) {
-    const r = await callApi(u.client, 'signPact', { pactId }, { now: o.signAt });
-    if (r.status !== 200) throw new Error(`signPact failed: ${JSON.stringify(r.body)}`);
-  }
-  const { data: hs } = await admin.from('habits').select('id, user_id').eq('pact_id', pactId);
-  const habitA = hs!.find((h) => h.user_id === c.a.id)!.id as string;
-  const habitB = hs!.find((h) => h.user_id === c.b.id)!.id as string;
-  return { pactId, habitA, habitB };
+/** Calls the API and returns `data`; throws with the whole answer when it isn't a 200. */
+export async function ok(client: SupabaseClient, action: string, params: object = {}, now?: Date | string): Promise<any> {
+  const r = await callApi(client, action, params, { now });
+  if (r.status !== 200) throw new Error(`${action} failed: ${r.status} ${JSON.stringify(r.body)}`);
+  return r.body.data;
 }
 
-/** Couple with an ACTIVE pact for the week starting Mon 2027-01-04 (default London couple), signed Sun 2027-01-03.
- *  Each partner gets one habit (`Run` for a, `Read` for b) with the given weekly targets.
- *  With `schedule`, the couple's settle schedule is set first and `weekStart` must match it. */
-export async function makeActivePact(
-  opts: {
-    premium?: boolean; timezone?: string; targetA?: number; targetB?: number;
-    schedule?: { weekday: number; time: string }; weekStart?: string;
-  } = {},
-) {
-  const SIGN_AT = new Date('2027-01-03T12:00:00Z');
-  const weekStart = opts.weekStart ?? '2027-01-04';
-  const c = await makeCouple(opts);
-  if (opts.schedule) {
-    const r = await callApi(c.a.client, 'setSettleSchedule', opts.schedule);
-    if (r.status !== 200) throw new Error(`setSettleSchedule failed: ${JSON.stringify(r.body)}`);
+/** Calls the API and returns `[status, code]`, for asserting on refusals. */
+export async function refused(client: SupabaseClient, action: string, params: object = {}, now?: Date | string) {
+  const r = await callApi(client, action, params, { now });
+  return [r.status, r.body.code];
+}
+
+/** Fails on a database error, else returns the rows. */
+export async function rows<T = any>(q: PromiseLike<{ data: T[] | null; error: any }>): Promise<T[]> {
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+/** A favour from the couple's menu, not approved by anyone. */
+export async function menuFavour(coupleId: string, n = 0): Promise<{ id: string; title: string }> {
+  return (await rows(admin.from('favours').select('id, title').eq('couple_id', coupleId).order('title')))[n];
+}
+
+/** Mon 2027-01-04 09:00 in London: the first morning of week W1 (01-04 to 01-10, settle Sunday 18:00). */
+export const MON = '2027-01-04T09:00:00Z';
+
+/** Someone who has set up Pact but whose partner hasn't joined yet. */
+export async function makeSolo(opts: { timezone?: string } = {}): Promise<{ a: TestUser; coupleId: string }> {
+  const a = await makeUser();
+  const { coupleId } = await ok(a.client, 'createCouple', { timezone: opts.timezone ?? 'Europe/London', displayName: 'A' });
+  return { a, coupleId };
+}
+
+/** Creates a habit through the API: 'run' at noon, 3 times a week, unless `over` says otherwise. */
+export async function makeHabit(u: TestUser, over: object = {}, at: Date | string = MON) {
+  return await ok(u.client, 'createHabit', { what: 'run', cue: 'at noon', identity: 'a runner', target: 3, ...over }, at) as
+    { habitId: string; offerId: string | null; status: 'active' | 'waiting' };
+}
+
+export type WeekRow = {
+  id: string; week_start: string; status: string; good: boolean | null; step_number: number | null; dream_id: string | null;
+  settle_opens_at: string; finalize_at: string; confirmed_by: string[]; revision: number;
+};
+
+/** The couple's weeks, oldest first. */
+export const weeksOf = (coupleId: string): Promise<WeekRow[]> =>
+  rows(admin.from('weeks').select('*').eq('couple_id', coupleId).order('week_start'));
+
+/** A habit's weekly snapshots, oldest first, as `{ week: 'YYYY-MM-DD', target, ... }`. */
+export async function snapshots(habitId: string) {
+  const data = await rows(admin.from('habit_weeks')
+    .select('first_day, target, favour_id, counts_toward_dream, count, kept, weeks!inner(week_start)').eq('habit_id', habitId));
+  return data
+    .map(({ weeks, ...r }) => ({ week: weeks.week_start as string, ...r }))
+    .sort((x, y) => x.week.localeCompare(y.week));
+}
+
+/** A habit made by `owner` and sealed by `partner` at the same instant. */
+export async function makeSealedHabit(owner: TestUser, partner: TestUser, over: object = {}, at: Date | string = MON): Promise<string> {
+  const h = await makeHabit(owner, { favour: { title: 'Tea in bed' }, countsTowardDream: true, ...over }, at);
+  await ok(partner.client, 'sealHabit', { habitId: h.habitId, offerId: h.offerId }, at);
+  return h.habitId;
+}
+
+/** The open offer on a habit, or undefined. */
+export async function openOffer(habitId: string) {
+  return (await rows(admin.from('habit_offers').select('*').eq('habit_id', habitId).eq('status', 'open')))[0];
+}
+
+export async function habitRow(habitId: string) {
+  return (await rows(admin.from('habits').select('*').eq('id', habitId)))[0];
+}
+
+/** Adds a partner to someone on their own. */
+export async function joinPartner(a: TestUser, at: Date | string = MON, b?: TestUser): Promise<TestUser> {
+  const partner = b ?? await makeUser();
+  const { code } = await ok(a.client, 'createInvite', {}, at);
+  await ok(partner.client, 'acceptInvite', { code, displayName: 'B' }, at);
+  return partner;
+}
+
+/** Puts a small photo in storage. */
+export async function upload(path: string) {
+  const { error } = await admin.storage.from('proofs').upload(path, new Blob(['x'], { type: 'image/jpeg' }), { contentType: 'image/jpeg' });
+  if (error) throw error;
+}
+
+/** Whether this client can download a photo. */
+export async function canSee(client: SupabaseClient, path: string): Promise<boolean> {
+  const { data, error } = await client.storage.from('proofs').download(path);
+  return !error && !!data;
+}
+
+/** A Dream saved and sent by `a` and agreed by `b` at the same instant. */
+export async function makeDream(a: TestUser, b: TestUser, over: object = {}, at: Date | string = MON): Promise<string> {
+  const { dreamId } = await ok(a.client, 'saveDream', { name: 'Lisbon', ...over }, at);
+  const d = await dreamRow(dreamId);
+  const { offerId } = await ok(a.client, 'sendDreamOffer', {
+    dreamId, seenOfferId: null, name: d.name, steps: d.steps, picture: { kind: 'postcard', postcard: d.postcard },
+  }, at);
+  await ok(b.client, 'agreeDream', { dreamId, offerId }, at);
+  return dreamId;
+}
+
+export async function dreamRow(dreamId: string) {
+  return (await rows(admin.from('dreams').select('*').eq('id', dreamId)))[0];
+}
+
+/** Final good weeks before 2027 that each earned a step for the Dream. */
+export async function plantSteps(coupleId: string, dreamId: string, count: number) {
+  for (let i = 1; i <= count; i++) {
+    const start = new Date(Date.parse('2026-12-28T00:00:00Z') - i * 7 * 86_400_000).toISOString().slice(0, 10);
+    await rows(admin.from('weeks').insert({
+      couple_id: coupleId, week_start: start, settle_opens_at: `${start}T18:00:00Z`, finalize_at: `${start}T18:00:00Z`,
+      status: 'final', good: true, dream_id: dreamId, step_number: count - i + 1,
+    }).select('id'));
   }
-  const { data: items } = await admin.from('forfeit_items').select('id').eq('couple_id', c.coupleId).order('title').limit(1);
-  const forfeitId = items![0]!.id as string;
-  for (const u of [c.a, c.b]) {
-    const r = await callApi(u.client, 'approveForfeit', { itemId: forfeitId });
-    if (r.status !== 200) throw new Error(`approveForfeit failed: ${JSON.stringify(r.body)}`);
-  }
-  const s = await callApi(c.a.client, 'startSeason', { dreamTitle: 'Trip', firstWeekStart: weekStart }, { now: SIGN_AT });
-  if (s.status !== 200) throw new Error(`startSeason failed: ${JSON.stringify(s.body)}`);
-  const seasonId: string = s.body.data.seasonId;
-  const p = await addPact(c, { weekStart, signAt: SIGN_AT, forfeitId, targetA: opts.targetA, targetB: opts.targetB });
-  return { ...c, ...p, weekStart, forfeitId, seasonId };
 }

@@ -26,12 +26,12 @@ export async function handler(ctx: Context, _p: z.infer<typeof schema>) {
 
   const { data: existing, error } = await db.from('invites')
     .select('code, expires_at')
-    .eq('couple_id', c.coupleId).is('used_at', null).gt('expires_at', new Date().toISOString())
+    .eq('couple_id', c.coupleId).is('used_at', null).gt('expires_at', c.now.toISOString())
     .order('expires_at', { ascending: false }).limit(1).maybeSingle();
   dbFail(error);
   if (existing) return shape(existing.code, existing.expires_at);
 
-  const expiresAt = new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString();
+  const expiresAt = new Date(c.now.getTime() + INVITE_DAYS * 86_400_000).toISOString();
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = inviteCode();
     const { error: iErr } = await db.from('invites')

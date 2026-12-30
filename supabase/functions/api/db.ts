@@ -14,7 +14,6 @@ export type Context = {
   coupleId: string | null;
   partnerId: string | null;
   timezone: string | null;
-  isPremium: boolean;
   /** The request's notion of "now" (see `now`). */
   now: Date;
 };
@@ -39,10 +38,10 @@ export function now(req: Request): Date {
 export async function loadContext(userId: string, at: Date = new Date()): Promise<Context> {
   const { data: me, error } = await db.from('members').select('couple_id').eq('user_id', userId).maybeSingle();
   dbFail(error);
-  if (!me) return { userId, coupleId: null, partnerId: null, timezone: null, isPremium: false, now: at };
+  if (!me) return { userId, coupleId: null, partnerId: null, timezone: null, now: at };
   const coupleId: string = me.couple_id;
   const [couple, partner] = await Promise.all([
-    db.from('couples').select('timezone, is_premium').eq('id', coupleId).single(),
+    db.from('couples').select('timezone').eq('id', coupleId).single(),
     db.from('members').select('user_id').eq('couple_id', coupleId).neq('user_id', userId).maybeSingle(),
   ]);
   dbFail(couple.error);
@@ -52,7 +51,6 @@ export async function loadContext(userId: string, at: Date = new Date()): Promis
     coupleId,
     partnerId: partner.data?.user_id ?? null,
     timezone: couple.data!.timezone,
-    isPremium: couple.data!.is_premium,
     now: at,
   };
 }

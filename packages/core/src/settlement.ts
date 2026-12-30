@@ -1,70 +1,39 @@
-export type HabitTally = { target: number; count: number };
-
-export type SettlementInput = {
-  members: [string, string];
-  habits: Record<string, HabitTally[]>;
-  forfeitItemId: Record<string, string>;
-  rescues: { id: string; rescuerId: string; rescuedId: string }[];
-  openDebts: { id: string; owedBy: string; owedTo: string }[];
+/** One habit's agreed values and check-in count for one week. */
+export type HabitWeek = {
+  habitId: string;
+  userId: string;
+  target: number;
+  count: number;
+  favourId: string | null;
+  /** Counts toward the Dream. */
+  counts: boolean;
 };
 
-export type Outcome = 'delivered' | 'rescued' | 'owes';
-
-export type SettlementResult = {
-  results: Record<string, { outcome: Outcome; forfeitItemId: string | null }>;
-  rescueOutcomes: Record<string, 'applied' | 'unneeded' | 'void'>;
-  debtsCreated: { owedBy: string; owedTo: string; rescueId: string }[];
-  debtsRepaid: { debtId: string; rescueId: string }[];
-  stamp: boolean;
+export type WeekResult = {
+  habits: { habitId: string; userId: string; target: number; count: number; kept: boolean }[];
+  jar: { habitId: string; favourId: string; owedBy: string; owedTo: string }[];
+  /** Both partners kept every habit that counts toward the Dream, and each has at least one. */
+  good: boolean;
 };
 
-export function computeWeekResults(input: SettlementInput): SettlementResult {
-  const delivered: Record<string, boolean> = {};
-  const outcome: Record<string, Outcome> = {};
-  for (const u of input.members) {
-    const ok = (input.habits[u] ?? []).every((h) => h.count >= h.target);
-    delivered[u] = ok;
-    outcome[u] = ok ? 'delivered' : 'owes';
-  }
+/** What a week ends with. `members` holds one or two people; someone on their own owes nothing. */
+export function settleWeek(o: { members: string[]; habits: HabitWeek[] }): WeekResult {
+  const habits = o.habits.map(({ habitId, userId, target, count }) => ({
+    habitId, userId, target, count, kept: count >= target,
+  }));
 
-  const rescueOutcomes: SettlementResult['rescueOutcomes'] = {};
-  const debtsCreated: SettlementResult['debtsCreated'] = [];
-  const debtsRepaid: SettlementResult['debtsRepaid'] = [];
-  const usedDebts = new Set<string>();
-
-  for (const r of input.rescues) {
-    if (delivered[r.rescuedId]) {
-      rescueOutcomes[r.id] = 'unneeded';
-      continue;
-    }
-    if (!delivered[r.rescuerId]) {
-      rescueOutcomes[r.id] = 'void';
-      continue;
-    }
-    rescueOutcomes[r.id] = 'applied';
-    outcome[r.rescuedId] = 'rescued';
-    const debt = input.openDebts.find(
-      (d) => !usedDebts.has(d.id) && d.owedBy === r.rescuerId && d.owedTo === r.rescuedId,
-    );
-    if (debt) {
-      usedDebts.add(debt.id);
-      debtsRepaid.push({ debtId: debt.id, rescueId: r.id });
-    } else {
-      debtsCreated.push({ owedBy: r.rescuedId, owedTo: r.rescuerId, rescueId: r.id });
+  const jar: WeekResult['jar'] = [];
+  for (const h of o.habits) {
+    const partner = o.members.find((m) => m !== h.userId);
+    if (partner && h.favourId && h.count < h.target) {
+      jar.push({ habitId: h.habitId, favourId: h.favourId, owedBy: h.userId, owedTo: partner });
     }
   }
 
-  const results: SettlementResult['results'] = {};
-  for (const u of input.members) {
-    const o = outcome[u] ?? 'owes';
-    results[u] = { outcome: o, forfeitItemId: o === 'owes' ? (input.forfeitItemId[u] ?? null) : null };
-  }
+  const good = o.members.length === 2 && o.members.every((m) => {
+    const counting = o.habits.filter((h) => h.userId === m && h.counts);
+    return counting.length > 0 && counting.every((h) => h.count >= h.target);
+  });
 
-  return {
-    results,
-    rescueOutcomes,
-    debtsCreated,
-    debtsRepaid,
-    stamp: input.members.every((u) => delivered[u]),
-  };
+  return { habits, jar, good };
 }

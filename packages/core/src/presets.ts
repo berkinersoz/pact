@@ -1,7 +1,7 @@
-/** Words that must never appear in a forfeit: forfeits are favours, never money. */
+/** Words that must never appear in a favour: favours are never about money. */
 export const MONEY_WORDS = /\$|money|gambl|wager|cash|pay you/i;
 
-export const FORFEIT_PRESETS: readonly string[] = [
+export const FAVOUR_PRESETS: readonly string[] = [
   'Cook dinner tonight',
   '20-minute massage',
   'You pick the movie',

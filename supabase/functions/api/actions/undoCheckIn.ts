@@ -1,31 +1,30 @@
 import { z } from 'zod';
 import { db, requireCouple } from '../db.ts';
 import type { Context } from '../db.ts';
-import { ApiError, dbFail } from '../errors.ts';
-import { assertPactOpen, PACT_COLS } from './checkIn.ts';
-import type { PactRow } from './checkIn.ts';
+import { ApiError, dbFail, refuse } from '../errors.ts';
+import { syncCouple } from '../sync.ts';
 
 export const schema = z.object({ checkinId: z.uuid() });
 
 export async function handler(ctx: Context, p: z.infer<typeof schema>) {
   const c = requireCouple(ctx);
+  await syncCouple(c);
   const { data: ci, error } = await db.from('checkins')
-    .select(`id, user_id, habit_id, photo_path, habits!inner(pacts!inner(${PACT_COLS}))`).eq('id', p.checkinId).maybeSingle();
+    .select('user_id, habits!inner(couple_id)').eq('id', p.checkinId).maybeSingle();
   dbFail(error);
-  const pact = (ci?.habits as unknown as { pacts: PactRow } | undefined)?.pacts;
-  if (!ci || !pact || pact.couple_id !== c.coupleId) throw new ApiError('not_found', 404, 'No such check-in.');
-  if (ci.user_id !== c.userId) throw new ApiError('not_your_habit', 403, 'That is not your check-in.');
-  assertPactOpen(pact, c.now);
+  const coupleId = (ci?.habits as unknown as { couple_id: string } | undefined)?.couple_id;
+  if (!ci || coupleId !== c.coupleId) throw new ApiError('not_found', 404, 'No such check-in.');
+  if (ci.user_id !== c.userId) refuse('not_your_habit');
 
-  const { data: rows, error: dErr } = await db.rpc('undo_check_in', { p_checkin: ci.id });
-  dbFail(dErr);
-  const done = (rows as { photo_path: string | null }[] | null)?.[0];
-  if (!done) throw new ApiError('week_finalized', 409, 'This week is finalized.');
-  if (done.photo_path) {
-    const { error: rErr } = await db.storage.from('proofs').remove([done.photo_path]);
-    if (rErr) console.error('proof cleanup failed', rErr.message);
+  const { data, error: uErr } = await db.rpc('undo_check_in', {
+    p_checkin: p.checkinId, p_user: c.userId, p_now: c.now.toISOString(),
+  });
+  dbFail(uErr);
+  const row = (data as { outcome: string; photo_path: string | null; count: number }[])[0]!;
+  if (row.outcome !== 'ok') refuse(row.outcome);
+  if (row.photo_path) {
+    const { error: rErr } = await db.storage.from('proofs').remove([row.photo_path]);
+    if (rErr) console.error('photo cleanup did not work', rErr.message);
   }
-  const { count, error: cErr } = await db.from('checkins').select('id', { count: 'exact', head: true }).eq('habit_id', ci.habit_id);
-  dbFail(cErr);
-  return { count: count ?? 0 };
+  return { count: row.count };
 }

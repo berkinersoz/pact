@@ -1,4 +1,4 @@
-import { localDate, weekStartFor, weekEnd, weekDates, settleOpensAt, finalizeDeadline, addWeeks, validateSchedule } from '../src/time';
+import { localDate, weekStartFor, weekEnd, weekDates, settleOpensAt, finalizeDeadline, addWeeks, validateSchedule, weeksToOpen } from '../src/time';
 
 test('local date follows the couple timezone, not UTC', () => {
   const instant = new Date('2027-01-04T03:30:00Z'); // Sun 3 Jan 22:30 in New York
@@ -27,3 +27,14 @@ test('settle opens at the chosen local time and finalizes 18 h later, across DST
   expect(settleOpensAt('2027-01-02', 'Europe/London', '20:30').toISOString()).toBe('2027-01-08T20:30:00.000Z'); // Fri
 });
 test('addWeeks', () => { expect(addWeeks('2026-12-28', 2)).toBe('2027-01-11'); });
+test('weeksToOpen: every week that has started since the last one, in order', () => {
+  const w = (o: { today: string } & Partial<Parameters<typeof weeksToOpen>[0]>) =>
+    weeksToOpen({ lastWeekStart: '2027-01-04', firstActiveDay: '2027-01-04', settleWeekday: 0, ...o });
+  expect(w({ today: '2027-01-10' })).toEqual([]);
+  expect(w({ today: '2027-01-11' })).toEqual(['2027-01-11']);
+  expect(w({ today: '2027-01-26' })).toEqual(['2027-01-11', '2027-01-18', '2027-01-25']); // catches up
+  expect(w({ today: '2027-01-11', settleWeekday: 5 })).toEqual([]); // gap after a change to Friday
+  expect(w({ today: '2027-01-16', settleWeekday: 5 })).toEqual(['2027-01-16']);
+  expect(w({ lastWeekStart: null, firstActiveDay: '2027-01-06', today: '2027-01-06' })).toEqual(['2027-01-04']);
+  expect(w({ firstActiveDay: '2027-02-03', today: '2027-02-03' })).toEqual(['2027-02-01']); // no empty weeks
+});
