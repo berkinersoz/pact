@@ -4,7 +4,10 @@ import {
 import { db } from './db.ts';
 import type { CoupleContext } from './db.ts';
 import { dbFail } from './errors.ts';
+import { finalizeWeek } from './settle.ts';
 
+/** What syncing needs; the hourly job has no signed-in user. */
+type Couple = Pick<CoupleContext, 'coupleId' | 'now'>;
 type Schedule = { timezone: string; settle_weekday: number; settle_time: string };
 
 async function loadSchedule(coupleId: string): Promise<Schedule> {
@@ -14,7 +17,7 @@ async function loadSchedule(coupleId: string): Promise<Schedule> {
 }
 
 /** Opens every week that has started since the last one. */
-async function openWeeks(c: CoupleContext): Promise<void> {
+async function openWeeks(c: Couple): Promise<void> {
   const [s, last, first] = await Promise.all([
     loadSchedule(c.coupleId),
     db.from('weeks').select('week_start').eq('couple_id', c.coupleId)
@@ -44,14 +47,23 @@ async function openWeeks(c: CoupleContext): Promise<void> {
   }
 }
 
+/** Settles every open week that is due, oldest first, so steps are counted in order. */
+async function settleWeeks(c: Couple): Promise<void> {
+  const { data, error } = await db.from('weeks').select('id').eq('couple_id', c.coupleId).eq('status', 'open')
+    .lte('settle_opens_at', c.now.toISOString()).order('week_start');
+  dbFail(error);
+  for (const week of data!) await finalizeWeek(week.id, c.now);
+}
+
 /**
  * Brings a couple up to `c.now`. Every action that reads or writes habits, weeks, Dreams or the
  * schedule calls this first, so nothing depends on the hourly job having run.
  */
-export async function syncCouple(c: CoupleContext): Promise<void> {
+export async function syncCouple(c: Couple): Promise<void> {
   const { error } = await db.rpc('rest_habits', { p_couple: c.coupleId, p_now: c.now.toISOString() });
   dbFail(error);
   await openWeeks(c);
+  await settleWeeks(c);
 }
 
 /**
