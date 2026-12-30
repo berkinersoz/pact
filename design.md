@@ -178,25 +178,42 @@ A sideways move of more than 10 during a hold cancels the hold.
 | Component | Props | Notes |
 | --- | --- | --- |
 | `Seal` | `{ size; fill: 'white' \| 'you' \| 'partner' \| 'dark' \| 'next' \| 'ahead'; children? }` | The one scalloped shape |
-| `Face` | `{ who: 'you' \| 'partner'; size: 30 \| 42 \| 76 \| 100; mood?: 'smile' \| 'big' \| 'wink' }` | |
-| `Text` | `{ variant; tone?: 'ink' \| 'muted' \| 'onDark' }` | The only way to render text |
-| `Button` | `{ label; kind: 'primary' \| 'light' \| 'dark' \| 'pill'; icon?; loading?; disabled?; onPress }` | |
-| `IconButton` | `{ icon; label; tone?: 'field' \| 'surface' \| 'ink'; onPress }` | 44 round, `label` is required |
-| `HoldSeal` | `{ size; label; onDone; disabled?; children }` | Press and hold. A screen-reader activation counts as a full hold |
-| `Wipe` | `{ from: {x,y}; onCovered }` | Amber, then dark |
-| `HabitCarousel` | `{ habits; index; onIndex; onDone; onUndo }` | Seals of 286, gap 12, next one always peeking; dots below |
-| `HabitRow` | `{ habit; onToggle }` | 96 high, **+** when open, undo when done |
-| `DreamCard` | `{ dream; stepsTaken; nextStep }` | Landscape with path, all steps, both characters, one line of text |
-| `DreamPath` | `{ steps; taken; picture; onStep }` | Places 4 to 12 steps evenly along one curve |
-| `Sentence` | `{ parts; active?; onPart }` | The fill-in sentence with `promise` underlines |
-| `BlankInput` | `{ value; placeholder; ideas; canBack; canNext; onChange; onBack; onNext }` | Above the system keyboard, with idea chips |
-| `Chip`, `Switch`, `Segmented`, `Stepper` | standard | Selected: `youSoft` chip, `ink` number, amber switch |
-| `WeekRing` | `{ count; target }` | One arc per time in the week |
-| `DaySeal` | `{ day; you; partner; today?; selected? }` | Left half you, right half partner |
-| `Jar` | `{ kind: 'todo' \| 'done'; items; open; onPress }` | The open jar is large and in front |
-| `MemoryCard`, `StepReceipt`, `Postcard` | content props | Slightly tilted paper cards |
-| `PhotoFrame` | `{ uri; zoom; x; y; onChange }` | Drag to place, slider to zoom |
-| `Sheet`, `Toast`, `Empty`, `Offline` | standard | |
+| `Face` | `{ who: 'you' \| 'partner'; size: 30 \| 42 \| 76 \| 100; mood?: 'smile' \| 'big' \| 'wink' }` |  |
+| `Text` | `{ variant; tone?: 'ink' \| 'muted' \| 'onDark' \| 'onFill' \| 'onInk' \| 'danger' }` | The only way to render text |
+| `Icon` | `{ name; size?; color }` | The boards' line icons. Never the only label |
+| `Button` | `{ label; kind: 'primary' \| 'light' \| 'dark' \| 'pill'; on?; icon?; loading?; disabled?; a11yLabel?; onPress }` | `on` is a pill's colour |
+| `IconButton` | `{ icon; label; tone?: 'field' \| 'surface' \| 'ink' \| 'youSoft'; disabled?; onPress }` | 44 round, `label` is required |
+| `HoldSeal` | `{ size; label; onDone; disabled?; children: (tone) => ReactNode }` | Press and hold. Its content is drawn in `ink` and, where the amber has risen, in `onFill`. A screen-reader activation counts as a full hold |
+| `Wipe` | `{ from: {x,y}; size; onCovered }` | Amber, then dark; a fade with Reduce Motion |
+| `NightScreen` | `{ children }` | The always-dark ground with fine dots |
+| `HabitCarousel` | `{ habits; index; onIndex; onDone; onUndo; onTakeBack? }` | Seals of 286, gap 12, next one always peeking; dots below. Use the list instead when `sealsFit(window)` is false |
+| `HabitRow` | `{ habit; onToggle }` | 96 high or more, **+** when open, undo when done |
+| `DreamCard` | `{ label; line; steps; taken; picture; onPress }` | Landscape with path, all steps, both characters, one line of text |
+| `DreamPath` | `{ name; steps; taken; picture; onStep? }` | Places 4 to 12 steps evenly along one curve |
+| `Sentence` | `{ parts; active?; size?; onPart? }` | The fill-in sentence with `promise` underlines. Without `onPart` it is only read |
+| `BlankInput` | `{ label; value; placeholder; ideas; hint?; maxLength?; canBack; canNext; backLabel; nextLabel; onChange; onBack; onNext }` | Above the system keyboard, with idea chips |
+| `Chip`, `Switch`, `Segmented` | standard | Selected: `youSoft` chip, amber switch |
+| `Stepper`, `NumberRow` | `{ label; value; min; max; say; onChange }` | `Stepper` also takes `less` and `more`, the words for its two buttons |
+| `WeekRing`, `HalfRing` | `{ count; target; label; size?; children? }`, `{ you; partner; size?; children? }` | One arc per time in the week; one half each |
+| `DaySeal` | `{ day; label; you; partner; selected?; future?; onPress? }` | Left half you, right half partner |
+| `Jar` | `{ kind: 'todo' \| 'done'; items; open; label; shaking?; onPress }` | The open jar is large. Draws six things at most, so `label` says how many there are. `Shelf` goes behind both jars |
+| `MemoryCard` | `{ title; line?; caption; photoUri?; art; size: 'small' \| 'large'; tilt?; onPress? }` | `art` comes from `artFor(text)` |
+| `StepReceipt` | `{ step; dates; you; partner; best?; tilt? }` |  |
+| `Postcard` | `{ postcard; title; caption?; selected?; tilt?; onPress? }` | As wide as its column |
+| `PhotoFrame` | `{ uri; x; y; zoom; zoomLabel; onChange }` | Drag to place, slider to zoom. `x`, `y` are the centre from 0 to 1, `zoom` from 1 to 4; the photo always fills the frame |
+| `Sheet` | `{ title; closeLabel; onClose; children; footer? }` | The inside of a route with `presentation: 'formSheet'` |
+| `Toast` | `{ message; onPress?; onHide }` | Leaves after 4 seconds, or stays while it can be tapped to try again |
+| `Empty`, `Offline` | `{ title; line; action; onAction; art? }`, `{ message }` |  |
+
+How they behave where the boards leave it open:
+
+- A **picture** is `{ kind: 'postcard', postcard }` or `{ kind: 'photo', uri, x, y, zoom }`. The landscape is the same for every Dream; a postcard is what stands across the river, a photo stands there in a frame. A name this version doesn't know shows a plain seal.
+- Things on paper (step numbers, notes in the Jar, favour pictures) keep their light colours in dark mode.
+- Favours that are done lie in the Jar as pictures on a seal in the giver's colour.
+- A seal can't grow with its text. Below 360 points wide or above 1.2 times the text size, habits show as rows.
+- Two cards side by side become one column when the text is large. The screen decides that.
+- Art and its colours live in `src/ui/art/`, copied from the boards. Everything else reads `theme.ts`; a test checks it.
+- See them all at `/dev/gallery`, in development builds only.
 
 Screens are built only from these.
 
@@ -404,11 +421,11 @@ The rules (**M0** in `product_plan.md`) are built. Every task starts with failin
 
 ### D1: Components and gallery
 
-**Files:** everything in section 4, `app/dev/gallery.tsx`; tests `__tests__/ui/components.test.tsx`
+**Files:** everything in section 4, `app/dev/gallery.tsx`; tests `__tests__/ui/`
 
-- [ ] Tests: `HoldSeal` fires once after a full hold, not after an early release or a 10-point sideways move, and once on screen-reader activation; `HabitCarousel` keeps the neighbour visible for 2 and 3 habits and doesn't scroll with 1; `DreamPath` places 4, 8 and 12 steps without overlap; `WeekRing` draws one arc per target from 1 to 7; `HabitRow` switches between + and undo.
+- [x] Tests: `HoldSeal` fires once after a full hold, not after an early release or a 10-point sideways move, and once on screen-reader activation; `HabitCarousel` keeps the neighbour visible for 2 and 3 habits and doesn't scroll with 1; `DreamPath` places 4, 8 and 12 steps without overlap; `WeekRing` draws one arc per target from 1 to 7; `HabitRow` switches between + and undo.
 - [ ] Check the gallery on an iPhone in light and dark mode, at normal and largest text, and with Reduce Motion.
-- [ ] Commit `ui: variant D components and gallery`
+- [x] Commit `ui: variant D components and gallery`
 
 ### D2: Pairing, Dream, favours, settings (M1)
 

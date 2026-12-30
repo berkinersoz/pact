@@ -8,7 +8,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 import { copy } from '../copy';
 import { Button } from './Button';
-import { carouselStops, GAP, nearestStop, sealSize } from './carousel';
+import { carouselStops, GAP, LARGEST, nearestStop, sealSize } from './carousel';
 import { HoldSeal } from './HoldSeal';
 import { Seal, unread, useSvgId } from './Seal';
 import { SEAL_BOX, SEAL_PATH } from './seal';
@@ -116,7 +116,7 @@ function CurrentHabit({ habit: h, size, onDone, onUndo, onTakeBack }: CurrentPro
       <Seal size={size} fill="white">
         <HalfOutline size={size} />
         <Words habit={h} tone="ink">
-          <Button kind="pill" label={h.waiting.action} onPress={() => onTakeBack?.(h.id)} />
+          <View><Button kind="pill" label={h.waiting.action} onPress={() => onTakeBack?.(h.id)} /></View>
         </Words>
       </Seal>
     );
@@ -125,7 +125,7 @@ function CurrentHabit({ habit: h, size, onDone, onUndo, onTakeBack }: CurrentPro
     return (
       <Seal size={size} fill="you">
         <Words habit={h} tone="onFill">
-          <Button kind="pill" on="onAmber" icon="undo" label={copy.habit.undo} a11yLabel={copy.habit.undoFor(h.name)} onPress={() => onUndo(h.id)} />
+          <View><Button kind="pill" on="onAmber" icon="undo" label={copy.habit.undo} a11yLabel={copy.habit.undoFor(h.name)} onPress={() => onUndo(h.id)} /></View>
         </Words>
       </Seal>
     );
@@ -134,23 +134,22 @@ function CurrentHabit({ habit: h, size, onDone, onUndo, onTakeBack }: CurrentPro
     <HoldSeal size={size} label={copy.habit.holdLabel(h.name, h.count, h.target)} onDone={() => onDone(h.id)}>
       {(tone) => (
         <Words habit={h} tone={tone}>
-          <Text variant="smallStrong" tone={tone} maxFontSizeMultiplier={LARGEST}>{copy.habit.hold}</Text>
+          <Text variant="smallStrong" tone={tone} maxFontSizeMultiplier={LARGEST} style={styles.text}>{copy.habit.hold}</Text>
         </Words>
       )}
     </HoldSeal>
   );
 }
 
-/** A seal can't grow with its text. For larger text the screen shows the habits as a list of rows. */
-const LARGEST = 1.2;
-
 function Words({ habit: h, tone, children }: { habit: HabitView; tone: 'ink' | 'onFill'; children?: ReactNode }) {
   const quiet: Tone = tone === 'ink' ? 'muted' : tone;
   const top = h.waiting?.line ?? (h.doneToday ? copy.habit.doneToday : copy.habit.progress(h.count, h.target));
+  // Three lines of name push the last words down to where the seal gets narrow.
+  const long = h.name.length > 24;
   return (
-    <View style={styles.words}>
+    <View style={[styles.words, long && styles.close]}>
       <Text variant="smallStrong" tone={tone} maxFontSizeMultiplier={LARGEST} style={styles.text}>{top}</Text>
-      <Text variant={h.name.length > 24 ? 'heading' : 'display'} tone={tone} maxFontSizeMultiplier={LARGEST} style={styles.text}>{h.name}</Text>
+      <Text variant={long ? 'heading' : 'display'} tone={tone} maxFontSizeMultiplier={LARGEST} style={styles.text}>{h.name}</Text>
       {h.waiting ? (
         <Text variant="small" tone={quiet} maxFontSizeMultiplier={LARGEST} style={styles.text}>{h.waiting.detail}</Text>
       ) : (
@@ -184,6 +183,7 @@ const styles = StyleSheet.create({
   scroll: { overflow: 'visible' },
   content: { paddingHorizontal: screenMargin, gap: GAP, justifyContent: 'center' },
   words: { alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: 34, paddingVertical: spacing.xxl },
+  close: { gap: spacing.xs },
   text: { textAlign: 'center' },
   outline: { position: 'absolute' },
   dots: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: spacing.sm, padding: spacing.lg },

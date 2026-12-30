@@ -26,3 +26,9 @@ export function carouselStops(count: number, width: number, seal = sealSize(widt
 export function nearestStop(stops: number[], x: number): number {
   return stops.reduce((best, stop, i) => (Math.abs(stop - x) < Math.abs(stops[best]! - x) ? i : best), 0);
 }
+
+/** A seal can't grow with its text, so its words grow at most this much. */
+export const LARGEST = 1.2;
+
+/** Whether a habit's words fit in its seal. If not, the screen starts with the list of rows. */
+export const sealsFit = (window: { width: number; fontScale: number }) => window.width >= 360 && window.fontScale <= LARGEST;

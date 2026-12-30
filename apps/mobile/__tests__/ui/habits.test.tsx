@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
-import { carouselStops, contentWidth, sealSize } from '../../src/ui/carousel';
+import { carouselStops, contentWidth, sealSize, sealsFit } from '../../src/ui/carousel';
 import { HabitCarousel, type HabitView } from '../../src/ui/HabitCarousel';
 import { HabitRow } from '../../src/ui/HabitRow';
 import { flat, hidden } from '../../test-tree';
@@ -29,6 +29,12 @@ const endAt = (x: number) =>
   fireEvent(scroll(), 'momentumScrollEnd', { nativeEvent: { contentOffset: { x, y: 0 } } });
 
 describe('stops', () => {
+  test('narrow phones and large text start with the list instead', () => {
+    expect(sealsFit({ width: 375, fontScale: 1 })).toBe(true);
+    expect(sealsFit({ width: 390, fontScale: 1.2 })).toBe(true);
+    expect(sealsFit({ width: 320, fontScale: 1 })).toBe(false);
+    expect(sealsFit({ width: 390, fontScale: 1.35 })).toBe(false);
+  });
   test('one seal stays, two reach both ends, three have the middle one centred', () => {
     expect(carouselStops(1, 390)).toEqual([0]);
     expect(carouselStops(2, 390)).toEqual([0, 234]);

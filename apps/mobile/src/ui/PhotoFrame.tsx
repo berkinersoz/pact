@@ -74,7 +74,7 @@ export function PhotoFrame({ uri, x, y, zoom, zoomLabel, onChange }: PhotoFrameP
         </GestureDetector>
       </View>
       <View accessibilityLabel={zoomLabel} style={styles.zoom}>
-        <Host style={styles.slider}>
+        <Host style={styles.slider} seedColor={p.ink}>
           <Slider value={spot.zoom} min={1} max={ZOOM_MAX} onValueChange={(z) => onChange(clampSpot({ ...spot, zoom: z }, ratio, frame))} />
         </Host>
       </View>

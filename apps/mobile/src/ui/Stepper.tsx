@@ -1,8 +1,8 @@
 import * as Haptics from 'expo-haptics';
-import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View, type AccessibilityActionEvent } from 'react-native';
 import { IconButton } from './IconButton';
 import { Text } from './Text';
-import { sizes, spacing, useTheme } from './theme';
+import { screenMargin, sizes, spacing, useTheme } from './theme';
 
 type NumberProps = {
   label: string;
@@ -39,14 +39,16 @@ export function Stepper({ label, value, min, max, say, less, more, onChange }: N
 /** Every number in a row, for a short range such as 1 to 7 times a week. */
 export function NumberRow({ label, value, min, max, say, onChange }: NumberProps) {
   const p = useTheme();
+  const { width } = useWindowDimensions();
   const numbers = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+  const oneLine = numbers.length * (sizes.tap + spacing.xs) - spacing.xs <= width - 2 * screenMargin;
   const choose = (n: number) => {
     if (n === value) return;
     Haptics.selectionAsync();
     onChange(n);
   };
   return (
-    <View accessibilityLabel={label} style={styles.row}>
+    <View accessibilityLabel={label} style={[styles.row, oneLine && styles.spread]}>
       {numbers.map((n) => {
         const on = n === value;
         return (
@@ -64,6 +66,7 @@ const styles = StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xxl },
   number: { minWidth: 72, textAlign: 'center', fontVariant: ['tabular-nums'] },
   // Wraps instead of squeezing the 44-point targets on narrow phones and with large text.
-  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.xs },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  spread: { justifyContent: 'space-between' },
   dot: { minWidth: sizes.tap, minHeight: sizes.tap, borderRadius: sizes.tap, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

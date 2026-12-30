@@ -63,4 +63,10 @@ describe('guardRedirect', () => {
     expect(guardRedirect(signedIn, ['favours'])).toBeNull();
     expect(guardRedirect(signedIn, ['settings'])).toBeNull();
   });
+  test('the gallery opens in development without signing in, and never in a release build', () => {
+    const out = { ...signedIn, session: false };
+    expect(guardRedirect(out, ['dev', 'gallery'], true)).toBeNull();
+    expect(guardRedirect({ ...signedIn, inCouple: false }, ['dev', 'sheet'], true)).toBeNull();
+    expect(guardRedirect(out, ['dev', 'gallery'], false)).toBe('/sign-in');
+  });
 });
