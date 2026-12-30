@@ -266,6 +266,9 @@ Two large characters that move closer or apart with the answer, the word (Heavy,
 | Sign in, code | `D-SignIn`, `D-SignInCode` | Email, then six numbers. The phone's one-time-code autofill fills the boxes |
 | About you | `D-PairYou` | Name, settle-up day and time |
 | Invite, join, paired | `D-PairInvite`, `D-PairJoin`, `D-Paired` | Half a ring until the partner joins. Invite problems appear under the code |
+| On your own, Today | `D-SoloEmpty`, `D-TodaySolo` | From **Start on my own for now** on `D-PairInvite`. An outlined character stands in for the partner. Seals are half outlined and can be held; the violet invite card takes the Dream card's place |
+| On your own, new habit | `D-Solo-1` to `D-Solo-4` | The flow in 5.3 with three blanks: no favour and no Dream switch |
+| The partner joins | `D-PartnerHere`, `D-TodayAsking` | After `D-Paired`, only when there are habits to show. One favour for each habit, then **Send to Sam**. Check-ins go on while waiting |
 | Waiting for a seal | `D-TodayWaiting` | Your unsealed habit is half outlined with **Take it back**. A partner's new habit is a violet card above the habits |
 | Seal the partner's habit | `D-SealAsk`, `D-SealDone` | Same press and hold as your own. **Suggest a change** is the only other answer; there is no "no" |
 | Suggest a change to a habit | `D-HabitSuggest`, `D-HabitSent` | How often, when, favour and a line. What and who can't be changed. With nothing changed, the button reads **Seal it as it is** |
@@ -392,8 +395,8 @@ The rules come first: finish **M0** in `product_plan.md` before D2. D0 and D1 ca
 
 ### D3: New habit and Today (M2)
 
-- [ ] Tests: next stays off until a blank is filled; a new favour shows as waiting for the partner; an unsealed habit can't be checked in; hold, + and undo change the count by one; a failed save returns to the earlier state with the toast; Collapse is remembered; a fourth habit can't be added; the ring and the line match the count, including "Your week is kept".
-- [ ] Build 5.1, 5.2, 5.3 and 5.5, and from section 6: waiting, sealing, suggesting and answering, resting, editing, earlier day, photo, and the empty, loading and offline states of Today.
+- [ ] Tests: next stays off until a blank is filled; a new favour shows as waiting for the partner; an unsealed habit can't be checked in unless it was started before the partner joined; hold, + and undo change the count by one; a failed save returns to the earlier state with the toast; Collapse is remembered; a fourth habit can't be added; the ring and the line match the count, including "Your week is kept".
+- [ ] Build 5.1, 5.2, 5.3 and 5.5, and from section 6: starting alone, showing habits to a new partner, waiting, sealing, suggesting and answering, resting, editing, earlier day, photo, and the empty, loading and offline states of Today.
 - [ ] Commit `mobile: new habit and today`
 
 ### D4: Settle-up and Jar (M3)

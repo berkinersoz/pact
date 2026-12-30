@@ -14,7 +14,7 @@
 
 **Not in this plan:**
 - Paywall, subscriptions, free trial, premium tiers (every couple gets every feature for now)
-- Onboarding flow (no intro slides, quiz or tutorial). Sign-in and pairing are kept only as plain functional steps, because the game needs two people.
+- Onboarding flow (no intro slides, quiz or tutorial). Sign-in and pairing are kept only as plain functional steps, because the game needs two people. Someone still waiting for their partner can start alone.
 - Visual design (colours, typography, illustrations, animations): see `design.md`
 - AI coach, Apple Health / Google Fit auto check-ins, themed forfeit packs, localisation, web checkout
 
@@ -82,13 +82,21 @@ This is the original research. Some ideas in the "What Pact takes" columns are n
 - A habit has four parts: **what** ("read 10 pages"), **when or where** ("after dinner"), **who I become** ("a reader"), and **the favour** ("breakfast in bed"). Each part is up to 40 characters.
 - It also has a **weekly target of 1 to 7 times, on any days**. Pact never asks for fixed weekdays and never counts daily streaks.
 - Optional per habit: a reminder time, and whether it **counts toward the Dream**.
-- A habit starts when **both have sealed it**. Until then it shows as waiting and nothing is owed.
+- In a couple, a habit starts when **both have sealed it**. Until then it shows as waiting and nothing is owed.
 - The partner has two answers to a new habit: **seal it** or **suggest a change**. There is no "no" button. They can suggest how often, when or where, and the favour, with an optional line (up to 80 characters). **What** the habit is and **who I become** stay the owner's.
 - Sending a suggestion also seals the partner's half of that version. The owner chooses "Yours" or "Sam's" for each change. All of the partner's: the habit starts at once. Anything else goes back to the partner, who can seal it or suggest again.
 - If a habit isn't sealed by both within **7 days** of the last answer, it **rests**: it leaves Today, nothing is owed, and the owner can ask again, change it or let it go.
 - Habits **carry over** from week to week until the owner changes or ends them. There is no weekly setup to redo.
 - Changing the target or the favour needs the partner's seal again and applies from the next week. The partner can suggest a change here too; until both agree, the habit goes on as it was. Changing the wording, the reminder or the Dream switch doesn't need a seal.
 - A habit sealed mid-week starts that day. For that first week only, its target is lowered to the days left if it is higher.
+
+**Before the partner joins**
+- Someone without a partner can make habits and check in right away. Their own seal is enough to start. The favour isn't asked for, and nothing is owed.
+- A Dream can be prepared and saved, but no steps are taken. Their weeks close by themselves at the settle time and stay in the history.
+- When the partner joins, the owner picks a favour for each habit and sends them to the partner, who seals or suggests a change as usual. Check-ins go on meanwhile, and everything done before stays.
+- Once sealed, the favour counts **from the next week**. Steps start only after both have agreed on a Dream.
+- A habit that started this way **doesn't rest** after 7 days without a seal. It goes on without a favour and doesn't count toward the Dream until it is sealed.
+- This is only for someone without a partner. A couple's new habits always need both halves; there are no private habits in the first release.
 
 **Weeks and check-ins**
 - A week is the 7 days ending on the settle day.
@@ -214,6 +222,7 @@ Today changes in these cases:
 | Case | What Today shows |
 | --- | --- |
 | No habits yet | One seal that starts New habit |
+| No partner yet | Your half of each seal, which can be checked in, and "Bring your partner in" in place of the Dream card |
 | Waiting for the partner's seal | The habit with "Waiting for Sam's half"; it can't be checked in yet |
 | Partner made a habit | "Sam made a promise. Seal your half." above the habits |
 | Partner suggested a change | "Sam has an idea" above the habits, opening the answer |
@@ -287,7 +296,7 @@ Good news only: sealed your habit, checked in (can be switched off), marked a fa
 3. **Double taps and both partners acting at once:** a second check-in on the same day changes nothing; two confirmations at the same moment finalise the week once and take one step.
 4. **One partner never opens settle-up:** the week becomes final after 18 hours.
 5. **Settle schedule changed mid-week:** the current week keeps its time; the change applies from the next week.
-6. **Partner never seals a habit:** it stays waiting, owes nothing and can be taken back. After 7 days without an answer it rests.
+6. **Partner never seals a habit:** it stays waiting, owes nothing and can be taken back. After 7 days without an answer it rests, unless it was started before the partner joined.
 7. **Habit ended or changed mid-week:** it still settles this week as it was. A change applies from the next week.
 8. **One partner has no counting habit** (ended, or none chosen): the week can't be good, and the Dream tab asks that partner to choose one.
 9. **Number of steps changed:** steps already taken stay; earliest arrival is recalculated.
