@@ -134,6 +134,15 @@ export const copy = {
     position: (n: number, all: number) => `Habit ${n} of ${all}`,
     show: (name: string) => `Show ${name}`,
   },
+  dream: {
+    step: (n: number) => `Step ${n}`,
+    stepTaken: (n: number) => `Step ${n}, taken`,
+    stepNext: (n: number) => `Step ${n}, next`,
+    progress: (taken: number, steps: number) =>
+      `${taken} of ${steps} steps taken.${taken < steps ? ` Next, step ${taken + 1}.` : ''}`,
+    you: 'You',
+    best: (moment: string) => `Best moment: ${moment}`,
+  },
   tabs: {
     today: 'Today',
   },
