@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider, focusManager, useQueryClient } from '
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '../src/auth';
@@ -9,6 +10,8 @@ import { copy } from '../src/copy';
 import { useCouple, useMe, usePendingInvite } from '../src/queries';
 import { guardRedirect, type EntryState } from '../src/routing';
 import { Button, styles } from '../src/ui';
+import { useAppFonts } from '../src/ui/fonts';
+import { useTheme } from '../src/ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -19,16 +22,18 @@ if (Platform.OS !== 'web') {
 
 export default function RootLayout() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }));
+  const fontsReady = useAppFonts();
   return (
     <QueryClientProvider client={client}>
       <StatusBar style="auto" />
-      <Gate />
+      <Gate fontsReady={fontsReady} />
     </QueryClientProvider>
   );
 }
 
 /** Redirects to where the user belongs: sign-in → onboarding → Today. */
-function Gate() {
+function Gate({ fontsReady }: { fontsReady: boolean }) {
+  const theme = useTheme();
   const { session, loading } = useSession();
   const client = useQueryClient();
   const userId = session?.user.id ?? null;
@@ -67,15 +72,19 @@ function Gate() {
   const router = useRouter();
   const target = guardRedirect(state, segments);
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
-  }, [ready]);
+    if (ready && fontsReady) SplashScreen.hideAsync().catch(() => {});
+  }, [ready, fontsReady]);
+  // The colour behind every screen, seen while one replaces another.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(theme.bg).catch(() => {});
+  }, [theme.bg]);
   useEffect(() => {
     if (target) router.replace(target as never);
   }, [target, router]);
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }} />
       {failed && (
         <View style={[StyleSheet.absoluteFill, styles.screen, styles.center]}>
           <Text style={styles.body}>{copy.errors.loadFailed}</Text>
