@@ -6,12 +6,16 @@ import * as checkIn from './checkIn.ts';
 import * as createCouple from './createCouple.ts';
 import * as createHabit from './createHabit.ts';
 import * as createInvite from './createInvite.ts';
+import * as endHabit from './endHabit.ts';
 import * as proposeFavour from './proposeFavour.ts';
 import * as react from './react.ts';
 import * as removeFavour from './removeFavour.ts';
+import * as sealHabit from './sealHabit.ts';
+import * as sendHabitOffer from './sendHabitOffer.ts';
 import * as setSettleSchedule from './setSettleSchedule.ts';
 import * as sync from './sync.ts';
 import * as undoCheckIn from './undoCheckIn.ts';
+import * as updateHabit from './updateHabit.ts';
 import * as updateMe from './updateMe.ts';
 
 export type Action<S extends z.ZodType = z.ZodType> = {
@@ -31,6 +35,10 @@ export const actions: Record<string, Action> = {
   removeFavour,
   sync,
   createHabit,
+  sendHabitOffer,
+  sealHabit,
+  updateHabit,
+  endHabit,
   checkIn,
   undoCheckIn,
   react,

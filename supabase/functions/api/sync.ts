@@ -49,6 +49,8 @@ async function openWeeks(c: CoupleContext): Promise<void> {
  * schedule calls this first, so nothing depends on the hourly job having run.
  */
 export async function syncCouple(c: CoupleContext): Promise<void> {
+  const { error } = await db.rpc('rest_habits', { p_couple: c.coupleId, p_now: c.now.toISOString() });
+  dbFail(error);
   await openWeeks(c);
 }
 

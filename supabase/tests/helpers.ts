@@ -155,3 +155,27 @@ export async function snapshots(habitId: string) {
     .map(({ weeks, ...r }) => ({ week: weeks.week_start as string, ...r }))
     .sort((x, y) => x.week.localeCompare(y.week));
 }
+
+/** A habit made by `owner` and sealed by `partner` at the same instant. */
+export async function makeSealedHabit(owner: TestUser, partner: TestUser, over: object = {}, at: Date | string = MON): Promise<string> {
+  const h = await makeHabit(owner, { favour: { title: 'Tea in bed' }, countsTowardDream: true, ...over }, at);
+  await ok(partner.client, 'sealHabit', { habitId: h.habitId, offerId: h.offerId }, at);
+  return h.habitId;
+}
+
+/** The open offer on a habit, or undefined. */
+export async function openOffer(habitId: string) {
+  return (await rows(admin.from('habit_offers').select('*').eq('habit_id', habitId).eq('status', 'open')))[0];
+}
+
+export async function habitRow(habitId: string) {
+  return (await rows(admin.from('habits').select('*').eq('id', habitId)))[0];
+}
+
+/** Adds a partner to someone on their own. */
+export async function joinPartner(a: TestUser, name = 'B'): Promise<TestUser> {
+  const b = await makeUser();
+  const { code } = await ok(a.client, 'createInvite');
+  await ok(b.client, 'acceptInvite', { code, displayName: name }, MON);
+  return b;
+}
