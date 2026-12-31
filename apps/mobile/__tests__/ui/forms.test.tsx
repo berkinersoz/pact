@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { useState } from 'react';
 import { copy } from '../../src/copy';
 import { FavourPicker } from '../../src/ui/FavourPicker';
 import { ReminderField } from '../../src/ui/ReminderField';
@@ -37,4 +38,13 @@ test('a reminder off and on again keeps its time', async () => {
   expect(screen.queryByText(copy.habit.reminderTime)).toBeNull();
   await fireEvent(screen.getByRole('switch'), 'valueChange', true);
   expect(onChange.mock.calls).toEqual([[null], ['07:15']]);
+});
+test('your own words may begin with an idea', async () => {
+  const Form = () => { const [value, set] = useState(''); return <FavourPicker value={value} menu={menu} partner={sam} onChange={set} />; };
+  await render(<Form />);
+  const field = () => screen.getByLabelText(copy.favours.ownLabel);
+  await fireEvent.changeText(field(), 'Breakfast in bed');
+  expect(field().props.value).toBe('Breakfast in bed');
+  await fireEvent.press(screen.getByRole('button', { name: 'Wash the car' }));
+  expect(field().props.value).toBe('');
 });

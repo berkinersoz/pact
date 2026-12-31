@@ -1,4 +1,4 @@
-import { localDate, MAX_HABITS, weekDates, weekEnd, weekStartFor } from '@pact/core';
+import { daysLeftInWeek, localDate, MAX_HABITS, weekDates, weekEnd, weekStartFor } from '@pact/core';
 import { copy } from './copy';
 import { cityOf } from './dates';
 import { weekOf, weekStartNow } from './dreamView';
@@ -60,7 +60,7 @@ export function myHabits(w: HabitWorld, on: string = w.today): HabitView[] {
           : startsOn && on === w.today ? { line: (h.active_from ?? '') > on ? t.starts(whenIs(startsOn, on)) : t.nextWeek(whenIs(startsOn, on)), detail: h.cue } : undefined;
     const partners = openOffer(w, h.id)?.from_user === w.partner?.user_id;
     const half = state === 'asking' ? (partners ? t.idea(name) : t.waitingFor(name)) : state === 'alone' || state === 'unshown' ? t.half : undefined;
-    const note = h.status === 'ended' ? t.ends : row && row.target < h.target && row.first_day > week!.week_start ? t.short : undefined;
+    const note = h.status === 'ended' ? t.ends : row && row.first_day > week!.week_start && row.target < h.target && row.target === daysLeftInWeek(week!.week_start, row.first_day) ? t.short : undefined;
     return [{
       id: h.id, name: habitName(h), who: h.identity, state, target,
       count: Math.min(done.length, target), extra: Math.max(0, done.length - target), doneToday: !!here,

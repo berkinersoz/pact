@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FAVOUR_PRESETS, MONEY_WORDS } from '@pact/core';
-import type { FavourRow } from './types';
+import type { FavourRow, HabitRow } from './types';
 
 /** A favour as the API takes it. */
 export type FavourChoice = { id: string } | { title: string };
@@ -58,3 +58,23 @@ export async function readDraft(userId: string): Promise<Draft | null> {
 
 export const writeDraft = (userId: string, d: Draft | null): Promise<void> =>
   d ? AsyncStorage.setItem(key(userId), JSON.stringify(d)) : AsyncStorage.removeItem(key(userId));
+
+/** A habit that was sent and got no answer yet: what there was before, what was sent, and its id once it is found. */
+export type Try = { before: string[]; sent: Draft; habitId?: string };
+const tryKey = (userId: string) => `pact.habitTry.${userId}`;
+
+export async function readTry(userId: string): Promise<Try | null> {
+  try {
+    const lost = JSON.parse((await AsyncStorage.getItem(tryKey(userId))) ?? 'null') as Try | null;
+    return lost && Array.isArray(lost.before) && typeof lost.sent?.what === 'string' ? lost : null;
+  } catch {
+    return null;
+  }
+}
+
+export const writeTry = (userId: string, lost: Try | null): Promise<void> =>
+  lost ? AsyncStorage.setItem(tryKey(userId), JSON.stringify(lost)) : AsyncStorage.removeItem(tryKey(userId));
+
+/** The habit an unanswered try made after all. Your partner may have changed its time, never its other words. */
+export const madeBy = ({ before, sent, habitId }: Try, habits: HabitRow[], userId: string): HabitRow | null =>
+  habits.find((h) => (habitId ? h.id === habitId : h.user_id === userId && !before.includes(h.id) && h.what === sent.what && h.identity === sent.identity)) ?? null;

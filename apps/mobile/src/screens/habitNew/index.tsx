@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { copy } from '../../copy';
-import { blanksOf, firstEmpty, readDraft, writeDraft, type Blank, type Draft } from '../../habitDraft';
+import { blanksOf, firstEmpty, madeBy, readDraft, readTry, writeDraft, writeTry, type Blank, type Draft } from '../../habitDraft';
+import { useFreshHabits } from '../../queries';
 import { partnerName } from '../../habitView';
 import { LoadFailed } from '../../ui/LoadFailed';
 import { Loading } from '../../ui/Loading';
@@ -20,17 +21,30 @@ type Part = 'start' | Blank | 'read' | 'settings' | 'seal' | 'sealed';
 
 /** A new habit: one sentence, its settings, and your half of the seal. `dream`: the name of one still being made. */
 export function HabitNew({ dream }: { dream?: string }) {
-  const { world, failed, retry } = useHabitWorld();
+  const { world: now, failed, retry } = useHabitWorld();
+  // When your partner leaves everything loads again. What you are writing stays on screen meanwhile.
+  const last = useRef<HabitWorld | null>(null);
+  useEffect(() => { if (now) last.current = now; });
+  const world = now ?? last.current;
+  const fresh = useFreshHabits();
   const userId = world?.userId;
   /** What was typed last time, once the phone has looked. */
   const [kept, setKept] = useState<{ draft: Draft | null } | null>(null);
   useEffect(() => {
     if (!userId) return;
     let gone = false;
-    void readDraft(userId).then((draft) => { if (!gone) setKept({ draft }); });
+    const look = async () => {
+      const [draft, lost] = await Promise.all([readDraft(userId), readTry(userId)]);
+      // A try whose answer never came: if it did make the habit, its sentence is done. Offline, sealing looks again.
+      const made = lost && await fresh().then((habits) => madeBy(lost, habits, userId) !== null).catch(() => null);
+      if (made) await writeDraft(userId, null).catch(() => {});
+      if (made !== null) await writeTry(userId, null).catch(() => {});
+      if (!gone) setKept({ draft: made ? null : draft });
+    };
+    void look();
     return () => { gone = true; };
   }, [userId]);
-  if (failed) return <LoadFailed onRetry={retry} />;
+  if (failed && !world) return <LoadFailed onRetry={retry} />;
   return world && kept ? <Flow world={world} kept={kept.draft} making={dream} /> : <Loading />;
 }
 

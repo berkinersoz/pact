@@ -30,6 +30,16 @@ export function useFreshHabits(): () => Promise<HabitRow[]> {
   return () => client.fetchQuery({ queryKey: [...queryKeys.habits, coupleId], queryFn: () => readHabits(coupleId!), staleTime: 0, retry: false });
 }
 
+async function readOffers(coupleId: string): Promise<HabitOfferRow[]> {
+  const habits = await supabase.from('habits').select('id').eq('couple_id', coupleId);
+  if (habits.error) throw habits.error;
+  const ids = (habits.data ?? []).map((h) => h.id);
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase.from('habit_offers').select('*').in('habit_id', ids).order('sent_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as HabitOfferRow[];
+}
+
 /** Every version of the current couple's habits that went back and forth, newest first. */
 export function useHabitOffers(options: Options = {}) {
   const coupleId = useCouple().data?.couple.id;
@@ -37,16 +47,14 @@ export function useHabitOffers(options: Options = {}) {
     queryKey: [...queryKeys.habits, coupleId, 'offers'],
     enabled: !!coupleId,
     refetchInterval: options.refetchInterval,
-    queryFn: async (): Promise<HabitOfferRow[]> => {
-      const habits = await supabase.from('habits').select('id').eq('couple_id', coupleId!);
-      if (habits.error) throw habits.error;
-      const ids = (habits.data ?? []).map((h) => h.id);
-      if (ids.length === 0) return [];
-      const { data, error } = await supabase.from('habit_offers').select('*').in('habit_id', ids).order('sent_at', { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as HabitOfferRow[];
-    },
+    queryFn: () => readOffers(coupleId!),
   });
+}
+
+export function useFreshHabitOffers(): () => Promise<HabitOfferRow[]> {
+  const client = useQueryClient();
+  const coupleId = useCouple().data?.couple.id;
+  return () => client.fetchQuery({ queryKey: [...queryKeys.habits, coupleId, 'offers'], queryFn: () => readOffers(coupleId!), staleTime: 0, retry: false });
 }
 
 /** `days` begin at the date asked for; `total` counts every one. `kept` of `weeks`, without the running one. */

@@ -7,6 +7,7 @@ import { Chip } from './Chip';
 import { Text } from './Text';
 import { TextField } from './TextField';
 import { spacing } from './theme';
+import { useOwnWords } from './useOwnWords';
 
 type FavourPickerProps = {
   value: string;
@@ -19,13 +20,13 @@ type FavourPickerProps = {
 export function FavourPicker({ value, first, menu, partner, onChange }: FavourPickerProps) {
   const more = favourIdeas(menu);
   const ideas = first ? [first, ...more.filter((idea) => idea !== first)] : more;
-  const picked = ideas.includes(value);
+  const own = useOwnWords(value, ideas, onChange);
   return (
     <View style={styles.all}>
       <View style={styles.ideas}>
-        {ideas.map((idea) => <Chip key={idea} label={idea} selected={idea === value} onPress={() => onChange(idea)} />)}
+        {ideas.map((idea) => <Chip key={idea} label={idea} selected={idea === value} onPress={() => own.pick(idea)} />)}
       </View>
-      <TextField label={copy.favours.ownLabel} value={picked ? '' : value} onChange={onChange} maxLength={TEXT_MAX}
+      <TextField label={copy.favours.ownLabel} value={own.field} onChange={own.type} maxLength={TEXT_MAX}
         error={MONEY_WORDS.test(value) ? copy.favours.noMoney : undefined} input={{ returnKeyType: 'done' }} />
       {value.trim() !== '' && partner && needsYes(value, menu, partner.user_id) && <Text variant="small" tone="muted">{copy.habit.waitingYes(partner.display_name)}</Text>}
     </View>

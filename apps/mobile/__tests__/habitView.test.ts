@@ -42,6 +42,8 @@ describe('myHabits', () => {
   });
   test('a week with a lowered target says so', () => {
     expect(only({ habitWeeks: [habitWeekRow({ target: 2, first_day: '2027-01-02' })], today: '2027-01-02' })).toMatchObject({ target: 2, note: 'Short first week' });
+    // Three were asked for and all of them fit; the promise only became four later.
+    expect(only({ habits: [habitRow({ target: 4 })], habitWeeks: [habitWeekRow({ target: 3, first_day: '2026-12-30' })] })).not.toHaveProperty('note');
     expect(only({}).note).toBeUndefined();
   });
   test('a photo belongs to its day', () => {

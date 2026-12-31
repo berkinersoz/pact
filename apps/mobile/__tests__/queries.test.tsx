@@ -44,7 +44,7 @@ test('a refusal because your partner was faster reloads, any other failure does 
   expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.dreams });
 });
 
-test.each(['not_found', 'partner_missing', 'dream_exists', 'not_in_couple'])('%s also reads again who you are with', async (code) => {
+test.each(['not_found', 'partner_missing', 'dream_exists', 'not_in_couple', 'invalid_input'])('%s also reads again who you are with', async (code) => {
   const { ApiFailure } = jest.requireActual('../src/api');
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false, gcTime: Infinity } } });
   const invalidate = jest.spyOn(client, 'invalidateQueries');

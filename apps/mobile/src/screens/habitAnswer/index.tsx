@@ -9,6 +9,7 @@ import { Problem } from '../../ui/Problem';
 import { Screen } from '../../ui/Screen';
 import { useHabitAnswer } from '../../useHabitAnswer';
 import { useHabitWorld, type HabitWorld } from '../../useHabitWorld';
+import { useMounted } from '../../useMounted';
 import { Ask } from './Ask';
 import { Ending, type End } from './Ending';
 import { Reply } from './Reply';
@@ -37,6 +38,7 @@ type AnswerProps = { world: HabitWorld; ask: Question; notice: string | null; on
 
 function Answer({ world, ask, notice, onChanged, onAnswering }: AnswerProps) {
   const router = useRouter();
+  const mounted = useMounted();
   const { problem, busy, seal, send } = useHabitAnswer(ask, onChanged);
   const [suggesting, setSuggesting] = useState(false);
   const [end, setEnd] = useState<End | null>(null);
@@ -57,7 +59,7 @@ function Answer({ world, ask, notice, onChanged, onAnswering }: AnswerProps) {
   const sealNow = async () => finish(await keep(seal()));
   if (ask.kind !== 'seal' || ask.habit.user_id === world.userId) {
     return <Reply {...shared} onSeal={() => void sealNow()}
-      onSend={(v, kept) => void keep(send(v)).then((said) => { if (said && kept) router.back(); else finish(said); })} />;
+      onSend={(v, kept) => void keep(send(v)).then((said) => { if (!mounted.current) return; if (said && kept) router.back(); else finish(said); })} />;
   }
   if (suggesting || gone) {
     return <Suggest {...shared} onBack={gone ? undefined : () => setSuggesting(false)} onSeal={() => void sealNow()}

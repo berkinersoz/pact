@@ -19,6 +19,7 @@ import { Sentence } from '../../ui/Sentence';
 import { Text } from '../../ui/Text';
 import { TextField } from '../../ui/TextField';
 import { spacing } from '../../ui/theme';
+import { useOwnWords } from '../../ui/useOwnWords';
 
 const t = copy.habitAnswer;
 
@@ -41,6 +42,7 @@ export function Suggest({ world, ask: { habit, offer }, busy, problem, gone, onB
   const [note, setNote] = useState('');
 
   const cues: string[] = [offer.cue, ...copy.habitNew.cue.ideas.filter((idea) => idea !== offer.cue)];
+  const own = useOwnWords(cue, cues, setCue);
   const same = !gone && target === offer.target && cue.trim() === offer.cue && favour.trim() === theirs;
   const ok = cue.trim() !== '' && favour.trim() !== '' && !MONEY_WORDS.test(favour);
   const send = () => onSend({ target, cue: cue.trim(), favour: favour.trim() === theirs && !gone ? { id: offer.favour_id! } : favourChoice(favour, world.favours) }, note.trim());
@@ -52,8 +54,8 @@ export function Suggest({ world, ask: { habit, offer }, busy, problem, gone, onB
       <RepeatField value={target} onChange={setTarget} detail={t.wrote(name, offer.target)} />
       <View style={styles.part}>
         <Text variant="bodyStrong">{t.when}</Text>
-        <View style={styles.chips}>{cues.map((idea) => <Chip key={idea} label={idea} selected={idea === cue} onPress={() => setCue(idea)} />)}</View>
-        <TextField label={t.ownCue} value={cues.includes(cue) ? '' : cue} onChange={setCue} maxLength={TEXT_MAX} />
+        <View style={styles.chips}>{cues.map((idea) => <Chip key={idea} label={idea} selected={idea === cue} onPress={() => own.pick(idea)} />)}</View>
+        <TextField label={t.ownCue} value={own.field} onChange={own.type} maxLength={TEXT_MAX} />
       </View>
       <View style={styles.part}>
         <Text variant="bodyStrong">{copy.habit.ifTheirs(name)}</Text>

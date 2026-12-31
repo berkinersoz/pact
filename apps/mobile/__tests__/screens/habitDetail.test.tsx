@@ -82,3 +82,11 @@ test.each([['ended', t.ended], ['unknown', t.gone], ['your partner’s', t.gone]
   await open();
   expect(screen.getByText(words)).toBeTruthy();
 });
+test('a favour that left the menu is not promised any more', async () => {
+  world.favours = [favourRow({ removed_by: SAM })];
+  await open();
+  expect(screen.queryByText('Sam gets breakfast in bed')).toBeNull();
+  expect(screen.getByText(copy.errors.favour_not_active)).toBeTruthy();
+  await press(copy.habit.changeFavour);
+  expect(mockRouter.push).toHaveBeenCalledWith('/habit/edit?id=h1');
+});

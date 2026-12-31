@@ -178,3 +178,24 @@ test('a lost connection keeps it open', async () => {
   expect(screen.getByText(copy.errors.network)).toBeTruthy();
   expect(button(copy.seal.tap)).toBeEnabled();
 });
+test('closed while your answer is on the way: nothing else is closed later', async () => {
+  world.habits = [habitRow({ sealed: true })];
+  world.habitOffers = [habitOfferRow({ id: 'o1', from_user: SAM, target: 5, cue: 'after work' })];
+  let done!: (v: unknown) => void;
+  api.mockReturnValue(new Promise((r) => { done = r; }));
+  const r = await render(ui());
+  await fireEvent.press(screen.getByRole('radio', { name: 'Now: 3x a week' }));
+  await press(t.keep);
+  expect(api).toHaveBeenCalledTimes(1);
+  await press(copy.nav.close);
+  await r.unmount();
+  await act(async () => done({ status: 'sent', offerId: null }));
+  await flushQueryUpdates();
+  expect(mockRouter.back).toHaveBeenCalledTimes(1);
+});
+test('your own time may begin with an idea', async () => {
+  await render(ui());
+  await press(t.suggest);
+  await fireEvent.changeText(field(t.ownCue), 'after dinner');
+  expect(field(t.ownCue).props.value).toBe('after dinner');
+});

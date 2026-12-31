@@ -74,3 +74,16 @@ test('one that is there already is only shown', async () => {
   expect(screen.getByTestId('photo').props.source).toMatchObject([{ uri: 'https://x/c1/u1/b.jpg' }]);
   nothing(t.another); nothing(t.choose); nothing(t.addToday);
 });
+test('closed while it saves: nothing else is closed later', async () => {
+  let done!: (path: string) => void;
+  uploadProof.mockReturnValue(new Promise((r) => { done = r; }));
+  const r = await open();
+  await press(t.choose);
+  await press(t.addToday);
+  await press(copy.nav.close);
+  await r.unmount();
+  await act(async () => done('c1/u1/a.jpg'));
+  await flushQueryUpdates();
+  expect(api).toHaveBeenCalledTimes(1);
+  expect(mockRouter.back).toHaveBeenCalledTimes(1);
+});

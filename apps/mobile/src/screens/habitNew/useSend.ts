@@ -1,43 +1,70 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { ApiFailure } from '../../api';
 import { errorMessage } from '../../errors';
-import { favourChoice, type Draft, type FavourChoice } from '../../habitDraft';
-import { queryKeys, useApiMutation, useFreshHabits } from '../../queries';
+import { favourChoice, madeBy, readTry, writeTry, type Draft, type FavourChoice, type Try } from '../../habitDraft';
+import { useApiMutation, useFreshHabitOffers, useFreshHabits } from '../../queries';
 import type { HabitWorld } from '../../useHabitWorld';
 
-type NewHabit = { what: string; cue: string; identity: string; target: number; favour?: FavourChoice; reminderTime?: string; countsTowardDream: boolean };
+type Words = { what: string; cue: string; identity: string };
+type NewHabit = Words & { target: number; favour?: FavourChoice; reminderTime?: string; countsTowardDream: boolean };
 
 /** Makes the habit once, also when an answer got lost on the way and the person tries again. */
 export function useSend(world: HabitWorld) {
-  const client = useQueryClient();
+  const { userId, partner, favours } = world;
   const create = useApiMutation<{ habitId: string }, NewHabit>('createHabit');
-  const fresh = useFreshHabits();
+  const offer = useApiMutation<unknown, { habitId: string; seenOfferId: string | null; target: number; cue: string; favour?: FavourChoice }>('sendHabitOffer');
+  const update = useApiMutation<unknown, { habitId: string; reminderTime?: string | null; countsTowardDream?: boolean } & Partial<Words>>('updateHabit');
+  const [freshHabits, freshOffers] = [useFreshHabits(), useFreshHabitOffers()];
   const [problem, setProblem] = useState<string | null>(null);
-  /** The habits there were before a try whose answer never came. */
-  const before = useRef<Set<string> | null>(null);
 
-  async function send(d: Draft, counts: boolean): Promise<string | null> {
-    setProblem(null);
-    const words = { what: d.what.trim(), cue: d.cue.trim(), identity: d.identity.trim() };
+  const remember = (lost: Try | null) => writeTry(userId, lost).catch(() => {});
+
+  /** The habit is there already: only what changed since is sent, the number first, with the words your partner knows. */
+  async function follow(habitId: string, lost: Try, d: Draft) {
+    let { sent } = lost;
+    await remember({ ...lost, habitId });
+    if (d.target !== sent.target || (partner && d.favour !== sent.favour)) {
+      const open = (await freshOffers()).find((o) => o.habit_id === habitId && o.status === 'open');
+      if (open && open.from_user !== userId) throw new ApiFailure('changed', '');
+      await offer.mutateAsync({ habitId, seenOfferId: open?.id ?? null, target: d.target, cue: sent.cue, ...(partner && { favour: favourChoice(d.favour, favours) }) });
+      sent = { ...sent, target: d.target, favour: d.favour };
+      await remember({ ...lost, habitId, sent });
+    }
+    const words = (['what', 'cue', 'identity'] as const).filter((part) => d[part] !== sent[part]);
+    if (words.length > 0 || d.reminder !== sent.reminder || d.counts !== sent.counts) {
+      await update.mutateAsync({
+        habitId, ...Object.fromEntries(words.map((part) => [part, d[part]])),
+        ...(d.reminder !== sent.reminder && { reminderTime: d.reminder }), ...(d.counts !== sent.counts && { countsTowardDream: d.counts }),
+      });
+    }
+  }
+
+  async function make(d: Draft): Promise<string> {
+    await remember({ before: world.habits.map((h) => h.id), sent: d });
     try {
-      if (before.current) {
-        const made = (await fresh()).find((h) => h.user_id === world.userId && !before.current!.has(h.id)
-          && h.what === words.what && h.cue === words.cue && h.identity === words.identity);
-        if (made) return made.id;
-      }
-      before.current = new Set(world.habits.map((h) => h.id));
       const { habitId } = await create.mutateAsync({
-        ...words, target: d.target, countsTowardDream: counts,
-        ...(world.partner && { favour: favourChoice(d.favour, world.favours) }), ...(d.reminder && { reminderTime: d.reminder }),
+        what: d.what, cue: d.cue, identity: d.identity, target: d.target, countsTowardDream: d.counts,
+        ...(partner && { favour: favourChoice(d.favour, favours) }), ...(d.reminder && { reminderTime: d.reminder }),
       });
       return habitId;
     } catch (e) {
-      const code = e instanceof ApiFailure ? e.code : 'network';
-      if (code !== 'network' && code !== 'internal') before.current = null;
-      // A partner who came or left makes a favour needed, or too much.
-      if (code === 'invalid_input') for (const queryKey of [queryKeys.me, queryKeys.couple]) void client.invalidateQueries({ queryKey });
-      if (code === 'favour_not_active') void client.invalidateQueries({ queryKey: queryKeys.favours });
+      // A clear no made nothing. Without an answer it may be there.
+      if (e instanceof ApiFailure && e.code !== 'network' && e.code !== 'internal') await remember(null);
+      throw e;
+    }
+  }
+
+  async function send(draft: Draft, counts: boolean): Promise<string | null> {
+    setProblem(null);
+    const d = { ...draft, what: draft.what.trim(), cue: draft.cue.trim(), identity: draft.identity.trim(), favour: draft.favour.trim(), counts };
+    try {
+      const lost = await readTry(userId);
+      const made = lost && madeBy(lost, await freshHabits(), userId);
+      if (made) await follow(made.id, lost, d);
+      const habitId = made ? made.id : await make(d);
+      await remember(null);
+      return habitId;
+    } catch (e) {
       setProblem(errorMessage(e instanceof ApiFailure ? e : new ApiFailure('network', '')));
       return null;
     }

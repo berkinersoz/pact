@@ -8,7 +8,7 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import { State } from 'react-native-gesture-handler';
 import { readDraft, writeDraft, type Draft } from '../../src/habitDraft';
 import { HabitNew } from '../../src/screens/habitNew';
-import { dreamRow, favourRow, habitRow, habitWeekRow, ME, memberRow, SAM } from '../../test-rows';
+import { dreamRow, favourRow, habitOfferRow, habitRow, habitWeekRow, ME, memberRow, SAM } from '../../test-rows';
 
 jest.mock('expo-haptics');
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
@@ -234,4 +234,84 @@ test('for a Dream that is still being made: it counts toward it, and the way bac
   await sealed();
   await press(t.toDream);
   expect(mockRouter.back).toHaveBeenCalledTimes(1);
+});
+
+describe('an answer that got lost', () => {
+  const made = habitRow({ id: 'made', ...words, status: 'waiting', sealed: false, target: 4 });
+  const lose = async () => {
+    api.mockRejectedValueOnce(new ApiFailure('network', ''));
+    world.habits = [];
+    const r = await open({});
+    await toSeal();
+    await press(copy.seal.tap);
+    world.habits = [made];
+    world.habitOffers = [habitOfferRow({ id: 'o1', habit_id: 'made', from_user: ME, target: 4, cue: words.cue })];
+    api.mockClear();
+    return r;
+  };
+  test('closed and opened again: the habit is there, so its sentence is done', async () => {
+    const r = await lose();
+    await r.unmount();
+    await open();
+    expect(button(t.define)).toBeTruthy();
+    expect(await readDraft(ME)).toBeNull();
+    expect(api).not.toHaveBeenCalled();
+  });
+  test('closed and opened again, and it never arrived: the sentence is still there', async () => {
+    const r = await lose();
+    await r.unmount();
+    world.habits = [];
+    await open();
+    expect(button('read 10 pages')).toBeTruthy();
+    await toSeal();
+    await press(copy.seal.tap);
+    expect(api.mock.calls.map(([action]) => action)).toEqual(['createHabit']);
+  });
+  test('what was changed before the next try is sent for the same habit', async () => {
+    await lose();
+    await press(copy.nav.back);
+    await press('6 a week');
+    await fireEvent(screen.getByRole('switch', { name: copy.habit.reminder }), 'valueChange', false);
+    await press(t.create);
+    await press(copy.seal.tap);
+    expect(api.mock.calls).toEqual([
+      ['sendHabitOffer', { habitId: 'made', seenOfferId: 'o1', target: 6, cue: words.cue, favour: { id: 'f1' } }],
+      ['updateHabit', { habitId: 'made', reminderTime: null }],
+    ]);
+    await sealed();
+  });
+  test('new words go to the same habit, also when their answer gets lost too', async () => {
+    await lose();
+    await press(copy.nav.back); await press(copy.nav.back);
+    await press('read 10 pages');
+    await type('read 5 pages');
+    await press(t.fold);
+    await toSeal();
+    api.mockImplementationOnce(async () => { world.habits = [{ ...made, what: 'read 5 pages' }]; throw new ApiFailure('network', ''); });
+    await press(copy.seal.tap);
+    await press(copy.seal.tap);
+    expect(api.mock.calls.map(([action, p]) => [action, p.habitId, p.what])).toEqual([['updateHabit', 'made', 'read 5 pages'], ['updateHabit', 'made', 'read 5 pages']]);
+    await sealed();
+  });
+  test('your partner answered it meanwhile: nothing of theirs is replaced unseen', async () => {
+    await lose();
+    world.habitOffers = [habitOfferRow({ id: 'o2', habit_id: 'made', from_user: SAM, target: 3 })];
+    await press(copy.nav.back);
+    await press('6 a week');
+    await press(t.create);
+    await press(copy.seal.tap);
+    expect(api).not.toHaveBeenCalled();
+    expect(screen.getByText(copy.errors.changed)).toBeTruthy();
+  });
+});
+test('while your new couple loads, what was typed and where you are stay', async () => {
+  const r = await open();
+  await press(t.define);
+  await type('water the plants');
+  world.loading = ['habits', 'weeks', 'dreams', 'habitOffers', 'favours'];
+  await r.rerender(<Providers><HabitNew /></Providers>);
+  world.loading = [];
+  world.partner = null;
+  await r.rerender(<Providers><HabitNew /></Providers>);
+  expect(input().props.value).toBe('water the plants');
 });

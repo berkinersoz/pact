@@ -176,6 +176,7 @@ export const copy = {
     already: 'That one is already on the menu.',
   },
   today: {
+    faces: (partner: string | null) => (partner ? `You and ${partner}. Opens Us` : 'You. Opens Us'),
     newHabit: 'New habit',
     habits: 'Your habits',
     collapse: 'Collapse',

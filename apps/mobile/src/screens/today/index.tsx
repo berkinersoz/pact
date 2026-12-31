@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../copy';
-import { dayAt, lastOpenWeek, placesLeft, weekStrip } from '../../habitView';
+import { partnerName, dayAt, lastOpenWeek, placesLeft, weekStrip } from '../../habitView';
 import { weekEnd } from '@pact/core';
 import { Icon } from '../../ui/Icon';
 import { LoadFailed } from '../../ui/LoadFailed';
@@ -42,7 +42,7 @@ export function Today() {
   return (
     <View style={styles.all}>
       <Screen tab>
-        <Header alone={!world.partner} onNew={addHabit} />
+        <Header partner={world.partner && partnerName(world)} onUs={() => router.navigate('/(tabs)/us' as never)} onNew={addHabit} />
         <DateStrip days={weekStrip(world)} onOpen={openDay} />
         {stale && <Offline message={t.offline} />}
         {last && until && (

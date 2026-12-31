@@ -41,6 +41,7 @@ export function HabitDetail({ id }: { id: string }) {
 
 function Detail({ world, habit }: { world: HabitWorld; habit: HabitRow }) {
   const router = useRouter();
+  const toEdit = () => router.push((theirs ? `/habit/answer?id=${habit.id}` : `/habit/edit?id=${habit.id}`) as never);
   const p = useTheme();
   const roomy = useRoomy();
   const name = partnerName(world);
@@ -55,7 +56,7 @@ function Detail({ world, habit }: { world: HabitWorld; habit: HabitRow }) {
     : now?.waiting?.line ?? now?.half ?? null;
   return (
     <Screen middle={<View style={styles.face}><Face who="you" size={42} /></View>} onClose={() => router.back()}
-      end={<Button kind="pill" label={t.edit} onPress={() => router.push((theirs ? `/habit/answer?id=${habit.id}` : `/habit/edit?id=${habit.id}`) as never)} />}>
+      end={<Button kind="pill" label={t.edit} onPress={toEdit} />}>
       <View style={styles.words}>
         <Sentence parts={promiseParts(habit)} size="heading" />
         <Text variant="bodyStrong">{copy.habit.anyDays(habit.target)}</Text>
@@ -67,9 +68,10 @@ function Detail({ world, habit }: { world: HabitWorld; habit: HabitRow }) {
         <View style={[...box, styles.row]}>
           <View style={styles.grow}>
             <Text variant="bodyStrong">{copy.habit.ifSlips}</Text>
-            <Text variant="body" tone="muted">{copy.habit.gets(name, inSentence(favour.title))}</Text>
+            <Text variant="body" tone="muted">{favour.removed_by ? copy.errors.favour_not_active : copy.habit.gets(name, inSentence(favour.title))}</Text>
           </View>
-          <Button kind="pill" label={t.openJar} onPress={() => router.dismissTo('/(tabs)/jar' as never)} />
+          {favour.removed_by ? <Button kind="pill" label={copy.habit.change} a11yLabel={copy.habit.changeFavour} onPress={toEdit} />
+            : <Button kind="pill" label={t.openJar} onPress={() => router.dismissTo('/(tabs)/jar' as never)} />}
         </View>
       )}
     </Screen>

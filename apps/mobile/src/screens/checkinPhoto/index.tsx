@@ -10,6 +10,7 @@ import { weekdayOf } from '../../schedule';
 import { uploadProof } from '../../uploadProof';
 import { useCheckIn } from '../../useCheckIn';
 import { useHabitWorld } from '../../useHabitWorld';
+import { useMounted } from '../../useMounted';
 import { usePhotoChoice } from '../../usePhotoChoice';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -32,6 +33,7 @@ export function CheckinPhoto({ id, date }: { id: string; date: string }) {
   const [uri, setUri] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const mounted = useMounted();
   const uploaded = useRef<{ uri: string; path: string } | null>(null);
   const choice = usePhotoChoice((next) => { setProblem(null); setUri(next); });
   const h = world && myHabits(world, date).find((x) => x.id === id);
@@ -50,6 +52,7 @@ export function CheckinPhoto({ id, date }: { id: string; date: string }) {
     try {
       if (uploaded.current?.uri !== uri) uploaded.current = { uri, path: await uploadProof(world.couple.id, world.userId, uri) };
       const said = await save({ id }, date, uploaded.current.path);
+      if (!mounted.current) return;
       if (said) setProblem(said); else close();
     } catch {
       setProblem(copy.photo.failed);

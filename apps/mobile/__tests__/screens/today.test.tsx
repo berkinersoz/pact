@@ -269,3 +269,8 @@ describe('the Dream', () => {
     await go(/^A weekend in Lisbon, .*Sam/);
   });
 });
+test('your faces open Us', async () => {
+  await render(<Providers><Today /></Providers>);
+  await press(copy.today.faces('Sam'));
+  expect(mockRouter.navigate).toHaveBeenCalledWith('/(tabs)/us');
+});
