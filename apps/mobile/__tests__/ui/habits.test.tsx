@@ -17,11 +17,11 @@ const habit = (id: string, over: Partial<HabitView> = {}): HabitView =>
   ({ id, name: `Habit ${id}`, who: 'someone who keeps going', count: 1, target: 3, doneToday: false, ...over });
 const three = [habit('a'), habit('b'), habit('c')];
 
-const onIndex = jest.fn(), onDone = jest.fn(), onUndo = jest.fn(), onTakeBack = jest.fn();
+const onIndex = jest.fn(), onDone = jest.fn(), onUndo = jest.fn(), onTakeBack = jest.fn(), onOpen = jest.fn(), onPhoto = jest.fn();
 beforeEach(() => jest.clearAllMocks());
 const carousel = (habits: HabitView[], index: number) => (
   <GestureHandlerRootView>
-    <HabitCarousel habits={habits} index={index} onIndex={onIndex} onDone={onDone} onUndo={onUndo} onTakeBack={onTakeBack} />
+    <HabitCarousel habits={habits} index={index} onIndex={onIndex} onDone={onDone} onUndo={onUndo} onTakeBack={onTakeBack} onOpen={onOpen} onPhoto={onPhoto} />
   </GestureHandlerRootView>
 );
 const scroll = () => screen.getByTestId('carousel');
@@ -76,7 +76,7 @@ describe('HabitCarousel', () => {
       handlers.onStart!({});
       await new Promise((r) => setTimeout(r, 20));
     });
-    expect(onDone.mock.calls).toEqual([['b']]);
+    expect(onDone.mock.calls).toEqual([['b', { x: 195, y: 422, size: 286 }]]);
   });
   test('tapping a neighbour goes to it', async () => {
     await render(carousel(three, 1));
@@ -177,22 +177,72 @@ test('going to a neighbour leaves the scroll to slide there by itself', async ()
   expect(scroll().props.contentOffset).toEqual(contentOffset);
 });
 
+describe('opening and photos', () => {
+  test('a tap on a seal opens it, whatever its state', async () => {
+    await render(carousel([habit('a')], 0));
+    await act(async () => { (getByGestureTestId('tap') as unknown as { handlers: Record<string, (...a: unknown[]) => void> }).handlers.onEnd!({}, true); await new Promise((r) => setTimeout(r, 20)); });
+    await fireEvent(screen.getByRole('button', { name: /Double-tap/ }), 'accessibilityAction', { nativeEvent: { actionName: 'details' } });
+    await screen.rerender(carousel([habit('b', { doneToday: true })], 0));
+    await fireEvent.press(screen.getByRole('button', { name: 'Habit b, Done for today. Open details' }));
+    await screen.rerender(carousel([habit('c', { waiting: { line: 'Resting', detail: 'x', action: 'Pick it up' } })], 0));
+    await fireEvent.press(screen.getByRole('button', { name: 'Habit c, Resting. Open details' }));
+    expect(onOpen.mock.calls).toEqual([['a'], ['a'], ['b'], ['c']]);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+  test('the hold says where the seal is', async () => {
+    await render(carousel([habit('a')], 0));
+    const { handlers } = getByGestureTestId('hold') as unknown as { handlers: Record<string, (...a: unknown[]) => void> };
+    await act(async () => { handlers.onBegin!({}); handlers.onStart!({ absoluteX: 200, absoluteY: 400, x: 100, y: 143 }); await new Promise((r) => setTimeout(r, 20)); });
+    expect(onDone.mock.calls).toEqual([['a', { x: 243, y: 400, size: 286 }]]);
+  });
+  test('a camera beside Undo, named after what it does', async () => {
+    await render(carousel([habit('a', { doneToday: true })], 0));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a photo: Habit a' }));
+    expect(onPhoto.mock.calls).toEqual([['a']]);
+    await screen.rerender(carousel([habit('a', { doneToday: true, photoPath: 'p' })], 0));
+    expect(screen.getByRole('button', { name: 'See the photo: Habit a' })).toBeTruthy();
+  });
+  test('half an outline on every seal with one half, also the one you can hold', async () => {
+    const outlines = () => screen.queryAllByTestId('half-outline', hidden).length;
+    await render(carousel([habit('a', { state: 'alone', half: 'Your half is sealed' }), habit('b', { state: 'sealed' })], 0));
+    expect(outlines()).toBe(1);
+    expect(screen.getAllByText('Your half is sealed', hidden)).toHaveLength(2);
+    expect(screen.queryAllByText('so that I can become', hidden)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /Double-tap/ })).toBeTruthy();
+  });
+});
+
 describe('HabitRow', () => {
+  test('the words open it, and a row with one half says so', async () => {
+    await render(<HabitRow habit={habit('a', { half: 'Your half is sealed' })} onDone={onDone} onUndo={onUndo} onOpen={onOpen} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Habit a, 1 of 3 this week. Your half is sealed. Open details' }));
+    expect(onOpen.mock.calls).toEqual([['a']]);
+    expect(screen.getByRole('button', { name: 'Mark done: Habit a' })).toBeTruthy();
+  });
+  test('one that waits has its own button and no plus', async () => {
+    const waiting = { line: "Waiting for Sam's half", detail: 'It starts when Sam seals it', action: 'Take it back' };
+    await render(<HabitRow habit={habit('a', { waiting })} onDone={onDone} onUndo={onUndo} onOpen={onOpen} onTakeBack={onTakeBack} />);
+    expect(screen.getByText(waiting.detail)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Mark done/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Take it back' }));
+    expect(onTakeBack.mock.calls).toEqual([['a']]);
+  });
+
   test('open: plus marks it done', async () => {
-    await render(<HabitRow habit={habit('a')} onToggle={onDone} />);
+    await render(<HabitRow habit={habit('a')} onDone={onDone} onUndo={onUndo} onOpen={onOpen} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Mark done: Habit a' }));
     expect(onDone.mock.calls).toEqual([['a']]);
     expect(flat(screen.getByText('Habit a')).textDecorationLine).not.toBe('line-through');
   });
   test('done: undo, and the name is struck through', async () => {
-    await render(<HabitRow habit={habit('a', { doneToday: true })} onToggle={onUndo} />);
+    await render(<HabitRow habit={habit('a', { doneToday: true })} onDone={onDone} onUndo={onUndo} onOpen={onOpen} onPhoto={onPhoto} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Undo: Habit a' }));
     expect(onUndo.mock.calls).toEqual([['a']]);
     expect(flat(screen.getByText('Habit a')).textDecorationLine).toBe('line-through');
   });
   test('a long name gets the room it needs', async () => {
     const name = 'Practise the piano before breakfast time';
-    await render(<HabitRow habit={habit('a', { name })} onToggle={onDone} />);
+    await render(<HabitRow habit={habit('a', { name })} onDone={onDone} onUndo={onUndo} onOpen={onOpen} />);
     const row = flat(screen.getByTestId('habit-row'));
     expect(row.minHeight).toBe(96);
     expect(row.height).toBeUndefined();

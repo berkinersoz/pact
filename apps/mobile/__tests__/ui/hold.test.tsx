@@ -67,6 +67,18 @@ test('a full hold is done once', async () => {
   expect(done).toHaveBeenCalledTimes(1);
 });
 
+test('a tap opens, and a hold let go early does nothing', async () => {
+  const open = jest.fn();
+  await render(<GestureHandlerRootView><HoldSeal size={286} label="x" onDone={done} onOpen={open}>{() => null}</HoldSeal></GestureHandlerRootView>);
+  const tap = getByGestureTestId('tap') as unknown as { config: Record<string, unknown>; handlers: Record<string, (...a: unknown[]) => void> };
+  expect(tap.config).toMatchObject({ maxDurationMs: 250, maxDist: motion.holdSlop });
+  await report('begin', 'cancelled');
+  expect(open).not.toHaveBeenCalled();
+  await act(async () => { tap.handlers.onEnd!({}, false); tap.handlers.onEnd!({}, true); jest.advanceTimersByTime(20); });
+  expect(open).toHaveBeenCalledTimes(1);
+  expect(done).not.toHaveBeenCalled();
+});
+
 test('letting go early or moving sideways does nothing', async () => {
   await render(seal());
   await report('begin', 'cancelled');

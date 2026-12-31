@@ -244,7 +244,7 @@ function Habits() {
     <Section title="Habits" wide>
       {fit && <HabitCarousel habits={habits} index={index} onIndex={setIndex} onDone={(id) => set(id, true)} onUndo={(id) => set(id, false)} onTakeBack={nothing} />}
       <View style={[styles.margin, styles.tight]}>
-        {habits.map((h) => <HabitRow key={h.id} habit={h} onToggle={() => set(h.id, !h.doneToday)} />)}
+        {habits.map((h) => <HabitRow key={h.id} habit={h} onDone={(id) => set(id, true)} onUndo={(id) => set(id, false)} />)}
       </View>
     </Section>
   );
