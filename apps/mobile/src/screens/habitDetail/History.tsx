@@ -10,8 +10,8 @@ import { type, useTheme } from '../../ui/theme';
 const WEEKS = 12, STEP = 24, LEFT = 22, TOP = 24, CELL = 20;
 const { width, height } = { width: LEFT + WEEKS * STEP, height: TOP + 7 * STEP };
 
-/** A square for each day, a column for each week. Days ahead are left out. */
-export function History({ grid, done, today }: { grid: ReturnType<typeof habitGrid>; done: string[]; today: string }) {
+/** A square for each day, a column for each week. Days before it began and days ahead are left out. */
+export function History({ grid, done, began, today }: { grid: ReturnType<typeof habitGrid>; done: string[]; began: string; today: string }) {
   const p = useTheme();
   const amber = useSvgId('days');
   const count = done.length;
@@ -23,8 +23,8 @@ export function History({ grid, done, today }: { grid: ReturnType<typeof habitGr
         {grid.map((week, i) => (
           <G key={week.days[0]} x={LEFT + i * STEP}>
             {week.month && <SvgText {...type.small} x={0} y={14} fill={p.muted}>{sayShortMonth(week.days[0]!)}</SvgText>}
-            {week.days.map((d, j) => d <= today && (
-              <Rect key={d} testID={done.includes(d) ? 'day-done' : 'day'} y={TOP + j * STEP} width={CELL} height={CELL} rx={7} fill={done.includes(d) ? `url(#${amber})` : p.ringOff} />
+            {week.days.map((d, j) => d >= began && d <= today && (
+              <Rect key={d} testID={done.includes(d) ? 'day-done' : 'day'} y={TOP + j * STEP} width={CELL} height={CELL} rx={7} fill={done.includes(d) ? `url(#${amber})` : p.field} />
             ))}
           </G>
         ))}

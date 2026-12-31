@@ -90,7 +90,7 @@ function Past({ world, habit, began, count, target, box, roomy }: PastProps) {
         <Text variant="bodyStrong">{t.total}</Text>
         <Text variant="body" tone="muted">{t.since(sayLongDay(began, world.today))}</Text>
         <Text variant="display">{String(h.total)}</Text>
-        <History grid={grid} done={h.days} today={world.today} />
+        <History grid={grid} done={h.days} began={began} today={world.today} />
       </View>
       <View style={[box, styles.pair, { flexDirection: roomy ? 'row' : 'column' }]}>
         <Fact label={t.thisWeek} value={t.of(count, target)} />

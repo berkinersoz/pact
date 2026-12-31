@@ -74,3 +74,10 @@ test('with nothing left to show it says so', async () => {
   await render(ui());
   expect(screen.getByText(t.none)).toBeTruthy();
 });
+
+test('a habit that has no check-ins yet does not count to zero', async () => {
+  world.history = { total: 0, days: [], kept: 0, weeks: 0 };
+  await render(ui());
+  expect(screen.queryByText(/so far$/)).toBeNull();
+  expect(screen.getByText('4x a week')).toBeTruthy();
+});

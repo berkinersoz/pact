@@ -57,6 +57,8 @@ test('alone: no favour and no Jar; a first week has no numbers', async () => {
   world.history = { total: 0, days: [], kept: 0, weeks: 0 };
   await open();
   expect(screen.getByLabelText(`Weeks kept: ${t.firstWeek}`)).toBeTruthy();
+  // Monday to Wednesday were before it began.
+  expect(screen.getAllByTestId('day', { includeHiddenElements: true })).toHaveLength(1);
   nothing(t.openJar);
 });
 test('a change on its way can be taken back', async () => {

@@ -101,7 +101,7 @@ function Card({ habit, name, partner, menu, favour, open, busy, onOpen, onFavour
   return (
     <View style={[styles.card, { backgroundColor: p.surface, borderColor: p.line }]}>
       <Text variant="heading">{habitName(habit)}</Text>
-      <Text variant="small" tone="muted">{total === undefined ? copy.habit.timesX(habit.target) : t.soFar(habit.target, total)}</Text>
+      <Text variant="small" tone="muted">{!total ? copy.habit.timesX(habit.target) : t.soFar(habit.target, total)}</Text>
       <View style={[styles.favour, { borderColor: p.line }]}>
         <View style={styles.words}>
           <Text variant="smallStrong">{t.gets(name)}</Text>
