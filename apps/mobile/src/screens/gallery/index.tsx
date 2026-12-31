@@ -26,6 +26,8 @@ import { MemoryCard } from '../../ui/MemoryCard';
 import { NightScreen } from '../../ui/NightScreen';
 import { Offline } from '../../ui/Offline';
 import { PhotoFrame } from '../../ui/PhotoFrame';
+import { PicturePicker } from '../../ui/PicturePicker';
+import { PlacePhoto } from '../../ui/PlacePhoto';
 import { Postcard } from '../../ui/Postcard';
 import { Seal } from '../../ui/Seal';
 import { Segmented } from '../../ui/Segmented';
@@ -306,6 +308,9 @@ function Dream() {
         </View>
         <Steps at={2} of={4} />
         <CountingHabits busy={null} onToggle={nothing} habits={sampleHabits} />
+        <PicturePicker picture={{ kind: 'postcard', postcard: 'dinner' }} onPhoto={nothing} onPostcard={nothing}
+          photo={{ choose: async () => {}, denied: false, problem: null }} />
+        <PlacePhoto photo={{ kind: 'photo', uri: samplePhoto, ...spot }} partner="Sam" onChange={({ x, y, zoom }) => setSpot({ x, y, zoom })} onAnother={nothing} />
         <PhotoFrame uri={samplePhoto} {...spot} zoomLabel="Zoom" onChange={setSpot} />
         <StepReceipt step={2} dates="Dec 21 to 27" you="7 of 7" partner={{ name: 'Sam', count: '8 of 8' }} best="the long Sunday walk" />
       </View>

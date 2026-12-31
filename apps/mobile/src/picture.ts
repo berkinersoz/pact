@@ -9,6 +9,7 @@ export type PicturePayload = { kind: 'postcard'; postcard: string } | { kind: 'p
 
 /** A picture being chosen. A photo has a `path` once it is stored, and only then. */
 export type ChosenPicture = { kind: 'postcard'; postcard: string } | { kind: 'photo'; uri: string; path?: string; x: number; y: number; zoom: number };
+export type ChosenPhoto = Extract<ChosenPicture, { kind: 'photo' }>;
 
 const spotOf = (r: PictureColumns) => ({ x: r.photo_x ?? 0.5, y: r.photo_y ?? 0.5, zoom: r.photo_zoom ?? 1 });
 

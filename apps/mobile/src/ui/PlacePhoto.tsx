@@ -1,12 +1,11 @@
 import { StyleSheet, View } from 'react-native';
-import { copy } from '../../copy';
-import type { ChosenPicture } from '../../picture';
-import { Button } from '../../ui/Button';
-import { PhotoFrame } from '../../ui/PhotoFrame';
-import { Text } from '../../ui/Text';
+import { copy } from '../copy';
+import type { ChosenPhoto } from '../picture';
+import { Button } from './Button';
+import { PhotoFrame } from './PhotoFrame';
+import { Text } from './Text';
 
 const t = copy.dreamNew;
-export type ChosenPhoto = Extract<ChosenPicture, { kind: 'photo' }>;
 
 /** Drag and zoom your photo until it sits well in the frame on the path. */
 export function PlacePhoto({ photo, partner, onChange, onAnother }: { photo: ChosenPhoto; partner: string | null; onChange: (photo: ChosenPhoto) => void; onAnother: () => void }) {

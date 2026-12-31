@@ -5,11 +5,13 @@ import { copy } from '../../copy';
 import { sayDay } from '../../dates';
 import { arrival } from '../../dreamView';
 import { errorMessage } from '../../errors';
-import { useStoredPicture, type PicturePayload } from '../../picture';
+import { useStoredPicture, type ChosenPhoto, type PicturePayload } from '../../picture';
 import { useApiMutation } from '../../queries';
 import { Button } from '../../ui/Button';
 import { LoadFailed } from '../../ui/LoadFailed';
 import { Loading } from '../../ui/Loading';
+import { PhotoProblem } from '../../ui/PicturePicker';
+import { PlacePhoto } from '../../ui/PlacePhoto';
 import { Screen } from '../../ui/Screen';
 import { Steps } from '../../ui/Steps';
 import { canCount, useCountingToggle } from '../../useCountingToggle';
@@ -18,8 +20,7 @@ import { usePhotoChoice } from '../../usePhotoChoice';
 import { Counting } from './Counting';
 import { blank, withPhoto } from './draft';
 import { HowFar } from './HowFar';
-import { Name, PhotoProblem } from './Name';
-import { PlacePhoto, type ChosenPhoto } from './PlacePhoto';
+import { Name } from './Name';
 import { Sign } from './Sign';
 
 const t = copy.dreamNew;
@@ -92,7 +93,8 @@ function Flow({ world }: { world: DreamWorld }) {
   return (
     <Screen onBack={at > 0 && !sending.sent ? () => { if (!sending.busy) go(-1); } : undefined} onClose={at === 0 ? () => router.back() : undefined}
       middle={<Steps at={at + 1} of={parts.length} />} footer={footer}>
-      {parts[at] === 'name' && <Name draft={draft} onChange={setDraft} photo={{ ...photo, choose: async () => { if (draft.picture?.kind === 'photo') setPlacing(draft.picture); else await photo.choose(); } }} />}
+      {parts[at] === 'name' && <Name draft={draft} onChange={setDraft} photo={photo}
+        onPhoto={() => { if (draft.picture?.kind === 'photo') setPlacing(draft.picture); else void photo.choose(); }} />}
       {parts[at] === 'steps' && <HowFar draft={draft} arrives={arrives} onChange={(steps) => setDraft({ ...draft, steps })} />}
       {parts[at] === 'counting' && <Counting habits={mine} partner={partner!} counting={counting} />}
       {parts[at] === 'sign' && (
