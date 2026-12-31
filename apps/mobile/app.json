@@ -35,7 +35,11 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-image-picker", { "photosPermission": "Pact uses your photos so you can add proof to a check-in." }],
+      ["expo-image-picker", {
+        "photosPermission": "Pact uses your photos for your Dream and your check-ins.",
+        "cameraPermission": "Pact uses your camera to take photos for your Dream and your check-ins.",
+        "microphonePermission": false
+      }],
       [
         "expo-splash-screen",
         {

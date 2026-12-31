@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 const clients = new Set<QueryClient>();
 
@@ -8,7 +9,7 @@ const clients = new Set<QueryClient>();
 export function Providers({ children, client }: { children: ReactNode; client?: QueryClient }) {
   const c = client ?? new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } } });
   clients.add(c);
-  return <QueryClientProvider client={c}>{children}</QueryClientProvider>;
+  return <GestureHandlerRootView><QueryClientProvider client={c}>{children}</QueryClientProvider></GestureHandlerRootView>;
 }
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));

@@ -3,7 +3,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSession } from '../src/auth';
@@ -11,7 +11,10 @@ import { useCouple, useMe, usePairedSeen, usePendingInvite } from '../src/querie
 import { guardRedirect, type EntryState } from '../src/routing';
 import { useAppFonts } from '../src/ui/fonts';
 import { LoadFailed } from '../src/ui/LoadFailed';
-import { useTheme } from '../src/ui/theme';
+import { radius, useTheme } from '../src/ui/theme';
+
+/** Short tasks over a tab, in the system's own sheet. */
+const sheet = { presentation: 'formSheet', sheetGrabberVisible: true, sheetAllowedDetents: [0.65, 1], sheetCornerRadius: radius.sheet } satisfies ComponentProps<typeof Stack.Screen>['options'];
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -89,7 +92,9 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
+        {['dream/list', 'dream/counting'].map((name) => <Stack.Screen key={name} name={name} options={sheet} />)}
+      </Stack>
       {failed && (
         <View style={StyleSheet.absoluteFill}>
           <LoadFailed onRetry={() => { void me.refetch(); void couple.refetch(); void pending.refetch(); }} />

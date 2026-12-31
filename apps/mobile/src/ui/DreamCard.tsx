@@ -20,7 +20,8 @@ type DreamCardProps = {
   steps: number;
   taken: number;
   picture: Picture;
-  onPress: () => void;
+  /** Without it the card is only a picture. */
+  onPress?: () => void;
 };
 
 export function DreamCard({ label, line, steps, taken, picture, onPress }: DreamCardProps) {
@@ -34,7 +35,7 @@ export function DreamCard({ label, line, steps, taken, picture, onPress }: Dream
   const spots = cardSpots(steps);
   const here = spots[Math.min(taken, steps - 1)]!;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} {...press}>
+    <Pressable accessibilityRole={onPress ? 'button' : 'image'} accessibilityLabel={label} disabled={!onPress} onPress={onPress} {...press}>
       <Animated.View style={[styles.card, { backgroundColor: p.plum, boxShadow: shadow(p) }, style]}>
         <View style={{ height: CARD.height * k }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} {...unread}>
           <SvgXml xml={xml} width={width} height={CARD.height * k} />
@@ -63,7 +64,7 @@ export function DreamCard({ label, line, steps, taken, picture, onPress }: Dream
         </View>
         <View style={styles.line}>
           <View style={styles.words}>{line}</View>
-          <Icon name="next" color={p.onNight} />
+          {onPress && <Icon name="next" color={p.onNight} />}
         </View>
       </Animated.View>
     </Pressable>

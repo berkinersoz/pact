@@ -50,6 +50,8 @@ const routes = {
   'onboarding/join': screenStub('join'),
   'onboarding/invite': screenStub('invite-screen'),
   'onboarding/paired': screenStub('paired'),
+  'dream/list': screenStub('list'),
+  'dream/counting': screenStub('counting'),
   '(tabs)/today': screenStub('today'),
 };
 

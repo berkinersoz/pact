@@ -6,9 +6,12 @@ import { artFor } from '../../ui/art/favourArt';
 import { BlankInput } from '../../ui/BlankInput';
 import { Button } from '../../ui/Button';
 import { sealsFit } from '../../ui/carousel';
+import type { HabitRow as HabitRecord } from '../../types';
 import { ChoicePair } from '../../ui/ChoicePair';
 import { Chip } from '../../ui/Chip';
 import { DaySeal } from '../../ui/DaySeal';
+import { CountingHabits } from '../../ui/CountingHabits';
+import { Steps } from '../../ui/Steps';
 import { DreamCard } from '../../ui/DreamCard';
 import { DreamPath, type Picture } from '../../ui/DreamPath';
 import { Empty } from '../../ui/Empty';
@@ -267,6 +270,11 @@ function Week() {
   );
 }
 
+const sampleHabits: HabitRecord[] = [{
+  id: 'h1', couple_id: 'c1', user_id: 'u1', what: 'go for a run', cue: '', identity: '', target: 3, favour_id: null, reminder_time: null,
+  counts_toward_dream: true, status: 'active', sealed: true, active_from: null, ended_on: null, created_at: '',
+}];
+
 function Dream() {
   const [which, setWhich] = useState('lisbon');
   const [steps, setSteps] = useState(8);
@@ -296,6 +304,8 @@ function Dream() {
             </View>
           ))}
         </View>
+        <Steps at={2} of={4} />
+        <CountingHabits busy={null} onToggle={nothing} habits={sampleHabits} />
         <PhotoFrame uri={samplePhoto} {...spot} zoomLabel="Zoom" onChange={setSpot} />
         <StepReceipt step={2} dates="Dec 21 to 27" you="7 of 7" partner={{ name: 'Sam', count: '8 of 8' }} best="the long Sunday walk" />
       </View>
