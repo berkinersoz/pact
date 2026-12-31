@@ -224,6 +224,13 @@ describe('your partner’s requests', () => {
     await open();
     await goes('Sam made a promise. Seal your half. 1 more after this', '/habit/answer?id=s');
   });
+  test('habits your partner has not seen come first, and can still be done', async () => {
+    world.habits = [habitRow({ sealed: false, favour_id: null })];
+    world.habitOffers = [];
+    await open();
+    await goes('Show Sam your habits. Pick a favour for each one', '/habit/show');
+    expect(getByGestureTestId('hold')).toBeTruthy();
+  });
   test('an idea for one of yours', async () => {
     world.habits = [waiting];
     world.habitOffers = [habitOfferRow({ habit_id: 'w', from_user: SAM }), habitOfferRow({ id: 'x0', habit_id: 'w', status: 'answered', sent_at: '2026-11-30T10:00:00Z' })];

@@ -2,8 +2,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
+import { unshown } from '../../habitView';
 import { markPairedSeen } from '../../pairedSeen';
-import { queryKeys, useCouple } from '../../queries';
+import { queryKeys, useCouple, useHabitOffers, useHabits, useMe } from '../../queries';
 import { Button } from '../../ui/Button';
 import { Face } from '../../ui/Face';
 import { NightMoment } from '../../ui/NightMoment';
@@ -17,18 +18,22 @@ export function Paired() {
   const router = useRouter();
   const client = useQueryClient();
   const couple = useCouple().data;
-  const leave = async (toDream: boolean) => {
+  const name = couple?.partner?.display_name ?? copy.partner;
+  const habits = useHabits().data, habitOffers = useHabitOffers().data, userId = useMe().data?.userId;
+  // Habits begun alone come before the Dream.
+  const show = !!habits && !!habitOffers && !!userId && unshown({ habits, habitOffers, userId }).length > 0;
+  const leave = async (next: '/dream/new' | '/habit/show' | null) => {
     if (couple) {
       const id = couple.couple.id;
       // If the phone can't keep it, the worst is seeing this once more.
       await markPairedSeen(id).catch(() => {});
       client.setQueryData([...queryKeys.pairedSeen, id], true);
     }
-    router.dismissTo((toDream ? '/(tabs)/dream' : '/(tabs)/today') as never);
-    if (toDream) router.push('/dream/new' as never);
+    router.dismissTo((next === '/dream/new' ? '/(tabs)/dream' : '/(tabs)/today') as never);
+    if (next) router.push(next as never);
   };
   return (
-    <NightMoment title={t.title} heading={t.heading(couple?.partner?.display_name ?? copy.partner)} line={t.line}
+    <NightMoment title={t.title} heading={t.heading(name)} line={show ? t.habitsLine : t.line}
       art={
         <HalfRing you partner size={260}>
           <View style={styles.faces}>
@@ -39,8 +44,8 @@ export function Paired() {
       }
       actions={
         <>
-          <Button label={t.dream} kind="onNight" onPress={() => void leave(true)} />
-          <Button label={t.later} kind="dark" onPress={() => void leave(false)} />
+          <Button label={show ? copy.habitShow.heading(name) : t.dream} kind="onNight" onPress={() => void leave(show ? '/habit/show' : '/dream/new')} />
+          <Button label={t.later} kind="dark" onPress={() => void leave(null)} />
         </>
       } />
   );

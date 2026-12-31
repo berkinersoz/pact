@@ -69,6 +69,10 @@ export function myHabits(w: HabitWorld, on: string = w.today): HabitView[] {
   });
 }
 
+/** Habits you began before your partner joined, and haven't asked them to seal. */
+export const unshown = (w: Pick<HabitWorld, 'habits' | 'habitOffers' | 'userId'>): HabitRow[] =>
+  w.habits.filter((h) => h.user_id === w.userId && h.status === 'active' && !h.sealed && !openOffer(w, h.id));
+
 /** The day the next week begins: 'Monday'. New numbers and favours hold from then. */
 export const nextWeekDay = (w: HabitWorld): string =>
   dayName(dayAfter(weekEnd(weekOf(w.weeks, w.today)?.week_start ?? weekStartNow(w.couple, w.weeks, w.today)))).name;
