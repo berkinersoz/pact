@@ -32,6 +32,7 @@ export const queriesWith = (actual: object) => ({
   useMe: q('me', () => ({ userId: ME, email: world.email, member: world.me })),
   useCouple: q('couple', () => world.couple && { couple: world.couple, partner: world.partner, members: [world.me, world.partner].filter(Boolean) }),
   useDreams: q('dreams', () => world.dreams),
+  useFreshDreams: () => async () => world.dreams,
   useHabits: q('habits', () => world.habits),
   useWeeks: q('weeks', () => world.weeks),
   useLeftPartner: q('left', () => world.left),

@@ -55,6 +55,15 @@ test('with favours in it: a tap reads the next one', async () => {
   expect(screen.getByText('From you')).toBeTruthy();
 });
 
+test('three taps read all three', async () => {
+  world.jar = ['One', 'Two', 'Three'].map((title, i) => jarRow({ id: `j${i}`, favour: { title } }));
+  await open();
+  for (const next of ['Two', 'Three', 'One']) {
+    await press(t.holds(3));
+    expect(screen.getByRole('text', { name: next })).toBeTruthy();
+  }
+});
+
 test('not loaded', async () => {
   world.loading = ['jar'];
   world.failing = ['jar'];

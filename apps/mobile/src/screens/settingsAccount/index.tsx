@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
 import { errorMessage } from '../../errors';
 import { useApiMutation, useCouple, useMe } from '../../queries';
-import { supabase } from '../../supabase';
+import { signOut } from '../../signOut';
 import { togetherSince } from '../../together';
 import { Button } from '../../ui/Button';
 import { Face } from '../../ui/Face';
@@ -52,7 +52,7 @@ export function SettingsAccount() {
       )}
       <Group>
         {me.data?.email && <Row label={t.email} value={me.data.email} />}
-        <Row label={t.signOut} onPress={() => { supabase.auth.signOut().catch(() => {}); }} />
+        <Row label={t.signOut} onPress={() => { void signOut(); }} />
       </Group>
       <Group>
         {partner && <Row label={t.leave(partner.display_name)} tone="danger" onPress={() => router.push('/settings/leave' as never)} />}

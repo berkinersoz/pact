@@ -7,7 +7,8 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSession } from '../src/auth';
-import { useCouple, useMe, usePairedSeen, usePendingInvite } from '../src/queries';
+import { clearPendingInvite } from '../src/invite';
+import { queryKeys, useCouple, useMe, usePairedSeen, usePendingInvite } from '../src/queries';
 import { guardRedirect, type EntryState } from '../src/routing';
 import { useAppFonts } from '../src/ui/fonts';
 import { LoadFailed } from '../src/ui/LoadFailed';
@@ -66,19 +67,25 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
       state = { session: false, inCouple: false, hasPartner: false, pairedSeen: false, pendingInvite: null };
     } else if (
       // me.data must be this session's user, not rows cached before a sign-in.
-      me.isSuccess && me.data?.userId === userId && pending.isSuccess && (!inCouple || couple.isSuccess) &&
-      (!hasPartner || seen.isSuccess)
+      // What was read once stays good when a later refresh fails.
+      me.data?.userId === userId && pending.data !== undefined && (!inCouple || couple.data !== undefined) &&
+      (!hasPartner || seen.data !== undefined)
     ) {
       state = { session: true, inCouple, hasPartner, pairedSeen: seen.data ?? false, pendingInvite: pending.data ?? null };
     }
   }
 
-  const failed = !!session && (me.isError || couple.isError || pending.isError);
+  const failed = !!session && !state && (me.isError || couple.isError || pending.isError);
   const ready = !!state || failed || (!loading && !session);
 
   const segments = useSegments();
   const router = useRouter();
   const target = guardRedirect(state, segments);
+  // With a partner an invite has no use left. Kept, it would open the join page the day one of you leaves.
+  const unneeded = !!state?.hasPartner && state.pendingInvite !== null;
+  useEffect(() => {
+    if (unneeded) clearPendingInvite().then(() => client.invalidateQueries({ queryKey: queryKeys.pendingInvite })).catch(() => {});
+  }, [unneeded, client]);
   useEffect(() => {
     if (ready && fontsReady) SplashScreen.hideAsync().catch(() => {});
   }, [ready, fontsReady]);

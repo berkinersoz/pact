@@ -110,7 +110,8 @@ describe('account', () => {
     await press(t.saveName);
     expect(api).toHaveBeenCalledWith('updateMe', { displayName: 'Alexis' });
     await press(t.signOut);
-    expect(supabase.auth.signOut).toHaveBeenCalled();
+    // Only this phone, which also works without a connection.
+    expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
   test('alone there is nobody to leave, but the account can go', async () => {
     world.partner = null;
@@ -150,7 +151,7 @@ describe('deleting', () => {
     expect(button(t.removeNow)).toBeDisabled();
     await type('DELETE');
     await press(t.removeNow);
-    await waitFor(() => expect(supabase.auth.signOut).toHaveBeenCalled());
+    await waitFor(() => expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' }));
     await waitFor(() => expect(button(t.removeNow)).toBeDisabled());
     await press(t.removeNow);
     expect(api).toHaveBeenCalledTimes(1);

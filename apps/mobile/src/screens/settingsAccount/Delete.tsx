@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { copy } from '../../copy';
 import { errorMessage } from '../../errors';
 import { useApiMutation, useCouple } from '../../queries';
-import { supabase } from '../../supabase';
+import { signOut } from '../../signOut';
 import { Button } from '../../ui/Button';
 import { Problem } from '../../ui/Problem';
 import { Sheet } from '../../ui/Sheet';
@@ -21,7 +21,7 @@ export function Delete() {
   const done = remove.isPending || remove.isSuccess;
   const go = () => remove.mutate({}, {
     // Even if this fails the account is gone: the next request is refused and sign-in follows.
-    onSuccess: () => { supabase.auth.signOut().catch(() => {}); },
+    onSuccess: () => { void signOut(); },
   });
   return (
     <Sheet title={t.removeAsk} closeLabel={copy.nav.close} onClose={() => router.back()}

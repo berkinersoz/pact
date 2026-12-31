@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ApiFailure } from '../../src/api';
 import { copy } from '../../src/copy';
 import { mixOffers, type Version } from '../../src/dreamOffers';
@@ -13,9 +13,12 @@ jest.mock('react-native-safe-area-context', () => jest.requireActual('react-nati
 const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 jest.mock('../../src/supabase', () => ({ supabase: {} }));
+jest.mock('../../src/uploadProof', () => ({ uploadProof: jest.fn() }));
+jest.mock('../../src/choosePhoto', () => ({ askPhotoSource: jest.fn(async () => 'library'), choosePhoto: jest.fn(async () => ({ uri: 'file://a.jpg' })) }));
 jest.mock('../../src/photoUrl', () => ({ usePhotoUrl: (path: string | null) => path && `https://x.test/${path}` }));
 jest.mock('../../src/api', () => ({ ...jest.requireActual('../../src/api'), api: jest.fn() }));
 jest.mock('../../src/queries', () => require('../../test-world').queriesWith(jest.requireActual('../../src/queries')));
+const { uploadProof } = jest.requireMock('../../src/uploadProof') as { uploadProof: jest.Mock };
 const { api } = jest.requireMock('../../src/api') as { api: jest.Mock };
 
 const t = copy.dreamAnswer;
@@ -106,6 +109,22 @@ describe('suggesting changes', () => {
       picture: { kind: 'photo', path: 'c1/u2/p.jpg', x: 0.4, y: 0.6, zoom: 2 },
     });
     expect(await screen.findByText(t.sent('Sam'))).toBeTruthy();
+  });
+
+  test('closed while the photo is on its way: nothing is sent', async () => {
+    waiting(offerRow(theirs));
+    let stored = () => {};
+    uploadProof.mockImplementationOnce(() => new Promise((ok) => { stored = () => ok('c1/u1/new.jpg'); }));
+    const view = await render(tree(<DreamSuggest />));
+    await fireEvent.press(screen.getByRole('button', { name: copy.dreamEdit.changePicture }));
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(copy.dreamNew.ownPhoto) }));
+    await screen.findByText(copy.dreamNew.place);
+    await press(copy.dreamNew.usePhoto);
+    await press(copy.dream.sendTo('Sam'));
+    expect(uploadProof).toHaveBeenCalled();
+    await view.unmount();
+    await act(async () => stored());
+    expect(api).not.toHaveBeenCalled();
   });
 
   test('when it changed meanwhile, the new version is shown', async () => {

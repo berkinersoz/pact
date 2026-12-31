@@ -5,6 +5,8 @@ import { router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { Text } from 'react-native';
 import RootLayout from '../app/_layout';
+import { copy } from '../src/copy';
+import { readPendingInvite, savePendingInvite } from '../src/invite';
 
 // The root guard end to end: real expo-router, mocked session and reads.
 let mockSession: { user: { id: string } } | null = null;
@@ -12,6 +14,7 @@ let mockMe: { userId: string; member: object | null } | null = null;
 let mockPending: string | null = null;
 let mockPartner: object | null = { user_id: 'u2' };
 let mockSeen = true;
+let mockFailing = false;
 let mockFonts: [boolean, Error | null] = [true, null];
 let mockFontsFinish = () => {};
 
@@ -32,8 +35,10 @@ jest.mock('expo-splash-screen', () => ({
 }));
 jest.mock('../src/auth', () => ({ useSession: () => ({ session: mockSession, loading: false }) }));
 jest.mock('../src/queries', () => {
-  const ok = (data: unknown) => ({ data, isSuccess: true, isError: false, refetch: jest.fn() });
+  // A failed refresh keeps what was there, as TanStack Query does.
+  const ok = (data: unknown) => ({ data, isSuccess: !mockFailing, isError: mockFailing, refetch: jest.fn() });
   return {
+    queryKeys: { pendingInvite: ['pendingInvite'] },
     useMe: () => ok(mockMe),
     usePendingInvite: () => ok(mockPending),
     useCouple: () => ok(mockMe?.member ? { couple: { id: 'c1' }, partner: mockPartner } : null),
@@ -67,6 +72,7 @@ beforeEach(() => {
   mockSession = null;
   mockMe = null;
   mockPending = null;
+  mockFailing = false;
   mockSeen = true;
   mockPartner = { user_id: 'u2' };
 });
@@ -181,4 +187,32 @@ test('after leaving, nothing of the old couple is left to go back to', async () 
   await waitFor(() => expect(screen).toHavePathname('/onboarding'));
   expect(router.canGoBack()).toBe(false);
   await view.unmount();
+});
+
+test('a failed refresh covers nothing that can still be read', async () => {
+  mockSession = { user: { id: 'u1' } };
+  mockMe = { userId: 'u1', member: { couple_id: 'c1' } };
+  mockFailing = true;
+  await renderRouter(routes, { initialUrl: '/' });
+  await waitFor(() => expect(screen).toHavePathname('/today'));
+  expect(screen.queryByRole('button', { name: copy.errors.retry })).toBeNull();
+});
+
+test('a first load that fails says so', async () => {
+  mockSession = { user: { id: 'u1' } };
+  mockMe = undefined as never;
+  mockFailing = true;
+  await renderRouter(routes, { initialUrl: '/' });
+  expect(await screen.findByRole('button', { name: copy.errors.retry })).toBeTruthy();
+});
+
+test('an old invite opened while paired is forgotten, so it can’t open later', async () => {
+  await savePendingInvite('ABCDEFGH');
+  mockSession = { user: { id: 'u1' } };
+  mockMe = { userId: 'u1', member: { couple_id: 'c1' } };
+  mockPending = 'ABCDEFGH';
+  await renderRouter(routes, { initialUrl: '/' });
+  await waitFor(() => expect(screen).toHavePathname('/today'));
+  await act(async () => {});
+  expect(await readPendingInvite()).toBeNull();
 });

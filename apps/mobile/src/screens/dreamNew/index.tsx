@@ -45,7 +45,7 @@ function Flow({ world }: { world: DreamWorld }) {
   // One Dream at a time can be on its way. Any other is saved, and its habits are picked when it is sent.
   // Once it is sent, the Dream on its way is this one.
   const free = !world.dreams.some((d) => d.status === 'active' || d.status === 'waiting');
-  const partner = world.partner && (free || sending.sent) ? world.partner.display_name : null;
+  const partner = world.partner && (free || sending.asking || sending.sent) ? world.partner.display_name : null;
   const parts: Part[] = partner ? ['name', 'steps', 'counting', 'sign'] : ['name', 'steps', 'sign'];
   const at = Math.max(0, parts.indexOf(part));
   const go = (by: 1 | -1) => setPart(parts[at + by] ?? 'name');
@@ -114,12 +114,15 @@ function useSend(world: DreamWorld) {
   const offer = useApiMutation<unknown, Version & { dreamId: string; seenOfferId: null }>('sendDreamOffer');
   const dreamId = useRef<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  /** The question is on its way: the Dream may show up as waiting before the answer is here. */
+  const [asking, setAsking] = useState(false);
   const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   async function send(draft: typeof blank, ask: boolean): Promise<boolean> {
     if (busy || !draft.picture) return false;
     setBusy(true);
+    setAsking(ask);
     setProblem(null);
     try {
       let picture: PicturePayload;
@@ -142,8 +145,9 @@ function useSend(world: DreamWorld) {
       setProblem(errorMessage(e));
       return false;
     } finally {
+      setAsking(false);
       setBusy(false);
     }
   }
-  return { send, busy, sent, problem };
+  return { send, busy, asking, sent, problem };
 }

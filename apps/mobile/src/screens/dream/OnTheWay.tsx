@@ -25,7 +25,7 @@ export function OnTheWay({ world, stage }: { world: DreamWorld; stage: Extract<D
   const partner = world.partner?.display_name ?? copy.partner;
   const [chosen, setChosen] = useState<number | null>(null);
   const took = receipts(world, dream.id, world.userId);
-  const arrives = (steps: number) => sayDay(arrival(world.couple, world.weeks, { steps, taken }, world.today), world.today);
+  const arrives = (steps: number) => sayDay(arrival(world.couple, world.weeks, { steps, taken, started_on: stage.dream.started_on }, world.today), world.today);
   const note = (n: number) => {
     const receipt = took.find((r) => r.step === n);
     if (receipt) return sayWeek(receipt.weekStart, world.today);

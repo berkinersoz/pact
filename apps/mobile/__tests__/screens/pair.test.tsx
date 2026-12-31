@@ -78,7 +78,7 @@ describe('about you', () => {
   test('back signs out, for someone who used the wrong address', async () => {
     await ui(<AboutYou />);
     await fireEvent.press(button(copy.nav.back));
-    expect(supabase.auth.signOut).toHaveBeenCalled();
+    expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 });
 

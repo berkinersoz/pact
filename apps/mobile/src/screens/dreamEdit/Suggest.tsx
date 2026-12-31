@@ -12,6 +12,7 @@ import { Loading } from '../../ui/Loading';
 import { Problem } from '../../ui/Problem';
 import { TextField } from '../../ui/TextField';
 import { useDreamWorld, type DreamWorld } from '../../useDreamWorld';
+import { useMounted } from '../../useMounted';
 import { useAnswer } from '../../useAnswer';
 import { Agreed } from '../dreamAnswer/Agreed';
 import { Sent } from '../dreamAnswer/Sent';
@@ -40,6 +41,7 @@ function Suggest({ world, offer }: { world: DreamWorld; offer: DreamOfferRow }) 
   const [photoFailed, setPhotoFailed] = useState(false);
   const [storing, setStoring] = useState(false);
   const store = useStoredPicture(world.couple.id, world.userId);
+  const mounted = useMounted();
   const answer = useAnswer(offer, () => router.replace('/dream/answer?changed=1' as never));
   const partner = world.partner?.display_name ?? copy.partner;
   const { look, steps } = changesOf(draft, offer);
@@ -51,6 +53,7 @@ function Suggest({ world, offer }: { world: DreamWorld; offer: DreamOfferRow }) 
     setPhotoFailed(false);
     setStoring(true);
     const version = await finish(draft, offer, store).catch(() => null);
+    if (!mounted.current) return; // closed: nothing was sent
     setStoring(false);
     if (version) answer.send(version, note.trim() || undefined);
     else setPhotoFailed(true);

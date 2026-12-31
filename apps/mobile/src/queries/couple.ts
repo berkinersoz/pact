@@ -29,7 +29,7 @@ export function useMe() {
 export type CoupleData = { couple: CoupleRow; members: MemberRow[]; partner: MemberRow | null };
 
 /** The caller's couple and both members, or null when not in a couple. Archived couples stay readable, so leave them out. */
-export function useCouple(options: { refetchInterval?: number } = {}) {
+export function useCouple(options: { refetchInterval?: number | false } = {}) {
   return useQuery({
     queryKey: queryKeys.couple,
     refetchInterval: options.refetchInterval,

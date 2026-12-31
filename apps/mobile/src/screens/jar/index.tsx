@@ -20,7 +20,7 @@ const t = copy.jar;
 export function JarTab() {
   const router = useRouter();
   const me = useMe(), couple = useCouple(), jar = useJar();
-  const [open, setOpen] = useState<JarItem | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   const reads = [me, couple, jar];
   const failing = reads.some((r) => r.isError);
   if (!me.data || !couple.data || !jar.data) {
@@ -30,7 +30,8 @@ export function JarTab() {
   const partner = couple.data.partner;
   const items: JarItem[] = jar.data.filter((e) => e.status === 'todo').map((e) => ({ id: e.id, text: e.favour?.title ?? '', from: e.owed_by === userId ? 'you' : 'partner' }));
   const owed = items.length > 0;
-  const said = open ?? items[0];
+  const at = Math.max(0, items.findIndex((i) => i.id === open));
+  const said = items[at];
   return (
     <Screen tab>
       <View style={styles.head}>
@@ -41,7 +42,7 @@ export function JarTab() {
       <View style={styles.scene}>
         <View style={styles.jar}>
           {owed
-            ? <Jar kind="todo" items={items} open label={t.holds(items.length)} onPress={() => setOpen(items[(items.indexOf(said!) + 1) % items.length]!)} />
+            ? <Jar kind="todo" items={items} open label={t.holds(items.length)} onPress={() => setOpen(items[(at + 1) % items.length]!.id)} />
             : <View style={styles.faces}><Face who="you" size={100} />{partner && <Face who="partner" size={100} />}</View>}
         </View>
         <View style={styles.shelf}><Shelf /></View>

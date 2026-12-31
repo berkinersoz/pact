@@ -110,8 +110,18 @@ describe('arrival', () => {
   test('the week that is settled already doesn’t count twice', () =>
     expect(arrival(coupleRow(), [weekRow({ status: 'final' })], dream, '2027-01-03')).toBe('2027-02-14'));
   test('no week yet', () => expect(arrival(coupleRow(), [], { steps: 4, taken: 0 }, '2026-12-31')).toBe('2027-01-24'));
-  test('last week still open: it counts from this one', () =>
-    expect(arrival(coupleRow(), [weekRow({ week_start: '2026-12-21' })], dream, '2026-12-28')).toBe('2027-02-07'));
+  test('last week still open: it can bring a step too, if the Dream had begun', () => {
+    const open = [weekRow({ week_start: '2026-12-21' })];
+    expect(arrival(coupleRow(), open, { ...dream, started_on: '2026-12-01' }, '2026-12-28')).toBe('2027-01-31');
+    expect(arrival(coupleRow(), open, { ...dream, started_on: '2026-12-28' }, '2026-12-28')).toBe('2027-02-07');
+    expect(arrival(coupleRow(), open, dream, '2026-12-28')).toBe('2027-02-07');
+    expect(arrival(coupleRow(), open, { steps: 8, taken: 7, started_on: '2026-12-01' }, '2026-12-28')).toBe('2026-12-27');
+  });
+  test('a new settle-up day: this week keeps its end, the ones after it take the new day', () => {
+    const wednesday = coupleRow({ settle_weekday: 3 });
+    expect(arrival(wednesday, [weekRow()], dream, '2026-12-31')).toBe('2027-02-10');
+    expect(arrival(wednesday, [weekRow()], { steps: 8, taken: 7 }, '2026-12-31')).toBe('2027-01-03');
+  });
   test('between two weeks, after the settle-up day changed, it counts from the next one', () => {
     // The last week ended on Sunday Jan 3. Settle-up is now on Friday, so the next one is Jan 9 to 15.
     expect(arrival(coupleRow({ settle_weekday: 5 }), [weekRow({ status: 'final' })], { steps: 5, taken: 4 }, '2027-01-05')).toBe('2027-01-15');

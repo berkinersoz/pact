@@ -4,7 +4,7 @@ import { copy } from '../../copy';
 import { cityOf } from '../../dates';
 import { errorMessage } from '../../errors';
 import { useApiMutation } from '../../queries';
-import { supabase } from '../../supabase';
+import { signOut } from '../../signOut';
 import { Button } from '../../ui/Button';
 import { Problem } from '../../ui/Problem';
 import { Screen } from '../../ui/Screen';
@@ -29,7 +29,7 @@ export function AboutYou() {
     if (clean && !create.isPending) create.mutate({ displayName: clean, timezone, schedule: { weekday, time } });
   };
   return (
-    <Screen title={t.title} onBack={() => { supabase.auth.signOut().catch(() => {}); }}
+    <Screen title={t.title} onBack={() => { void signOut(); }}
       footer={<Button label={t.go} kind="primary" loading={create.isPending} disabled={!clean} onPress={go} />}>
       <Text variant="display" accessibilityRole="header">{t.nameQuestion}</Text>
       <TextField label={t.nameLabel} value={name} onChange={setName} placeholder={t.namePlaceholder} maxLength={NAME_MAX}

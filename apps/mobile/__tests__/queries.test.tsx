@@ -43,3 +43,14 @@ test('a refusal because your partner was faster reloads, any other failure does 
   await act(async () => { await result.current.mutateAsync({}).catch(() => {}); });
   expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.dreams });
 });
+
+test.each(['not_found', 'partner_missing', 'dream_exists', 'not_in_couple'])('%s also reads again who you are with', async (code) => {
+  const { ApiFailure } = jest.requireActual('../src/api');
+  const client = new QueryClient({ defaultOptions: { mutations: { retry: false, gcTime: Infinity } } });
+  const invalidate = jest.spyOn(client, 'invalidateQueries');
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const { result } = await renderHook(() => useApiMutation('agreeDream'), { wrapper });
+  api.mockRejectedValueOnce(new ApiFailure(code, 'x'));
+  await act(async () => { await result.current.mutateAsync({}).catch(() => {}); });
+  for (const queryKey of [queryKeys.dreams, queryKeys.me, queryKeys.couple]) expect(invalidate).toHaveBeenCalledWith({ queryKey });
+});

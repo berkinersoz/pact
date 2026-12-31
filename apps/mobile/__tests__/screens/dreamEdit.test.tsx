@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ApiFailure } from '../../src/api';
 import { copy } from '../../src/copy';
 import { DreamEdit } from '../../src/screens/dreamEdit';
@@ -42,7 +42,53 @@ test('a new name is saved at once', async () => {
   await rename('Two weeks in Lisbon ');
   await press(t.save);
   await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
-  expect(api.mock.calls).toEqual([['saveDream', { dreamId: 'd1', name: 'Two weeks in Lisbon', picture: lisbon }]]);
+  expect(api.mock.calls).toEqual([['saveDream', { dreamId: 'd1', name: 'Two weeks in Lisbon' }]]);
+});
+
+describe('your partner changed it while it was open here', () => {
+  const concert = { postcard: 'concert' as const };
+  test('what you left alone stays theirs', async () => {
+    await open();
+    world.dreams = { dreams: [dreamRow(concert)], offers: [] };
+    await rename('Two weeks in Lisbon');
+    await press(t.save);
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+    expect(api.mock.calls).toEqual([['saveDream', { dreamId: 'd1', name: 'Two weeks in Lisbon' }]]);
+  });
+  test('the same thing: theirs is shown with a sentence, and nothing is sent over it', async () => {
+    await open();
+    world.dreams = { dreams: [dreamRow({ name: 'Lisbon in spring' })], offers: [] };
+    await rename('Two weeks in Lisbon');
+    await press(t.save);
+    expect(await screen.findByText(copy.errors.changed)).toBeTruthy();
+    expect(screen.getByLabelText(copy.dreamNew.nameLabel).props.value).toBe('Lisbon in spring');
+    expect(api).not.toHaveBeenCalled();
+    await rename('Lisbon in May');
+    await press(t.save);
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+    expect(api.mock.calls).toEqual([['saveDream', { dreamId: 'd1', name: 'Lisbon in May' }]]);
+  });
+  test('a new number goes with their newest name and picture', async () => {
+    await open();
+    world.dreams = { dreams: [dreamRow({ name: 'Porto', ...concert })], offers: [] };
+    await step('more');
+    await press('Suggest 9 steps to Sam');
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+    expect(api.mock.calls).toEqual([['sendDreamOffer', { dreamId: 'd1', seenOfferId: null, name: 'Porto', picture: { kind: 'postcard', postcard: 'concert' }, steps: 9 }]]);
+  });
+});
+
+test.each([['saved', {}], ['changed', new ApiFailure('changed', 'x')]])('closed while it saves: once it is %s, nothing else moves', async (_name, end) => {
+  let finish = () => {};
+  api.mockImplementation(() => new Promise((ok, no) => { finish = () => (end instanceof Error ? no(end) : ok(end)); }));
+  const view = await open();
+  await rename('Porto');
+  await press(t.save);
+  await waitFor(() => expect(api).toHaveBeenCalled());
+  await view.unmount();
+  await act(async () => finish());
+  expect(mockRouter.back).not.toHaveBeenCalled();
+  expect(mockRouter.replace).not.toHaveBeenCalled();
 });
 
 test('a new number is a question, and never below the steps taken plus one', async () => {
@@ -82,7 +128,7 @@ test('a saved Dream takes any number directly', async () => {
   await open();
   await step('more');
   await press(t.save);
-  await waitFor(() => expect(api).toHaveBeenCalledWith('saveDream', { dreamId: 'd1', name: 'A weekend in Lisbon', picture: lisbon, steps: 9 }));
+  await waitFor(() => expect(api).toHaveBeenCalledWith('saveDream', { dreamId: 'd1', steps: 9 }));
 });
 
 test('while it waits, a new version replaces yours; if your partner answered first, their answer is shown', async () => {
@@ -107,7 +153,7 @@ test('another picture: a postcard keeps the name, a photo is uploaded once saved
   await press(copy.dreamNew.usePhoto);
   expect(uploadProof).not.toHaveBeenCalled();
   await press(t.save);
-  await waitFor(() => expect(api).toHaveBeenCalledWith('saveDream', { dreamId: 'd1', name: 'A weekend in Lisbon', picture: { kind: 'photo', path: 'c1/u1/new.jpg', x: 0.5, y: 0.5, zoom: 1 } }));
+  await waitFor(() => expect(api).toHaveBeenCalledWith('saveDream', { dreamId: 'd1', picture: { kind: 'photo', path: 'c1/u1/new.jpg', x: 0.5, y: 0.5, zoom: 1 } }));
 });
 
 test('a Dream that ended meanwhile', async () => {

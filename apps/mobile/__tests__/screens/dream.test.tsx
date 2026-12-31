@@ -87,6 +87,18 @@ describe('before a Dream', () => {
     }));
     await goes(t.edit, '/dream/edit?id=d1');
   });
+  test('saved, and changed by your partner since: it is shown first, not sent', async () => {
+    world.dreams = { dreams: [dreamRow({ status: 'saved', started_on: null })], offers: [] };
+    const view = await open();
+    world.dreams = { dreams: [dreamRow({ status: 'saved', started_on: null, name: 'Porto' })], offers: [] };
+    await press(t.sendTo('Sam'));
+    expect(await screen.findByText(copy.errors.changed)).toBeTruthy();
+    expect(api).not.toHaveBeenCalled();
+    await view.rerender(<Providers><DreamTab /></Providers>); // reading the Dreams draws them again
+    expect(screen.getByText('Porto')).toBeTruthy();
+    await press(t.sendTo('Sam'));
+    await waitFor(() => expect(api).toHaveBeenCalledWith('sendDreamOffer', expect.objectContaining({ name: 'Porto' })));
+  });
   test('saved and alone: the partner comes first', async () => {
     world.partner = null;
     world.dreams = { dreams: [dreamRow({ status: 'saved' })], offers: [] };

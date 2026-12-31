@@ -138,7 +138,7 @@ src/
 ├── supabase.ts  auth.ts  routing.ts
 ├── copy.ts                         every word the app shows
 ├── errors.ts  invite.ts  schedule.ts  uploadProof.ts  demo.ts
-└── use*.ts                         hooks more than one screen uses, such as useDreamWorld, useToday, useSync
+└── use*.ts                         hooks more than one screen uses, such as useDreamWorld, useToday, useSync, useFollow
 ```
 
 | You are adding | Put it in |

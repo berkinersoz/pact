@@ -22,12 +22,14 @@ const t = copy.dreamEdit;
 export type Draft = { name: string; steps: number; picture: ChosenPicture | null };
 export const draftOf = (row: { name: string; steps: number }): Draft => ({ name: row.name, steps: row.steps, picture: null });
 
-export function changesOf(draft: Draft, row: DreamRow | DreamOfferRow) {
+export type Changes = { name: boolean; picture: boolean; look: boolean; steps: boolean };
+export function changesOf(draft: Draft, row: DreamRow | DreamOfferRow): Changes {
   const old = versionOf(row);
   const { picture } = draft;
   const same = !picture || (picture.kind === 'postcard' ? samePicture(picture, old.picture)
     : picture.path !== undefined && samePicture({ kind: 'photo', path: picture.path, x: picture.x, y: picture.y, zoom: picture.zoom }, old.picture));
-  return { look: draft.name.trim() !== old.name || !same, steps: draft.steps !== old.steps };
+  const name = draft.name.trim() !== old.name;
+  return { name, picture: !same, look: name || !same, steps: draft.steps !== old.steps };
 }
 
 /** The finished version: the photo stored, and everything untouched as it was. */

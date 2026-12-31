@@ -148,6 +148,20 @@ describe('4: signing', () => {
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(tabs)/dream');
   });
 
+  test('while it is sent the page stays as it is, also once the Dream shows up', async () => {
+    let finish = () => {};
+    api.mockImplementation((action) => (action === 'saveDream' ? Promise.resolve({ dreamId: 'd9' })
+      : new Promise((ok) => { world.dreams = { dreams: [dreamRow({ id: 'd9', status: 'waiting' })], offers: [] }; finish = () => ok({ status: 'sent' }); })));
+    const view = await open();
+    await toSign();
+    await press(t.send('Sam'));
+    await waitFor(() => expect(calls('sendDreamOffer')).toHaveLength(1));
+    await view.rerender(<Providers><DreamNew /></Providers>);
+    expect(screen.queryByRole('button', { name: t.save })).toBeNull();
+    expect(screen.getByText('Sam')).toBeTruthy();
+    await act(async () => finish());
+    expect(button(t.seePath)).toBeTruthy();
+  });
   test('a second try after a failed send keeps everything, with one Dream and one upload', async () => {
     await open();
     await press(new RegExp(t.ownPhoto));

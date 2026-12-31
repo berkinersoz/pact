@@ -78,15 +78,32 @@ export function receipts(
   });
 }
 
-/** The day the Dream is reached if every week from now on is good. */
-export function arrival(couple: CoupleRow, weeks: WeekRow[], dream: { steps: number; taken: number }, today: string): string {
+/**
+ * The day the Dream is reached if every week from now on is good: the last day of the week with the last step.
+ * Pass `started_on` once it is on its way. Then last week, while it isn't settled, can still bring a step.
+ */
+export function arrival(
+  couple: CoupleRow, weeks: WeekRow[], dream: { steps: number; taken: number; started_on?: string | null }, today: string,
+): string {
+  const ends = (w: WeekRow) => weekEnd(w.week_start);
+  const unsettled = weeks.filter((w) => w.status === 'open' && ends(w) < today && !!dream.started_on && dream.started_on <= ends(w)).map(ends).sort();
+  const left = Math.max(1, dream.steps - dream.taken);
+  if (left <= unsettled.length) return unsettled[left - 1]!;
+
+  // Weeks never overlap, and a new settle-up day holds from the next week on.
+  const from = (free: string) => {
+    const start = weekStartFor(free, couple.settle_weekday);
+    return start < free ? addWeeks(start, 1) : start;
+  };
   const last = weeks.reduce<string | null>((max, w) => (max === null || w.week_start > max ? w.week_start : max), null);
-  let currentWeekStart = weekOf(weeks, today)?.week_start;
-  if (!currentWeekStart) {
-    // Weeks never overlap, so the next one starts after the last one, sometimes a few days from now.
-    const free = last === null ? today : addWeeks(last, 1);
-    currentWeekStart = weekStartFor(free > today ? free : today, couple.settle_weekday);
-    if (last !== null && currentWeekStart < free) currentWeekStart = addWeeks(currentWeekStart, 1);
-  }
-  return earliestArrival({ ...dream, currentWeekStart });
+  const free = last === null ? null : addWeeks(last, 1);
+  const first = weekOf(weeks, today)?.week_start ?? (free === null || free <= today ? startAround(today, free, couple.settle_weekday) : from(free));
+  const more = left - unsettled.length - 1;
+  return more === 0 ? weekEnd(first) : earliestArrival({ steps: more, taken: 0, currentWeekStart: from(addWeeks(first, 1)) });
+}
+
+/** The start of the week around today, unless an earlier week still covers part of it. */
+function startAround(today: string, free: string | null, weekday: number): string {
+  const start = weekStartFor(today, weekday);
+  return free !== null && start < free ? addWeeks(start, 1) : start;
 }

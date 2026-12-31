@@ -2,6 +2,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { copy } from '../../src/copy';
 import { useCouple } from '../../src/queries';
 import { useTheme } from '../../src/ui/theme';
+import { useFollow } from '../../src/useFollow';
 import { useSync } from '../../src/useSync';
 
 const tabs = [
@@ -15,6 +16,7 @@ const tabs = [
 export default function TabsLayout() {
   const p = useTheme();
   useSync(useCouple().data?.couple.id ?? null);
+  useFollow();
   return (
     <NativeTabs tintColor={p.ink} iconColor={{ default: p.muted, selected: p.ink }}>
       {tabs.map(({ name, icon }) => (

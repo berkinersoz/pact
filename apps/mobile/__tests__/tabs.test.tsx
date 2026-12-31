@@ -5,6 +5,7 @@ import Tabs from '../app/(tabs)/_layout';
 import { all } from '../test-tree';
 
 jest.mock('../src/queries', () => ({ useCouple: () => ({ data: { couple: { id: 'c1' } } }) }));
+jest.mock('../src/useFollow', () => ({ useFollow: jest.fn() }));
 jest.mock('../src/useSync', () => ({ useSync: jest.fn() }));
 
 test('four tabs, in order, with our own icons and words', async () => {
@@ -16,5 +17,6 @@ test('four tabs, in order, with our own icons and words', async () => {
   const tabs = all('RNSTabsScreenIOS');
   expect(tabs.map((t) => t.props.title ?? t.props.tabTitle)).toEqual(['Today', 'Dream', 'Jar', 'Us']);
   expect(jest.requireMock('../src/useSync').useSync).toHaveBeenCalledWith('c1');
+  expect(jest.requireMock('../src/useFollow').useFollow).toHaveBeenCalled();
   for (const t of tabs) expect(t.props.iconImageRenderingMode).toBe('template');
 });

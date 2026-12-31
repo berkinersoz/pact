@@ -372,6 +372,8 @@ over     habit/new      full screen, own steps
 
 Notifications open the matching screen: habit and pace → Today at that habit; seal request → that habit; Dream request → that Dream; settle-up → settle-up.
 
+**Two phones side by side.** While you wait for each other (to join, to send a Dream, to answer one) the app looks every 15 seconds. Otherwise it reads again when you change tabs or come back. Saving a Dream looks first at what your partner did: what you left alone stays theirs, and if you both changed the same thing, theirs is shown before anything is sent.
+
 ---
 
 ## 8. Accessibility
