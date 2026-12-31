@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCouple, useFavours, usePairedSeen } from '../src/queries';
+import { useCouple, useDreams, useFavours, useHabits, usePairedSeen, useWeeks } from '../src/queries';
 import { flushQueryUpdates } from '../test-utils';
 
 afterEach(flushQueryUpdates);
@@ -17,6 +17,9 @@ function mockBuilder(table: string) {
     order: () => b,
     eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), b),
     is: (c: string, v: unknown) => (filters.push((r) => r[c] === v), b),
+    in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), b),
+    gte: (c: string, v: string) => (filters.push((r) => (r[c] as string) >= v), b),
+    limit: () => b,
     maybeSingle: async () =>
       rows().length > 1 ? { data: null, error: new Error('more than one row') } : { data: rows()[0] ?? null, error: null },
     then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) =>
@@ -61,4 +64,43 @@ test('storage that can’t be read never locks anyone out behind the paired scre
   jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('disk'));
   const { result } = await renderHook(() => usePairedSeen('now'), { wrapper });
   await waitFor(() => expect(result.current.data).toBe(true));
+});
+
+describe('the game’s rows', () => {
+  beforeEach(() => {
+    Object.assign(mockDb, {
+      dreams: [{ id: 'd-old', couple_id: 'old' }, { id: 'd-now', couple_id: 'now' }],
+      dream_offers: [{ id: 'o-old', dream_id: 'd-old' }, { id: 'o-now', dream_id: 'd-now' }],
+      habits: [{ id: 'h-old', couple_id: 'old' }, { id: 'h-now', couple_id: 'now' }],
+      weeks: [{ id: 'w3', couple_id: 'now', week_start: '2026-12-28' }, { id: 'w2', couple_id: 'now', week_start: '2026-12-21' },
+        { id: 'w1', couple_id: 'now', week_start: '2026-12-14' }, { id: 'w-old', couple_id: 'old', week_start: '2026-12-28' }],
+      habit_weeks: [{ week_id: 'w3' }, { week_id: 'w1' }, { week_id: 'w-old' }],
+      week_feelings: [{ week_id: 'w2' }, { week_id: 'w-old' }],
+      checkins: ['2026-12-28', '2026-12-21', '2026-12-15'].map((local_date) => ({ habit_id: 'h-now', local_date }))
+        .concat({ habit_id: 'h-old', local_date: '2026-12-28' }),
+    });
+  });
+
+  test('Dreams and habits are the current couple’s', async () => {
+    const dreams = await renderHook(() => useDreams(), { wrapper });
+    await waitFor(() => expect(dreams.result.current.data).toEqual({ dreams: [mockDb.dreams![1]], offers: [mockDb.dream_offers![1]] }));
+    const habits = await renderHook(() => useHabits(), { wrapper });
+    await waitFor(() => expect(habits.result.current.data).toEqual([mockDb.habits![1]]));
+  });
+
+  test('weeks come whole; check-ins only for the last two, which are all a screen shows', async () => {
+    const { result } = await renderHook(() => useWeeks(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const d = result.current.data!;
+    expect(d.weeks.map((w) => w.id)).toEqual(['w3', 'w2', 'w1']);
+    expect(d.habitWeeks.map((w) => w.week_id)).toEqual(['w3', 'w1']);
+    expect(d.feelings.map((w) => w.week_id)).toEqual(['w2']);
+    expect(d.checkins).toEqual([{ habit_id: 'h-now', local_date: '2026-12-28' }, { habit_id: 'h-now', local_date: '2026-12-21' }]);
+  });
+
+  test('a couple without weeks has none of the rest', async () => {
+    mockDb.weeks = [];
+    const { result } = await renderHook(() => useWeeks(), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual({ weeks: [], habitWeeks: [], checkins: [], feelings: [] }));
+  });
 });
