@@ -11,7 +11,7 @@ export function Header({ partner, onUs, onNew }: { partner: string | null; onUs:
   const { style, ...press } = usePress();
   return (
     <View style={styles.row}>
-      <Pressable accessibilityRole="button" accessibilityLabel={copy.today.faces(partner)} onPress={onUs} {...press}>
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.today.faces(partner)} hitSlop={spacing.xs} onPress={onUs} {...press}>
         <Animated.View style={style}><Pair size={42} alone={partner === null} /></Animated.View>
       </Pressable>
       <Button kind="pill" on="ink" icon="plus" label={copy.today.newHabit} onPress={onNew} />

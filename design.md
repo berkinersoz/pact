@@ -263,7 +263,7 @@ Dark screen: habit name, `WeekRing` with the count in the middle, a line ("One m
 5. **Make it a promise:** press and hold the seal, or "Tap instead".
 6. **Your half is sealed:** half the ring is amber, the other half waits in violet. "Sam seals the other half. Then it belongs to your week together."
 
-Use the system keyboard; the keyboard on the board is only a drawing. The line about the reader is for reading habits: use "The goal is not the habit. The goal is who you become." for the rest. Closing a half-filled sentence keeps it as a draft: one on the phone for each person, until the habit is made. The reminder starts at the person's own reminder time; reminders are sent from D5 on.
+Use the system keyboard; the keyboard on the board is only a drawing. The line about the reader is for reading habits: use "The goal is not the habit. The goal is who you become." for the rest. Closing a half-filled sentence keeps it as a draft: one on the phone for each person, until the habit is made. If the answer to the seal gets lost, trying again looks for the habit first and sends only what changed since. The reminder starts at the person's own reminder time; reminders are sent from D5 on.
 
 ### 5.4 Calendar · `D-Calendar`
 
