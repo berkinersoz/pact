@@ -32,6 +32,7 @@ export const habitName = ({ what }: { what: string }) => what.charAt(0).toUpperC
 export const partnerName = (w: Pick<HabitWorld, 'partner'>) => w.partner?.display_name ?? copy.partner;
 
 const dayAfter = (date: string) => weekDates(date)[1]!;
+const dayBefore = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 const dayName = (date: string) => copy.schedule.weekdays[weekdayOf(date)]!;
 /** 'tomorrow', or 'on Friday'. */
 export const whenIs = (date: string, today: string) => (date === dayAfter(today) ? t.tomorrow : t.on(dayName(date).name));
@@ -106,6 +107,19 @@ export function weekStrip(w: HabitWorld) {
   return weekDates(start).map((date) => ({
     date, day: Number(date.slice(8)), name: date === today ? t.today : dayName(date).short, today: date === today, canOpen: any && open.includes(date),
   }));
+}
+
+const GRID_WEEKS = 12;
+/** The last weeks since a habit began, oldest first. `month`: a new month begins in this column. */
+export function habitGrid(w: Pick<HabitWorld, 'today' | 'couple'>, began: string): { days: string[]; month: boolean }[] {
+  const first = weekStartFor(began, w.couple.settle_weekday);
+  const weeks: string[][] = [];
+  for (let start = weekStartFor(w.today, w.couple.settle_weekday); start >= first && weeks.length < GRID_WEEKS; start = weekStartFor(dayBefore(start), w.couple.settle_weekday)) {
+    weeks.unshift(weekDates(start));
+  }
+  const month = (i: number) => weeks[i]?.[0]!.slice(0, 7);
+  // The first column's month gives way when the next one is named right beside it.
+  return weeks.map((days, i) => ({ days, month: i === 0 ? weeks.length === 1 || month(0) === month(1) : month(i) !== month(i - 1) }));
 }
 
 /** Every day up to today in a week that isn't settled. */

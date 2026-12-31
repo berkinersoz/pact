@@ -106,7 +106,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   return (
     <>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
-        {['dream/list', 'dream/counting', 'favours', 'day/[date]', 'habit/rest', 'settings/leave', 'settings/delete'].map((name) => <Stack.Screen key={name} name={name} options={sheet} />)}
+        {['dream/list', 'dream/counting', 'favours', 'day/[date]', 'habit/rest', 'habit/end', 'settings/leave', 'settings/delete'].map((name) => <Stack.Screen key={name} name={name} options={sheet} />)}
         <Stack.Screen name="habit/done" options={over} />
       </Stack>
       {failed && (

@@ -19,7 +19,7 @@ type ScreenProps = {
   footer?: ReactNode;
   /** Sits on the keyboard, from edge to edge. */
   bar?: ReactNode;
-  /** On the right of the header, in place of the close button. */
+  /** On the right of the header, before the close button or in place of it. */
   end?: ReactNode;
   /** One of the four tabs: leaves room for the tab bar. */
   tab?: boolean;
@@ -38,7 +38,7 @@ export function Screen({ title, onBack, onClose, middle, children, footer, bar, 
     <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.all, { backgroundColor: p.bg }]}>
       {head && (
         <View style={[styles.head, { paddingTop: top + spacing.xs }]}>
-          {middle !== undefined && onClose && !onBack && <View style={styles.balance} />}
+          {middle !== undefined && onClose && !onBack && !atEnd && <View style={styles.balance} />}
           {onBack && <IconButton icon="back" label={copy.nav.back} onPress={onBack} />}
           {title !== undefined
             ? <Text variant="smallStrong" tone="muted" accessibilityRole="header" style={styles.title}>{title}</Text>
