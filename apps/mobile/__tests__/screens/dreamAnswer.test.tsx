@@ -27,7 +27,7 @@ const photo = { picture_kind: 'photo', postcard: null, photo_path: 'c1/u2/p.jpg'
 const waiting = (...offers: ReturnType<typeof offerRow>[]) => { world.dreams = { dreams: [dreamRow({ status: 'waiting', created_by: SAM })], offers }; };
 
 beforeEach(() => {
-  jest.useFakeTimers({ now: new Date('2026-12-31T12:00:00Z'), doNotFake: ['setTimeout', 'setImmediate', 'queueMicrotask', 'nextTick'] });
+  jest.useFakeTimers({ now: new Date('2026-12-31T12:00:00Z'), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'queueMicrotask', 'nextTick'] });
   jest.clearAllMocks();
   resetWorld({ habits: [habitRow(), habitRow({ id: 'h2', user_id: SAM, what: 'read' }), habitRow({ id: 'h3', user_id: SAM, what: 'yoga' })] });
   api.mockReset().mockResolvedValue({ status: 'sent' });

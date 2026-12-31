@@ -87,13 +87,16 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
     SystemUI.setBackgroundColorAsync(theme.bg).catch(() => {});
   }, [theme.bg]);
   useEffect(() => {
-    if (target) router.replace(target as never);
+    if (!target) return;
+    // Someone who left or signed out must not be able to swipe back into what was open.
+    if (router.canDismiss()) router.dismissAll();
+    router.replace(target as never);
   }, [target, router]);
 
   return (
     <>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
-        {['dream/list', 'dream/counting'].map((name) => <Stack.Screen key={name} name={name} options={sheet} />)}
+        {['dream/list', 'dream/counting', 'favours', 'settings/leave', 'settings/delete'].map((name) => <Stack.Screen key={name} name={name} options={sheet} />)}
       </Stack>
       {failed && (
         <View style={StyleSheet.absoluteFill}>

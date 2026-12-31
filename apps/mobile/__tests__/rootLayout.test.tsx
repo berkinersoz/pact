@@ -1,6 +1,7 @@
 import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { act } from '@testing-library/react-native';
 import { useFonts } from 'expo-font';
+import { router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { Text } from 'react-native';
 import RootLayout from '../app/_layout';
@@ -52,6 +53,10 @@ const routes = {
   'onboarding/paired': screenStub('paired'),
   'dream/list': screenStub('list'),
   'dream/counting': screenStub('counting'),
+  favours: screenStub('favours'),
+  'settings/account': screenStub('account'),
+  'settings/leave': screenStub('leave'),
+  'settings/delete': screenStub('delete'),
   '(tabs)/today': screenStub('today'),
 };
 
@@ -162,4 +167,18 @@ test('loads exactly the four font files the design uses', async () => {
   expect(Object.keys(jest.mocked(useFonts).mock.calls[0]?.[0] ?? {}).sort()).toEqual([
     'Inter_400Regular', 'Inter_600SemiBold', 'Newsreader_300Light', 'Newsreader_400Regular',
   ]);
+});
+
+test('after leaving, nothing of the old couple is left to go back to', async () => {
+  mockSession = { user: { id: 'u1' } };
+  mockMe = { userId: 'u1', member: { couple_id: 'c1' } };
+  const view = await renderRouter(routes, { initialUrl: '/today' });
+  await act(async () => { router.push('/settings/account' as never); });
+  await act(async () => { router.push('/settings/leave' as never); });
+  expect(screen).toHavePathname('/settings/leave');
+  mockMe = { userId: 'u1', member: null };
+  await act(async () => { router.setParams({ again: '1' }); });
+  await waitFor(() => expect(screen).toHavePathname('/onboarding'));
+  expect(router.canGoBack()).toBe(false);
+  await view.unmount();
 });

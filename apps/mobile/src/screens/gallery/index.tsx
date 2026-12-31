@@ -21,6 +21,7 @@ import { HabitRow } from '../../ui/HabitRow';
 import { HoldSeal } from '../../ui/HoldSeal';
 import { Icon } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
+import { InviteCard } from '../../ui/InviteCard';
 import { Jar, Shelf, type JarItem } from '../../ui/Jar';
 import { MemoryCard } from '../../ui/MemoryCard';
 import { NightScreen } from '../../ui/NightScreen';
@@ -308,6 +309,7 @@ function Dream() {
         </View>
         <Steps at={2} of={4} />
         <CountingHabits busy={null} onToggle={nothing} habits={sampleHabits} />
+        <InviteCard onPress={nothing} />
         <PicturePicker picture={{ kind: 'postcard', postcard: 'dinner' }} onPhoto={nothing} onPostcard={nothing}
           photo={{ choose: async () => {}, denied: false, problem: null }} />
         <PlacePhoto photo={{ kind: 'photo', uri: samplePhoto, ...spot }} partner="Sam" onChange={({ x, y, zoom }) => setSpot({ x, y, zoom })} onAnother={nothing} />

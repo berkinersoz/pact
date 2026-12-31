@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'fs';
+import { join } from 'path';
 import { bannedWords } from '@pact/core';
 import { copy } from '../src/copy';
 
@@ -31,7 +33,7 @@ function stringsIn(value: unknown, path: string): [string, string][] {
 
 test('no text in the app uses a banned word', () => {
   const found = stringsIn(copy, 'copy')
-    .filter(([path]) => path !== 'copy.tagline')
+    .filter(([path]) => path !== 'copy.tagline' && path !== 'copy.favours.noMoney') // the rule itself has to name it
     .flatMap(([path, text]) => bannedWords(text).map((word) => `${path}: ${word}`));
   expect(found).toEqual([]);
 });
@@ -47,4 +49,15 @@ test('the walk sees every branch of a function', () => {
   expect(texts((n: number) => (n === 1 ? 'One more' : `${n} more`))).toEqual(expect.arrayContaining(['One more', '2 more']));
   expect(texts((name: string, ok = true) => (ok ? name : `${name}?`))).toEqual(expect.arrayContaining(['Sam', 'Sam?']));
   expect(texts((name: string) => name.toUpperCase())).toContain('SAM');
+});
+
+// Errors are looked up by the code the API sends, and weekdays by their number.
+test('every text is used somewhere', () => {
+  const root = join(__dirname, '..');
+  const code = ['src', 'app'].flatMap((dir) => (readdirSync(join(root, dir), { recursive: true }) as string[])
+    .filter((f) => /\.tsx?$/.test(f) && f !== 'copy.ts').map((f) => readFileSync(join(root, dir, f), 'utf8'))).join('\n');
+  const keys = (value: object, path: string): string[] => Object.entries(value).flatMap(([k, v]) =>
+    v && typeof v === 'object' ? keys(v, `${path}.${k}`) : [`${path}.${k}`]);
+  const unused = keys({ ...copy, errors: {} }, 'copy').filter((path) => !new RegExp(`\\.${path.split('.').at(-1)}\\b`).test(code) && !/weekdays|parts/.test(path));
+  expect(unused).toEqual([]);
 });

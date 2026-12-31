@@ -27,7 +27,7 @@ const open = () => render(<Providers><DreamEdit dreamId="d1" /></Providers>);
 const lisbon = { kind: 'postcard', postcard: 'lisbon' };
 
 beforeEach(() => {
-  jest.useFakeTimers({ now: new Date('2026-12-31T12:00:00Z'), doNotFake: ['setTimeout', 'setImmediate', 'queueMicrotask', 'nextTick'] });
+  jest.useFakeTimers({ now: new Date('2026-12-31T12:00:00Z'), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'queueMicrotask', 'nextTick'] });
   jest.clearAllMocks();
   resetWorld({ dreams: { dreams: [dreamRow()], offers: [] } });
   world.weeks.weeks = [weekRow(), ...[1, 2, 3, 4, 5].map((n) => weekRow({ id: `s${n}`, status: 'final', dream_id: 'd1', step_number: n }))];

@@ -28,7 +28,7 @@ const open = () => render(<Providers><DreamNew /></Providers>);
 const calls = (action: string) => api.mock.calls.filter((c) => c[0] === action).map((c) => c[1]);
 
 beforeEach(() => {
-  jest.useFakeTimers({ now: new Date('2026-12-31T12:00:00Z'), doNotFake: ['setTimeout', 'setImmediate', 'queueMicrotask', 'nextTick'] });
+  jest.useFakeTimers({ now: new Date('2026-12-31T12:00:00Z'), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'queueMicrotask', 'nextTick'] });
   jest.clearAllMocks();
   resetWorld();
   api.mockReset().mockImplementation(async (action) => (action === 'saveDream' ? { dreamId: 'd9' } : { status: 'sent', offerId: 'o9' }));

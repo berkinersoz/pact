@@ -1,4 +1,5 @@
 // Rows as the database returns them, for tests. Each takes the fields that matter to the test.
+import type { JarEntry } from './src/queries';
 import type { CheckinRow, CoupleRow, DreamOfferRow, DreamRow, FavourRow, HabitRow, HabitWeekRow, MemberRow, WeekFeelingRow, WeekRow } from './src/types';
 
 export const ME = 'u1';
@@ -26,3 +27,5 @@ export const feelingRow = (o: Partial<WeekFeelingRow> = {}): WeekFeelingRow =>
   ({ week_id: 'w1', user_id: ME, feeling: 'warm', best_moment: null, ...o });
 export const favourRow = (o: Partial<FavourRow> = {}): FavourRow =>
   ({ id: 'f1', couple_id: 'c1', title: 'Breakfast in bed', is_preset: false, created_by: ME, approved_by: [ME, SAM], removed_by: null, created_at: at, ...o });
+export const jarRow = (o: Partial<JarEntry> = {}): JarEntry =>
+  ({ id: 'j1', couple_id: 'c1', week_id: 'w1', habit_id: 'h1', favour_id: 'f1', owed_by: ME, owed_to: SAM, status: 'todo', done_at: null, photo_path: null, memory: null, created_at: at, favour: { title: 'Breakfast in bed' }, ...o });

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { readPendingInvite } from '../invite';
 import { readPairedSeen } from '../pairedSeen';
 import { supabase } from '../supabase';
-import type { CoupleRow, MemberRow } from '../types';
+import type { CoupleRow, MemberRow, PastMemberRow } from '../types';
 import { queryKeys } from './keys';
 
 async function sessionUser() {
@@ -49,6 +49,23 @@ export function useCouple(options: { refetchInterval?: number } = {}) {
         members: rows,
         partner: rows.find((m) => m.user_id !== user.id) ?? null,
       };
+    },
+  });
+}
+
+/** The name of the partner who left when this couple began, or null if they deleted their account. Off until it is needed. */
+export function useLeftPartner(couple: CoupleRow | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: [...queryKeys.couple, couple?.id, 'left'],
+    enabled: enabled && !!couple,
+    queryFn: async (): Promise<string | null> => {
+      const user = await sessionUser();
+      const { data, error } = await supabase.from('past_members').select('*').order('left_at', { ascending: false });
+      if (error) throw error;
+      // Your new couple begins as they leave. Anyone else in the list is from an earlier one.
+      const began = Date.parse(couple!.created_at);
+      const row = ((data ?? []) as PastMemberRow[]).find((m) => m.user_id !== user?.id && Math.abs(Date.parse(m.left_at) - began) < 60_000);
+      return row?.display_name ?? null;
     },
   });
 }

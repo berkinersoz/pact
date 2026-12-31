@@ -1,27 +1,8 @@
-import { copy } from '../src/copy';
-import { formatTime12, fromParts, toParts, WEEKDAYS } from '../src/schedule';
+import { clockIn, weekdayOf } from '../src/schedule';
 
-test('formats 24-hour times as 12-hour', () => {
-  expect(formatTime12('18:00')).toBe(`6:00 ${copy.schedule.pm}`);
-  expect(formatTime12('20:30:00')).toBe('8:30 PM');
-  expect(formatTime12('00:15')).toBe('12:15 AM');
-  expect(formatTime12('12:00')).toBe('12:00 PM');
-  expect(formatTime12('09:45')).toBe('9:45 AM');
-});
-
-test('parts round-trip every 15-minute step', () => {
-  for (let h = 0; h < 24; h++) {
-    for (const m of [0, 15, 30, 45]) {
-      const time = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-      const p = toParts(time);
-      expect(fromParts(p.hour12, p.minute, p.pm)).toBe(time);
-    }
-  }
-});
-
-test('weekdays start on Sunday = 0', () => {
-  expect(WEEKDAYS[0]?.name).toBe(copy.schedule.weekdays[0].name);
-  expect(WEEKDAYS[5]?.name).toBe(copy.schedule.weekdays[5].name);
-  expect(WEEKDAYS).toHaveLength(7);
-  expect(copy.schedule.weekdays[0].name).toBe('Sunday');
+test('days and times are read in the couple’s zone', () => {
+  expect(weekdayOf('2027-01-03')).toBe(0);
+  expect(weekdayOf('2027-01-09')).toBe(6);
+  expect(clockIn('2027-01-03T18:00:00Z', 'Europe/London')).toBe('18:00');
+  expect(clockIn('2027-01-03T21:15:00Z', 'Europe/Istanbul')).toBe('00:15');
 });

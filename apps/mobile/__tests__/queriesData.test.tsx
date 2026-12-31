@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCouple, useDreams, useFavours, useHabits, usePairedSeen, useWeeks } from '../src/queries';
+import { useCouple, useDreams, useFavours, useHabits, useLeftPartner, usePairedSeen, useWeeks } from '../src/queries';
+import type { CoupleRow } from '../src/types';
 import { flushQueryUpdates } from '../test-utils';
 
 afterEach(flushQueryUpdates);
@@ -103,4 +104,17 @@ describe('the game’s rows', () => {
     const { result } = await renderHook(() => useWeeks(), { wrapper });
     await waitFor(() => expect(result.current.data).toEqual({ weeks: [], habitWeeks: [], checkins: [], feelings: [] }));
   });
+});
+
+test('the partner who left is the one from this couple’s beginning, not an earlier one', async () => {
+  const mine = { user_id: 'u1', display_name: 'Me', left_at: '2027-01-06T09:00:00Z' };
+  const earlier = { user_id: 'u9', display_name: 'Earlier', left_at: '2026-05-01T09:00:00Z' };
+  const now = { id: 'now', created_at: '2027-01-06T09:00:00Z' } as CoupleRow;
+  mockDb.past_members = [mine, earlier];
+  const gone = await renderHook(() => useLeftPartner(now, true), { wrapper });
+  await waitFor(() => expect(gone.result.current.isSuccess).toBe(true));
+  expect(gone.result.current.data).toBeNull();
+  mockDb.past_members = [mine, earlier, { user_id: 'u2', display_name: 'Sam', left_at: '2027-01-06T09:00:00Z' }];
+  const left = await renderHook(() => useLeftPartner(now, true), { wrapper });
+  await waitFor(() => expect(left.result.current.data).toBe('Sam'));
 });
