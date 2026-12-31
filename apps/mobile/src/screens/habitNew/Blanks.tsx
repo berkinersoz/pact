@@ -1,7 +1,7 @@
 import { MONEY_WORDS } from '@pact/core';
 import { StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
-import { blanksOf, favourIdeas, firstEmpty, inSentence, isAgreed, type Blank, type Draft } from '../../habitDraft';
+import { blanksOf, favourIdeas, firstEmpty, inSentence, isAgreed, needsYes, type Blank, type Draft } from '../../habitDraft';
 import { favourParts, promiseParts } from '../../habitSentence';
 import type { FavourRow } from '../../types';
 import { BlankInput } from '../../ui/BlankInput';
@@ -20,6 +20,7 @@ type BlanksProps = {
   blank: Blank;
   /** Their name, or null while you are alone. */
   partner: string | null;
+  partnerId: string | null;
   menu: FavourRow[];
   notice: string | null;
   onChange: (draft: Draft) => void;
@@ -28,7 +29,7 @@ type BlanksProps = {
 };
 
 /** One blank at a time, over the keyboard. */
-export function Blanks({ draft, blank, partner, menu, notice, onChange, onGo, onFold }: BlanksProps) {
+export function Blanks({ draft, blank, partner, partnerId, menu, notice, onChange, onGo, onFold }: BlanksProps) {
   const p = useTheme();
   const all = blanksOf(partner === null);
   const at = all.indexOf(blank);
@@ -41,7 +42,7 @@ export function Blanks({ draft, blank, partner, menu, notice, onChange, onGo, on
   const title = favour ? t.favour.title(partner!) : t[blank].title;
   const question = blank !== 'identity' ? t[blank].question : /\b(read|book|page)/i.test(draft.what) ? t.identity.reader : t.identity.question;
   const hint = !favour ? t.hint : menu.some((f) => isAgreed(f.title, menu)) ? t.favour.hint(partner!) : t.favour.hintNew(partner!);
-  const under = money ? copy.favours.noMoney : favour && ok && !isAgreed(value, menu) ? copy.habit.waitingYes(partner!) : undefined;
+  const under = money ? copy.favours.noMoney : favour && ok && partnerId && needsYes(value, menu, partnerId) ? copy.habit.waitingYes(partner!) : undefined;
   return (
     <Screen title={title} end={<IconButton icon="down" label={t.fold} onPress={onFold} />}
       bar={

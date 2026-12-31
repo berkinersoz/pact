@@ -69,6 +69,10 @@ export function myHabits(w: HabitWorld, on: string = w.today): HabitView[] {
   });
 }
 
+/** The day the next week begins: 'Monday'. New numbers and favours hold from then. */
+export const nextWeekDay = (w: HabitWorld): string =>
+  dayName(dayAfter(weekEnd(weekOf(w.weeks, w.today)?.week_start ?? weekStartNow(w.couple, w.weeks, w.today)))).name;
+
 /** Something your partner wants an answer to: a promise of theirs, an answer to your version, or a change of one you both sealed. */
 export type Ask = { kind: 'seal' | 'reply' | 'change'; habit: HabitRow; offer: HabitOfferRow; mine: HabitOfferRow | null };
 

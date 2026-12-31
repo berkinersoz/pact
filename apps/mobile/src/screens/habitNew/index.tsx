@@ -87,6 +87,6 @@ function Flow({ world, kept }: { world: HabitWorld; kept: Draft | null }) {
   }
   if (shown === 'read') return <ReadBack draft={draft} partner={partner} onGo={setPart} onNext={() => setPart('settings')} onClose={close} />;
   if (shown === 'start') return <Start draft={draft} partner={partner} onGo={setPart} onNext={() => setPart(empty ?? 'what')} onClose={close} />;
-  return <Blanks draft={draft} blank={shown} partner={partner} menu={world.favours} notice={began.alone && partner && shown === 'favour' ? t.joined(partner) : null}
+  return <Blanks draft={draft} blank={shown} partner={partner} partnerId={world.partner?.user_id ?? null} menu={world.favours} notice={began.alone && partner && shown === 'favour' ? t.joined(partner) : null}
     onChange={change} onGo={setPart} onFold={fold} />;
 }

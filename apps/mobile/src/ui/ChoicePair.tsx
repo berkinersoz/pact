@@ -17,12 +17,14 @@ type ChoicePairProps = {
   yoursLabel: string;
   theirsLabel: string;
   partner: string;
+  /** What your side is called, when it isn't only yours. */
+  yoursName?: string;
   value: Side;
   onChange: (value: Side) => void;
 };
 
 /** One thing the two of you see differently: your version beside your partner's, one of them chosen. */
-export function ChoicePair({ label, yours, theirs, yoursLabel, theirsLabel, partner, value, onChange }: ChoicePairProps) {
+export function ChoicePair({ label, yours, theirs, yoursLabel, theirsLabel, partner, yoursName = copy.yours, value, onChange }: ChoicePairProps) {
   const p = useTheme();
   const roomy = useRoomy();
   const side = (id: Side, name: string, words: string, content: ReactNode) => {
@@ -44,7 +46,7 @@ export function ChoicePair({ label, yours, theirs, yoursLabel, theirsLabel, part
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.all}>
       <Text variant="smallStrong">{label}</Text>
       <View testID="choice-pair" style={[styles.pair, { flexDirection: roomy ? 'row' : 'column' }]}>
-        {side('yours', copy.yours, yoursLabel, yours)}
+        {side('yours', yoursName, yoursLabel, yours)}
         {side('theirs', copy.theirs(partner), theirsLabel, theirs)}
       </View>
     </View>

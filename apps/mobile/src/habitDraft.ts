@@ -28,6 +28,9 @@ export function favourChoice(title: string, menu: FavourRow[]): FavourChoice {
 /** Whether both of you said yes to it before. */
 export const isAgreed = (title: string, menu: FavourRow[]): boolean => (onMenu(title, menu)?.approved_by.length ?? 0) >= 2;
 
+/** Whether your partner's yes is still missing. */
+export const needsYes = (title: string, menu: FavourRow[], partnerId: string): boolean => !onMenu(title, menu)?.approved_by.includes(partnerId);
+
 const IDEAS = 8;
 /** What you both said yes to, then Pact's own ideas, without what one of you took off the menu. */
 export function favourIdeas(menu: FavourRow[]): string[] {

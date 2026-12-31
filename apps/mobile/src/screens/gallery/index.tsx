@@ -5,6 +5,7 @@ import { copy } from '../../copy';
 import { artFor } from '../../ui/art/favourArt';
 import { AmberCard } from '../../ui/AmberCard';
 import { BlankInput } from '../../ui/BlankInput';
+import { Bubble } from '../../ui/Bubble';
 import { Button } from '../../ui/Button';
 import { sealsFit } from '../../ui/carousel';
 import type { HabitRow as HabitRecord } from '../../types';
@@ -358,8 +359,9 @@ function HabitForms() {
     <Section title="Habit forms">
       <RepeatField value={times} onChange={setTimes} />
       <ReminderField value={reminder} usual="20:30" onChange={setReminder} />
-      <FavourPicker value={favour} menu={[]} partner="Sam" onChange={setFavour} />
+      <FavourPicker value={favour} menu={[]} partner={null} onChange={setFavour} />
       <AmberCard><Text variant="body" tone="onFill">There it is.</Text></AmberCard>
+      <Bubble words="Start with 3 and see?" />
       <LinkButton label="Tap instead" onPress={nothing} />
     </Section>
   );

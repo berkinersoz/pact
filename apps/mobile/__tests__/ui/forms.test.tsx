@@ -3,23 +3,24 @@ import { copy } from '../../src/copy';
 import { FavourPicker } from '../../src/ui/FavourPicker';
 import { ReminderField } from '../../src/ui/ReminderField';
 import { RepeatField } from '../../src/ui/RepeatField';
-import { favourRow } from '../../test-rows';
+import { favourRow, memberRow, SAM } from '../../test-rows';
 
 jest.mock('expo-haptics');
 const onChange = jest.fn();
 beforeEach(() => jest.clearAllMocks());
+const sam = memberRow({ user_id: SAM, display_name: 'Sam' });
 const menu = [favourRow({ title: 'A quiet hour' })];
 
 test('a favour: an idea, or your own words', async () => {
-  await render(<FavourPicker value="A quiet hour" menu={menu} partner="Sam" onChange={onChange} />);
+  await render(<FavourPicker value="A quiet hour" menu={menu} partner={sam} onChange={onChange} />);
   expect(screen.getByRole('button', { name: 'A quiet hour', selected: true })).toBeTruthy();
   expect(screen.queryByText(copy.habit.waitingYes('Sam'))).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Cook dinner tonight' }));
   await fireEvent.changeText(screen.getByLabelText(copy.favours.ownLabel), 'a song');
   expect(onChange.mock.calls).toEqual([['Cook dinner tonight'], ['a song']]);
-  await screen.rerender(<FavourPicker value="a song" menu={menu} partner="Sam" onChange={onChange} />);
+  await screen.rerender(<FavourPicker value="a song" menu={menu} partner={sam} onChange={onChange} />);
   expect(screen.getByText("Waiting for Sam's yes")).toBeTruthy();
-  await screen.rerender(<FavourPicker value="pay you 5" menu={menu} partner="Sam" onChange={onChange} />);
+  await screen.rerender(<FavourPicker value="pay you 5" menu={menu} partner={sam} onChange={onChange} />);
   expect(screen.getByText(copy.favours.noMoney)).toBeTruthy();
 });
 test('how often', async () => {

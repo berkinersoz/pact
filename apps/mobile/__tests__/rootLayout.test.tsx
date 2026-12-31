@@ -63,6 +63,7 @@ const routes = {
   'settings/leave': screenStub('leave'),
   'settings/delete': screenStub('delete'),
   'day/[date]': screenStub('day'),
+  'habit/rest': screenStub('habit-rest'),
   'habit/done': screenStub('habit-done'),
   '(tabs)/today': screenStub('today'),
 };

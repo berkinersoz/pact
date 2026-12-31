@@ -15,7 +15,7 @@ import { Screen } from '../../ui/Screen';
 import { Text } from '../../ui/Text';
 import type { useAnswer } from '../../useAnswer';
 import type { DreamWorld } from '../../useDreamWorld';
-import { Bubble } from './Bubble';
+import { Bubble } from '../../ui/Bubble';
 
 const t = copy.dreamAnswer;
 type Row = DreamRow | DreamOfferRow;

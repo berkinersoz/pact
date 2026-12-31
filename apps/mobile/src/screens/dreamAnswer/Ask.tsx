@@ -14,7 +14,7 @@ import { Screen } from '../../ui/Screen';
 import { Text } from '../../ui/Text';
 import { curve, radius, shadow, spacing, useTheme } from '../../ui/theme';
 import type { DreamWorld } from '../../useDreamWorld';
-import { Bubble } from './Bubble';
+import { Bubble } from '../../ui/Bubble';
 
 const t = copy.dreamAnswer;
 type AskProps = { world: DreamWorld; offer: DreamOfferRow; answer: ReturnType<typeof useAnswer>; notice?: string };
