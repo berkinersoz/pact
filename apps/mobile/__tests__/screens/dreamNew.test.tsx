@@ -9,7 +9,7 @@ import { resetWorld, world } from '../../test-world';
 
 jest.mock('expo-haptics');
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-const mockRouter = { back: jest.fn(), dismissTo: jest.fn() };
+const mockRouter = { back: jest.fn(), push: jest.fn(), dismissTo: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 jest.mock('../../src/supabase', () => ({ supabase: {} }));
 jest.mock('../../src/api', () => ({ ...jest.requireActual('../../src/api'), api: jest.fn() }));
@@ -115,11 +115,32 @@ describe('3: the habits that count', () => {
     await toSteps();
     await press(t.next);
     expect(screen.getByText(t.theyPick('Sam'))).toBeTruthy();
-    expect(screen.queryByText('nap')).toBeNull();
+    expect(screen.queryByText('Nap')).toBeNull();
     expect(button(t.pickOne)).toBeDisabled();
     expect(screen.getAllByRole('switch')).toHaveLength(1);
-    await fireEvent(screen.getByRole('switch', { name: 'go for a run' }), 'valueChange', true);
+    await fireEvent(screen.getByRole('switch', { name: 'Go for a run' }), 'valueChange', true);
     await waitFor(() => expect(calls('updateHabit')).toEqual([{ habitId: 'h1', countsTowardDream: true }]));
+  });
+
+  test('a new habit for this Dream opens the sentence, and is there on the way back', async () => {
+    world.habits = [];
+    const r = await open();
+    await toSteps('Front row concert');
+    await press(t.next);
+    await press(t.newHabit);
+    expect(mockRouter.push).toHaveBeenCalledWith('/habit/new?dream=Front%20row%20concert');
+    world.habits = [habitRow({ status: 'waiting', sealed: false })];
+    await r.rerender(<Providers><DreamNew /></Providers>);
+    expect(screen.getByRole('switch', { name: 'Go for a run' })).toBeTruthy();
+    await press(t.next);
+    expect(screen.getByText('Front row concert')).toBeTruthy();
+  });
+  test('with three habits there is no room for a new one', async () => {
+    world.habits = ['a', 'b', 'c'].map((id) => habitRow({ id }));
+    await open();
+    await toSteps();
+    await press(t.next);
+    expect(screen.queryByRole('button', { name: t.newHabit })).toBeNull();
   });
 
   test('without habits it goes on', async () => {

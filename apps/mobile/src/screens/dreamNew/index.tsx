@@ -1,3 +1,4 @@
+import { MAX_HABITS } from '@pact/core';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { copy } from '../../copy';
@@ -87,7 +88,8 @@ function Flow({ world }: { world: DreamWorld }) {
       {parts[at] === 'name' && <Name draft={draft} onChange={setDraft} photo={photo}
         onPhoto={() => { if (draft.picture?.kind === 'photo') setPlacing(draft.picture); else void photo.choose(); }} />}
       {parts[at] === 'steps' && <HowFar draft={draft} arrives={arrives} onChange={(steps) => setDraft({ ...draft, steps })} />}
-      {parts[at] === 'counting' && <Counting habits={mine} partner={partner!} counting={counting} />}
+      {parts[at] === 'counting' && <Counting habits={mine} partner={partner!} counting={counting}
+        onNew={mine.length < MAX_HABITS ? () => router.push(`/habit/new?dream=${encodeURIComponent(name)}` as never) : undefined} />}
       {parts[at] === 'sign' && (
         <Sign name={name} picture={draft.picture!} steps={draft.steps} arrives={arrives} counting={[count(mine), count(theirs)]}
           you={world.members.find((m) => m.user_id === world.userId)?.display_name ?? copy.dream.you} partner={partner} sent={sending.sent} problem={sending.problem} />

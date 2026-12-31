@@ -142,8 +142,8 @@ describe('on the way', () => {
     expect(screen.getByText('2 of 8 steps')).toBeTruthy();
     expect(screen.getByText('Earliest arrival Feb 7, 2027')).toBeTruthy();
     expect(screen.getByText('To take step 3')).toBeTruthy();
-    expect(screen.getByLabelText('go for a run, 1 of 3')).toBeTruthy();
-    expect(screen.getByLabelText('read 20 pages, 0 of 5')).toBeTruthy();
+    expect(screen.getByLabelText('Go for a run, 1 of 3')).toBeTruthy();
+    expect(screen.getByLabelText('Read 20 pages, 0 of 5')).toBeTruthy();
     expect(screen.getByText('Dec 21 to 27')).toBeTruthy();
     expect(screen.getByText('5 of 5')).toBeTruthy();
     expect(screen.getByText('Best moment: the long Sunday walk')).toBeTruthy();

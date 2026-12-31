@@ -18,8 +18,8 @@ import { useSend } from './useSend';
 const t = copy.habitNew;
 type Part = 'start' | Blank | 'read' | 'settings' | 'seal' | 'sealed';
 
-/** A new habit: one sentence, its settings, and your half of the seal. */
-export function HabitNew() {
+/** A new habit: one sentence, its settings, and your half of the seal. `dream`: the name of one still being made. */
+export function HabitNew({ dream }: { dream?: string }) {
   const { world, failed, retry } = useHabitWorld();
   const userId = world?.userId;
   /** What was typed last time, once the phone has looked. */
@@ -31,10 +31,10 @@ export function HabitNew() {
     return () => { gone = true; };
   }, [userId]);
   if (failed) return <LoadFailed onRetry={retry} />;
-  return world && kept ? <Flow world={world} kept={kept.draft} /> : <Loading />;
+  return world && kept ? <Flow world={world} kept={kept.draft} making={dream} /> : <Loading />;
 }
 
-function Flow({ world, kept }: { world: HabitWorld; kept: Draft | null }) {
+function Flow({ world, kept, making }: { world: HabitWorld; kept: Draft | null; making?: string }) {
   const router = useRouter();
   const alone = !world.partner;
   const partner = alone ? null : partnerName(world);
@@ -46,7 +46,7 @@ function Flow({ world, kept }: { world: HabitWorld; kept: Draft | null }) {
   const { send, problem } = useSend(world);
 
   const change = (next: Draft) => { setDraft(next); void writeDraft(world.userId, next).catch(() => {}); };
-  const dream = world.dreams.find((d) => d.status === 'active') ?? world.dreams.find((d) => d.status === 'waiting') ?? null;
+  const dream = making || (world.dreams.find((d) => d.status === 'active') ?? world.dreams.find((d) => d.status === 'waiting'))?.name || null;
 
   // Your partner can join or leave meanwhile: the favour then becomes a blank to fill in, or goes.
   const empty = firstEmpty(draft, alone);
@@ -74,7 +74,7 @@ function Flow({ world, kept }: { world: HabitWorld; kept: Draft | null }) {
 
   if (shown === 'sealed') {
     const first = world.habits.find((h) => h.id === habitId)?.active_from;
-    return <Sealed partner={partner} tomorrow={!!first && first > world.today} onToday={close}
+    return <Sealed partner={partner} tomorrow={!!first && first > world.today} back={making ? t.toDream : copy.habitDone.back} onBack={close}
       onMore={() => router.replace((partner ? `/habit/${habitId}` : '/onboarding/invite') as never)} />;
   }
   if (shown === 'seal') {
@@ -82,7 +82,7 @@ function Flow({ world, kept }: { world: HabitWorld; kept: Draft | null }) {
       onBack={toBack.seal} onClose={close} onSeal={seal} onCovered={() => setPart('sealed')} />;
   }
   if (shown === 'settings') {
-    return <Settings draft={draft} partner={partner} dream={dream?.name ?? null} usual={usual} onChange={change} onGo={setPart}
+    return <Settings draft={draft} partner={partner} dream={dream} usual={usual} onChange={change} onGo={setPart}
       onBack={toBack.settings!} onNext={() => setPart('seal')} onClose={close} />;
   }
   if (shown === 'read') return <ReadBack draft={draft} partner={partner} onGo={setPart} onNext={() => setPart('settings')} onClose={close} />;

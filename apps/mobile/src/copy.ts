@@ -237,6 +237,7 @@ export const copy = {
     addTo: (day: string) => `Add to ${day}`,
   },
   habitNew: {
+    toDream: 'Back to our Dream',
     heading: 'New habit',
     four: (name: string) => `Four small blanks: what, when, who you become, and a favour for ${name} if the week slips.`,
     three: 'Three small blanks: what, when and who you become.',
@@ -452,6 +453,7 @@ export const copy = {
     steady: 'Steady, 8',
     big: 'Big, 12',
     arrives: (day: string) => `One good week is one step. Earliest arrival: ${day}`,
+    newHabit: 'New habit for this dream',
     countingQuestion: 'What will get you there?',
     countingLine: 'Pick the habits that count. When you both keep them for a week, you take a step.',
     noHabits: 'Your habits come next. You can choose which ones count any time.',

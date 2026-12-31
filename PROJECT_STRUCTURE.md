@@ -89,11 +89,12 @@ app/
 ├── i/[code].tsx                    invite links
 ├── (tabs)/
 │   ├── _layout.tsx
-│   ├── today.tsx                   the Dream card until D3 brings the habits
+│   ├── today.tsx                   your habits and the road to the Dream
 │   ├── dream.tsx
 │   ├── jar.tsx                     D4 adds marking favours done
 │   └── us.tsx                      D6 adds your history
-├── habit/new.tsx  habit/[id].tsx   D3
+├── habit/                          new, [id], done, photo, answer, rest, show, edit, end
+├── day/[date].tsx                  filling in a day
 ├── dream/                          new, list, counting, answer, edit, suggest; [id] in D6
 ├── settle/[week].tsx               D4
 ├── calendar.tsx                    D6
@@ -109,7 +110,7 @@ import { HabitDetail } from '../../src/screens/habitDetail';
 
 export default function HabitRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <HabitDetail habitId={id} />;
+  return <HabitDetail id={id} />;
 }
 ```
 
@@ -125,20 +126,21 @@ src/
 ├── screens/                        gallery/ is the component gallery
 │   └── today/                      one folder per screen
 │       ├── index.tsx               exports Today
-│       └── SettleCard.tsx          a part that only Today uses
+│       └── DateStrip.tsx           a part that only Today uses
 ├── api.ts                          api(): the only way to write
 ├── queries/                        React Query hooks by subject: the only place that reads tables
 │   ├── index.ts                    import from here
 │   ├── keys.ts                     query keys, and what each action changes
 │   ├── mutation.ts                 useApiMutation
-│   └── couple.ts  favours.ts  dreams.ts  weeks.ts  jar.ts
+│   └── couple.ts  favours.ts  dreams.ts  habits.ts  weeks.ts  jar.ts
 ├── dreamView.ts  dreamOffers.ts    turn Dream rows into what a screen says
+├── habitView.ts  habitOffers.ts    the same for habits; habitSentence.ts, habitDraft.ts, habitList.ts
 ├── picture.ts  postcards.ts  choosePhoto.ts  photoUrl.ts
 ├── types.ts                        row types, matching the migrations
 ├── supabase.ts  auth.ts  routing.ts
 ├── copy.ts                         every word the app shows
 ├── errors.ts  invite.ts  schedule.ts  uploadProof.ts  demo.ts
-└── use*.ts                         hooks more than one screen uses, such as useDreamWorld, useToday, useSync, useFollow
+└── use*.ts                         hooks more than one screen uses, such as useDreamWorld, useHabitWorld, useCheckIn, useToday, useSync, useFollow
 ```
 
 | You are adding | Put it in |

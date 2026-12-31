@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { copy } from '../../copy';
+import { habitName } from '../../habitView';
 import type { Progress } from '../../dreamView';
 import { Face } from '../../ui/Face';
 import { unread } from '../../ui/Seal';
@@ -30,9 +31,9 @@ function Panel({ who, name, habits, none, wide }: { who: 'you' | 'partner'; name
       </View>
       {habits.length === 0 && <Text variant="small">{none}</Text>}
       {habits.map((h) => (
-        <View key={h.habitId} accessible accessibilityLabel={`${h.name}, ${t.of(h.count, h.target)}`} style={styles.habit}>
+        <View key={h.habitId} accessible accessibilityLabel={`${habitName({ what: h.name })}, ${t.of(h.count, h.target)}`} style={styles.habit}>
           <View style={styles.line}>
-            <Text variant="small" style={styles.grow}>{h.name}</Text>
+            <Text variant="small" style={styles.grow}>{habitName({ what: h.name })}</Text>
             <Text variant="smallStrong">{t.of(h.count, h.target)}</Text>
           </View>
           <View style={[styles.bar, { backgroundColor: p.surface }]} {...unread}>

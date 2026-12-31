@@ -205,7 +205,7 @@ Opening on top of the tabs: New habit, Calendar, Habit details, New dream, Settl
 ### 5.2 Today, top to bottom
 
 1. **Header:** both partners' characters (opens Us) and **New habit**.
-2. **Dates:** the seven days of this week. Tapping any of them opens the calendar.
+2. **Dates:** the seven days of this week. Tapping any of them opens the calendar (from D6; until then it opens that day).
 3. **Your habits:** all habits **side by side** as large round seals, each with "1 of 3 this week", its name and who you become. Press and hold when done.
    - **Collapse** turns them into a list, each row with a **+** button. **Expand** brings the seals back. The app remembers the choice.
 4. **Dream card:** the landscape with the path, both characters at the next step, and one line: "Two good weeks and you both take step 3 to Lisbon."

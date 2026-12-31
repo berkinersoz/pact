@@ -8,7 +8,7 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import { State } from 'react-native-gesture-handler';
 import { readDraft, writeDraft, type Draft } from '../../src/habitDraft';
 import { HabitNew } from '../../src/screens/habitNew';
-import { dreamRow, favourRow, habitRow, habitWeekRow, memberRow, SAM } from '../../test-rows';
+import { dreamRow, favourRow, habitRow, habitWeekRow, ME, memberRow, SAM } from '../../test-rows';
 
 jest.mock('expo-haptics');
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
@@ -220,4 +220,18 @@ test('your partner leaves meanwhile: the favour goes', async () => {
   await r.rerender(<Providers><HabitNew /></Providers>);
   await press(copy.seal.tap);
   expect(api.mock.calls[1]![1]).not.toHaveProperty('favour');
+});
+
+test('for a Dream that is still being made: it counts toward it, and the way back leads there', async () => {
+  await writeDraft(ME, full);
+  await render(<Providers><HabitNew dream="Japan" /></Providers>);
+  await flushQueryUpdates();
+  await press(t.goOn);
+  expect(screen.getByRole('switch', { name: 'Counts toward Japan' })).toBeTruthy();
+  await press(t.create);
+  await press(copy.seal.tap);
+  expect(api.mock.calls[0]![1]).toMatchObject({ countsTowardDream: true });
+  await sealed();
+  await press(t.toDream);
+  expect(mockRouter.back).toHaveBeenCalledTimes(1);
 });
