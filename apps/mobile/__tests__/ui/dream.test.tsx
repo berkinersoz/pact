@@ -1,5 +1,5 @@
 import * as RN from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { accessibilityLabel } from '@expo/ui/swift-ui/modifiers';
@@ -108,6 +108,13 @@ test('DreamCard is one button with its words', async () => {
   expect(screen.getByText(long, hidden).props.numberOfLines).toBeUndefined();
   await fireEvent.press(screen.getByRole('button', { name: 'A weekend in Lisbon, 2 of 8 steps taken' }));
   expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+test('a DreamCard that is only a picture doesn’t swallow the button on it', async () => {
+  await render(<DreamCard label="Lisbon, 8 steps" steps={8} taken={2} picture={lisbon} line={<Text variant="body" accessibilityRole="button">Change picture</Text>} />);
+  const picture = screen.getByRole('image', { name: 'Lisbon, 8 steps' });
+  expect(within(picture).queryByText('Change picture', hidden)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Change picture' })).toBeTruthy();
 });
 
 test.each(['lisbon', 'concert', 'dinner', 'sofa', 'something-new'])('Postcard %s can be chosen', async (postcard) => {

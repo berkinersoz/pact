@@ -25,23 +25,31 @@ const VIEW = { x: 60, y: 90, width: 292, height: 234 };
 export function Postcard({ postcard, title, caption, selected = false, tilt = 'left', onPress }: PostcardProps) {
   const p = useTheme();
   const { style, ...press } = usePress();
-  const landmark = landmarkOf({ kind: 'postcard', postcard });
-  const colours = scenery(p === dark);
-  const xml = useMemo(() => landscape(landmark, colours, p, `${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`), [landmark, colours, p]);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ selected }} disabled={!onPress} onPress={onPress}
       style={{ transform: [{ rotate: tilt === 'left' ? '-1.5deg' : '1.5deg' }] }} {...press}>
       <Animated.View style={[styles.card, { backgroundColor: p.surface, borderColor: selected ? p.ink : p.surface, boxShadow: shadow(p) }, style]}>
-        <View style={styles.art} {...unread}>
-          <SvgXml xml={xml} width="100%" height="100%" />
-          {landmark === null && <View style={styles.unknown}><Billboard picture={{ kind: 'postcard', postcard }} scale={0.45} /></View>}
-        </View>
+        <PostcardArt postcard={postcard} />
         <View style={styles.words}>
           <Text variant="item">{title}</Text>
           {caption !== undefined && <Text variant="small" tone="muted">{caption}</Text>}
         </View>
       </Animated.View>
     </Pressable>
+  );
+}
+
+/** The drawing alone, as wide as its column. */
+export function PostcardArt({ postcard }: { postcard: string }) {
+  const p = useTheme();
+  const landmark = landmarkOf({ kind: 'postcard', postcard });
+  const colours = scenery(p === dark);
+  const xml = useMemo(() => landscape(landmark, colours, p, `${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`), [landmark, colours, p]);
+  return (
+    <View style={styles.art} {...unread}>
+      <SvgXml xml={xml} width="100%" height="100%" />
+      {landmark === null && <View style={styles.unknown}><Billboard picture={{ kind: 'postcard', postcard }} scale={0.45} /></View>}
+    </View>
   );
 }
 

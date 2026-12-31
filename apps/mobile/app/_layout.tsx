@@ -3,16 +3,19 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSession } from '../src/auth';
-import { copy } from '../src/copy';
-import { useCouple, useMe, usePendingInvite } from '../src/queries';
+import { clearPendingInvite } from '../src/invite';
+import { queryKeys, useCouple, useMe, usePairedSeen, usePendingInvite } from '../src/queries';
 import { guardRedirect, type EntryState } from '../src/routing';
-import { Button, styles } from '../src/ui';
 import { useAppFonts } from '../src/ui/fonts';
-import { useTheme } from '../src/ui/theme';
+import { LoadFailed } from '../src/ui/LoadFailed';
+import { radius, useTheme } from '../src/ui/theme';
+
+/** Short tasks over a tab, in the system's own sheet. */
+const sheet = { presentation: 'formSheet', sheetGrabberVisible: true, sheetAllowedDetents: [0.65, 1], sheetCornerRadius: radius.sheet } satisfies ComponentProps<typeof Stack.Screen>['options'];
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -34,7 +37,7 @@ export default function RootLayout() {
   );
 }
 
-/** Redirects to where the user belongs: sign-in → onboarding → Today. */
+/** Redirects to where the user belongs: sign-in → onboarding → the tabs. */
 function Gate({ fontsReady }: { fontsReady: boolean }) {
   const theme = useTheme();
   const { session, loading } = useSession();
@@ -55,25 +58,34 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   const couple = useCouple();
   const pending = usePendingInvite();
   const inCouple = !!me.data?.member;
+  const hasPartner = !!couple.data?.partner;
+  const seen = usePairedSeen(hasPartner ? couple.data!.couple.id : null);
 
   let state: EntryState | null = null;
   if (!loading) {
     if (!session) {
-      state = { session: false, inCouple: false, hasPartner: false, pendingInvite: null };
+      state = { session: false, inCouple: false, hasPartner: false, pairedSeen: false, pendingInvite: null };
     } else if (
       // me.data must be this session's user, not rows cached before a sign-in.
-      me.isSuccess && me.data?.userId === userId && pending.isSuccess && (!inCouple || couple.isSuccess)
+      // What was read once stays good when a later refresh fails.
+      me.data?.userId === userId && pending.data !== undefined && (!inCouple || couple.data !== undefined) &&
+      (!hasPartner || seen.data !== undefined)
     ) {
-      state = { session: true, inCouple, hasPartner: !!couple.data?.partner, pendingInvite: pending.data ?? null };
+      state = { session: true, inCouple, hasPartner, pairedSeen: seen.data ?? false, pendingInvite: pending.data ?? null };
     }
   }
 
-  const failed = !!session && (me.isError || couple.isError || pending.isError);
+  const failed = !!session && !state && (me.isError || couple.isError || pending.isError);
   const ready = !!state || failed || (!loading && !session);
 
   const segments = useSegments();
   const router = useRouter();
   const target = guardRedirect(state, segments);
+  // With a partner an invite has no use left. Kept, it would open the join page the day one of you leaves.
+  const unneeded = !!state?.hasPartner && state.pendingInvite !== null;
+  useEffect(() => {
+    if (unneeded) clearPendingInvite().then(() => client.invalidateQueries({ queryKey: queryKeys.pendingInvite })).catch(() => {});
+  }, [unneeded, client]);
   useEffect(() => {
     if (ready && fontsReady) SplashScreen.hideAsync().catch(() => {});
   }, [ready, fontsReady]);
@@ -82,23 +94,20 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
     SystemUI.setBackgroundColorAsync(theme.bg).catch(() => {});
   }, [theme.bg]);
   useEffect(() => {
-    if (target) router.replace(target as never);
+    if (!target) return;
+    // Someone who left or signed out must not be able to swipe back into what was open.
+    if (router.canDismiss()) router.dismissAll();
+    router.replace(target as never);
   }, [target, router]);
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
+        {['dream/list', 'dream/counting', 'favours', 'settings/leave', 'settings/delete'].map((name) => <Stack.Screen key={name} name={name} options={sheet} />)}
+      </Stack>
       {failed && (
-        <View style={[StyleSheet.absoluteFill, styles.screen, styles.center]}>
-          <Text style={styles.body}>{copy.errors.loadFailed}</Text>
-          <Button
-            title={copy.errors.retry}
-            onPress={() => {
-              me.refetch();
-              couple.refetch();
-              pending.refetch();
-            }}
-          />
+        <View style={StyleSheet.absoluteFill}>
+          <LoadFailed onRetry={() => { void me.refetch(); void couple.refetch(); void pending.refetch(); }} />
         </View>
       )}
     </>

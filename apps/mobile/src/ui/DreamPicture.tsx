@@ -7,6 +7,9 @@ import { curve } from './theme';
 
 export type Picture = { kind: 'postcard'; postcard: string } | ({ kind: 'photo'; uri: string } & PhotoSpot);
 
+/** A photo's part in the frame it was placed in, small. */
+export const THUMB = { width: 104, height: 104 * (270 / 326) };
+
 /** The postcard drawn into the landscape itself, or null when the picture stands in a frame. */
 export const landmarkOf = (p: Picture) => (p.kind === 'postcard' && knows(p.postcard) ? p.postcard : null);
 

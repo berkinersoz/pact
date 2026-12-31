@@ -1,26 +1,7 @@
-import { copy } from './copy';
+/** 0 for Sunday, as the API counts. */
+export const weekdayOf = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay();
 
-/** Index = weekday, 0 = Sunday. Names live in copy. */
-export const WEEKDAYS = copy.schedule.weekdays;
-
-export const MINUTES = [0, 15, 30, 45] as const;
-
-export type TimeParts = { hour12: number; minute: number; pm: boolean };
-
-/** 'HH:MM' or Postgres 'HH:MM:SS' → 12-hour parts. */
-export function toParts(time: string): TimeParts {
-  const [h = 0, m = 0] = time.split(':').map(Number);
-  return { hour12: h % 12 === 0 ? 12 : h % 12, minute: m, pm: h >= 12 };
-}
-
-/** 12-hour parts → 'HH:MM' (24-hour), the format the API stores. */
-export function fromParts(hour12: number, minute: number, pm: boolean): string {
-  const h = (hour12 % 12) + (pm ? 12 : 0);
-  return `${String(h).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-}
-
-/** '18:00' → '6:00 PM'. */
-export function formatTime12(time: string): string {
-  const { hour12, minute, pm } = toParts(time);
-  return `${hour12}:${String(minute).padStart(2, '0')} ${pm ? copy.schedule.pm : copy.schedule.am}`;
+/** The time of day of a moment in a time zone: '18:00'. */
+export function clockIn(moment: string, timezone: string): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(moment));
 }

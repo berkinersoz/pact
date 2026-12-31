@@ -6,8 +6,12 @@ import { artFor } from '../../ui/art/favourArt';
 import { BlankInput } from '../../ui/BlankInput';
 import { Button } from '../../ui/Button';
 import { sealsFit } from '../../ui/carousel';
+import type { HabitRow as HabitRecord } from '../../types';
+import { ChoicePair } from '../../ui/ChoicePair';
 import { Chip } from '../../ui/Chip';
 import { DaySeal } from '../../ui/DaySeal';
+import { CountingHabits } from '../../ui/CountingHabits';
+import { Steps } from '../../ui/Steps';
 import { DreamCard } from '../../ui/DreamCard';
 import { DreamPath, type Picture } from '../../ui/DreamPath';
 import { Empty } from '../../ui/Empty';
@@ -17,11 +21,14 @@ import { HabitRow } from '../../ui/HabitRow';
 import { HoldSeal } from '../../ui/HoldSeal';
 import { Icon } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
+import { InviteCard } from '../../ui/InviteCard';
 import { Jar, Shelf, type JarItem } from '../../ui/Jar';
 import { MemoryCard } from '../../ui/MemoryCard';
 import { NightScreen } from '../../ui/NightScreen';
 import { Offline } from '../../ui/Offline';
 import { PhotoFrame } from '../../ui/PhotoFrame';
+import { PicturePicker } from '../../ui/PicturePicker';
+import { PlacePhoto } from '../../ui/PlacePhoto';
 import { Postcard } from '../../ui/Postcard';
 import { Seal } from '../../ui/Seal';
 import { Segmented } from '../../ui/Segmented';
@@ -34,6 +41,15 @@ import { screenMargin, spacing, useTheme } from '../../ui/theme';
 import { Toast } from '../../ui/Toast';
 import { HalfRing, WeekRing } from '../../ui/WeekRing';
 import { Wipe } from '../../ui/Wipe';
+import { Loading } from '../../ui/Loading';
+import { LoadFailed } from '../../ui/LoadFailed';
+import { NightMoment } from '../../ui/NightMoment';
+import { Problem } from '../../ui/Problem';
+import { Group, Row as Line } from '../../ui/Row';
+import { Screen } from '../../ui/Screen';
+import { TextField } from '../../ui/TextField';
+import { TimeField } from '../../ui/TimeField';
+import { WeekdayPicker } from '../../ui/WeekdayPicker';
 import { samplePhoto } from './photo';
 
 // Every component of the design with its states, to try on a real phone. Never in a release build,
@@ -87,6 +103,7 @@ export function Gallery({ onSheet }: { onSheet: () => void }) {
         <Text variant="hero" accessibilityRole="header" style={styles.margin}>Gallery</Text>
         <Basics />
         <Controls onSheet={onSheet} />
+        <Forms />
         <Section title="Hold">
           <View style={styles.centre}>
             <HoldSeal size={200} label="Seal it. Double-tap to seal." onDone={() => setScene('wipe')}>
@@ -101,6 +118,11 @@ export function Gallery({ onSheet }: { onSheet: () => void }) {
         <Words />
         <Favours />
         <Section title="States">
+          <Problem message="That code has already been used." />
+          <View style={styles.small}><LoadFailed onRetry={nothing} /></View>
+          <View style={styles.small}><Loading /></View>
+          <View style={styles.tall}><NightMoment title="Paired" heading="You and Sam are in this together" line="Next, choose something worth walking towards."
+            art={<Face who="you" size={100} />} actions={<Button label="Choose our Dream" kind="onNight" onPress={nothing} />} /></View>
           <Offline message="You're offline. Check-ins need a connection." />
           <Row>
             <Button label="Toast" kind="pill" onPress={() => setToast('plain')} />
@@ -189,6 +211,29 @@ function Controls({ onSheet }: { onSheet: () => void }) {
   );
 }
 
+function Forms() {
+  const [email, setEmail] = useState('alex@example');
+  const [day, setDay] = useState(0);
+  const [time, setTime] = useState('18:00');
+  const [side, setSide] = useState<'yours' | 'theirs'>('theirs');
+  return (
+    <Section title="Forms and lists">
+      <TextField label="Your email" value={email} onChange={setEmail} error={email.includes('.') ? undefined : 'Check the address'} />
+      <WeekdayPicker value={day} onChange={setDay} />
+      <TimeField label="Time" detail="London time" value={time} step={15} onChange={setTime} />
+      <Group>
+        <Line label="Settle-up" value="Sun 18:00" onPress={nothing} />
+        <Line label="Sam checked in" detail="When they mark a habit done" end={<Switch label="Sam checked in" value onChange={nothing} />} />
+        <Line label="Delete my account" tone="danger" onPress={nothing} />
+      </Group>
+      <ChoicePair label="Steps" partner="Sam" value={side} onChange={setSide} yoursLabel="8 steps" theirsLabel="6 steps"
+        yours={<Text variant="item">8 steps</Text>} theirs={<Text variant="item">6 steps</Text>} />
+      <Button label="Delete for good" kind="danger" onPress={nothing} />
+      <View style={styles.small}><Screen title="A screen" onBack={nothing} onClose={nothing}><Text variant="body">Its content</Text></Screen></View>
+    </Section>
+  );
+}
+
 function Habits() {
   const fit = sealsFit(useWindowDimensions());
   const [habits, setHabits] = useState(start);
@@ -228,6 +273,11 @@ function Week() {
   );
 }
 
+const sampleHabits: HabitRecord[] = [{
+  id: 'h1', couple_id: 'c1', user_id: 'u1', what: 'go for a run', cue: '', identity: '', target: 3, favour_id: null, reminder_time: null,
+  counts_toward_dream: true, status: 'active', sealed: true, active_from: null, ended_on: null, created_at: '',
+}];
+
 function Dream() {
   const [which, setWhich] = useState('lisbon');
   const [steps, setSteps] = useState(8);
@@ -257,6 +307,12 @@ function Dream() {
             </View>
           ))}
         </View>
+        <Steps at={2} of={4} />
+        <CountingHabits busy={null} onToggle={nothing} habits={sampleHabits} />
+        <InviteCard onPress={nothing} />
+        <PicturePicker picture={{ kind: 'postcard', postcard: 'dinner' }} onPhoto={nothing} onPostcard={nothing}
+          photo={{ choose: async () => {}, denied: false, problem: null }} />
+        <PlacePhoto photo={{ kind: 'photo', uri: samplePhoto, ...spot }} partner="Sam" onChange={({ x, y, zoom }) => setSpot({ x, y, zoom })} onAnother={nothing} />
         <PhotoFrame uri={samplePhoto} {...spot} zoomLabel="Zoom" onChange={setSpot} />
         <StepReceipt step={2} dates="Dec 21 to 27" you="7 of 7" partner={{ name: 'Sam', count: '8 of 8' }} best="the long Sunday walk" />
       </View>
@@ -326,6 +382,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   week: { flexDirection: 'row', justifyContent: 'space-between' },
   centre: { alignItems: 'center' },
+  small: { height: 220 },
+  tall: { height: 620 },
   middle: { textAlign: 'center' },
   toast: { position: 'absolute', left: screenMargin, right: screenMargin },
   night: { flex: 1, justifyContent: 'center', gap: spacing.xxxl, padding: screenMargin },
