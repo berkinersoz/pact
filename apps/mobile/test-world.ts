@@ -34,6 +34,7 @@ export const queriesWith = (actual: object) => ({
   useDreams: q('dreams', () => world.dreams),
   useFreshDreams: () => async () => world.dreams,
   useHabits: q('habits', () => world.habits),
+  useFreshHabits: () => async () => world.habits,
   useHabitOffers: q('habitOffers', () => world.habitOffers),
   useHabitHistory: q('history', () => world.history),
   useWeeks: q('weeks', () => world.weeks),

@@ -1,10 +1,16 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../supabase';
 import type { HabitOfferRow, HabitRow } from '../types';
 import { useCouple } from './couple';
 import { queryKeys } from './keys';
 
 type Options = { refetchInterval?: number | false };
+
+async function readHabits(coupleId: string): Promise<HabitRow[]> {
+  const { data, error } = await supabase.from('habits').select('*').eq('couple_id', coupleId).order('created_at');
+  if (error) throw error;
+  return (data ?? []) as HabitRow[];
+}
 
 /** Every habit of the current couple, in the order they were made. */
 export function useHabits(options: Options = {}) {
@@ -13,12 +19,15 @@ export function useHabits(options: Options = {}) {
     queryKey: [...queryKeys.habits, coupleId],
     enabled: !!coupleId,
     refetchInterval: options.refetchInterval,
-    queryFn: async (): Promise<HabitRow[]> => {
-      const { data, error } = await supabase.from('habits').select('*').eq('couple_id', coupleId!).order('created_at');
-      if (error) throw error;
-      return (data ?? []) as HabitRow[];
-    },
+    queryFn: () => readHabits(coupleId!),
   });
+}
+
+/** Reads the habits now, to see whether one you sent arrived. Fails without a connection. */
+export function useFreshHabits(): () => Promise<HabitRow[]> {
+  const client = useQueryClient();
+  const coupleId = useCouple().data?.couple.id;
+  return () => client.fetchQuery({ queryKey: [...queryKeys.habits, coupleId], queryFn: () => readHabits(coupleId!), staleTime: 0, retry: false });
 }
 
 /** Every version of the current couple's habits that went back and forth, newest first. */

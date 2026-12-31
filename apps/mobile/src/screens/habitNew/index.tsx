@@ -1,0 +1,92 @@
+import { useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { copy } from '../../copy';
+import { blanksOf, firstEmpty, readDraft, writeDraft, type Blank, type Draft } from '../../habitDraft';
+import { partnerName } from '../../habitView';
+import { LoadFailed } from '../../ui/LoadFailed';
+import { Loading } from '../../ui/Loading';
+import { SealPromise } from '../../ui/SealPromise';
+import { useBackButton } from '../../useBackButton';
+import { useHabitWorld, type HabitWorld } from '../../useHabitWorld';
+import { Blanks } from './Blanks';
+import { ReadBack } from './ReadBack';
+import { Sealed } from './Sealed';
+import { Settings } from './Settings';
+import { Start } from './Start';
+import { useSend } from './useSend';
+
+const t = copy.habitNew;
+type Part = 'start' | Blank | 'read' | 'settings' | 'seal' | 'sealed';
+
+/** A new habit: one sentence, its settings, and your half of the seal. */
+export function HabitNew() {
+  const { world, failed, retry } = useHabitWorld();
+  const userId = world?.userId;
+  /** What was typed last time, once the phone has looked. */
+  const [kept, setKept] = useState<{ draft: Draft | null } | null>(null);
+  useEffect(() => {
+    if (!userId) return;
+    let gone = false;
+    void readDraft(userId).then((draft) => { if (!gone) setKept({ draft }); });
+    return () => { gone = true; };
+  }, [userId]);
+  if (failed) return <LoadFailed onRetry={retry} />;
+  return world && kept ? <Flow world={world} kept={kept.draft} /> : <Loading />;
+}
+
+function Flow({ world, kept }: { world: HabitWorld; kept: Draft | null }) {
+  const router = useRouter();
+  const alone = !world.partner;
+  const partner = alone ? null : partnerName(world);
+  const usual = world.members.find((m) => m.user_id === world.userId)?.reminder_time.slice(0, 5) ?? '20:30';
+  const [draft, setDraft] = useState<Draft>(kept ?? { what: '', cue: '', identity: '', favour: '', target: 4, reminder: usual, counts: true });
+  const [part, setPart] = useState<Part>(kept ? firstEmpty(kept, alone) ?? 'read' : 'start');
+  const [began] = useState({ alone });
+  const [habitId, setHabitId] = useState<string | null>(null);
+  const { send, problem } = useSend(world);
+
+  const change = (next: Draft) => { setDraft(next); void writeDraft(world.userId, next).catch(() => {}); };
+  const dream = world.dreams.find((d) => d.status === 'active') ?? world.dreams.find((d) => d.status === 'waiting') ?? null;
+
+  // Your partner can join or leave meanwhile: the favour then becomes a blank to fill in, or goes.
+  const empty = firstEmpty(draft, alone);
+  const needsAll = part === 'read' || part === 'settings' || part === 'seal';
+  const shown: Part = habitId ? part : needsAll && empty ? empty : part === 'favour' && alone ? empty ?? 'read' : part;
+  if (shown !== part) setPart(shown);
+  const fold = () => setPart(empty ? 'start' : 'read');
+  const blanks = blanksOf(alone);
+  const at = blanks.indexOf(shown as Blank);
+  const close = () => router.back();
+  const toBack: Partial<Record<Part, () => void>> = { settings: () => setPart('read'), seal: () => setPart('settings') };
+  useBackButton(at >= 0 ? (at > 0 ? () => setPart(blanks[at - 1]!) : fold) : toBack[shown] ?? null);
+
+  // After sealing nothing of the draft may be written again.
+  const sent = useRef(false);
+  const seal = async () => {
+    if (sent.current) return false;
+    const id = await send(draft, draft.counts && dream !== null);
+    if (!id) return false;
+    sent.current = true;
+    setHabitId(id);
+    void writeDraft(world.userId, null).catch(() => {});
+    return true;
+  };
+
+  if (shown === 'sealed') {
+    const first = world.habits.find((h) => h.id === habitId)?.active_from;
+    return <Sealed partner={partner} tomorrow={!!first && first > world.today} onToday={close}
+      onMore={() => router.replace((partner ? `/habit/${habitId}` : '/onboarding/invite') as never)} />;
+  }
+  if (shown === 'seal') {
+    return <SealPromise title={t.sealTitle} heading={t.promise} what={draft.what.trim()} cue={draft.cue.trim()} identity={draft.identity.trim()} who="you" problem={problem}
+      onBack={toBack.seal} onClose={close} onSeal={seal} onCovered={() => setPart('sealed')} />;
+  }
+  if (shown === 'settings') {
+    return <Settings draft={draft} partner={partner} dream={dream?.name ?? null} usual={usual} onChange={change} onGo={setPart}
+      onBack={toBack.settings!} onNext={() => setPart('seal')} onClose={close} />;
+  }
+  if (shown === 'read') return <ReadBack draft={draft} partner={partner} onGo={setPart} onNext={() => setPart('settings')} onClose={close} />;
+  if (shown === 'start') return <Start draft={draft} partner={partner} onGo={setPart} onNext={() => setPart(empty ?? 'what')} onClose={close} />;
+  return <Blanks draft={draft} blank={shown} partner={partner} menu={world.favours} notice={began.alone && partner && shown === 'favour' ? t.joined(partner) : null}
+    onChange={change} onGo={setPart} onFold={fold} />;
+}

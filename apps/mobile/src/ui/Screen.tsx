@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../copy';
 import { IconButton } from './IconButton';
 import { Text } from './Text';
+import { useTyping } from './useTyping';
 import { screenMargin, sizes, spacing, useTheme } from './theme';
 
 type ScreenProps = {
@@ -16,6 +17,10 @@ type ScreenProps = {
   children: ReactNode;
   /** The main buttons. They stay above the keyboard and the home bar. */
   footer?: ReactNode;
+  /** Sits on the keyboard, from edge to edge. */
+  bar?: ReactNode;
+  /** On the right of the header, in place of the close button. */
+  end?: ReactNode;
   /** One of the four tabs: leaves room for the tab bar. */
   tab?: boolean;
   /** For content that goes from edge to edge and under the status bar. */
@@ -23,10 +28,11 @@ type ScreenProps = {
 };
 
 /** A whole screen: header, content that scrolls, buttons at the bottom. */
-export function Screen({ title, onBack, onClose, middle, children, footer, tab = false, bleed = false }: ScreenProps) {
+export function Screen({ title, onBack, onClose, middle, children, footer, bar, end: atEnd, tab = false, bleed = false }: ScreenProps) {
   const p = useTheme();
   const { top, bottom } = useSafeAreaInsets();
   const head = title !== undefined || onBack !== undefined || onClose !== undefined || middle !== undefined;
+  const typing = useTyping();
   const end = Math.max(bottom, screenMargin);
   return (
     <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={[styles.all, { backgroundColor: p.bg }]}>
@@ -38,17 +44,19 @@ export function Screen({ title, onBack, onClose, middle, children, footer, tab =
             ? <Text variant="smallStrong" tone="muted" accessibilityRole="header" style={styles.title}>{title}</Text>
             : <View style={styles.middle}>{middle}</View>}
           {middle !== undefined && onBack && !onClose && <View style={styles.balance} />}
+          {atEnd}
           {onClose && <IconButton icon="close" label={copy.nav.close} onPress={onClose} />}
         </View>
       )}
       <ScrollView style={styles.all} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.content, !bleed && styles.margins,
-          { paddingTop: bleed ? 0 : head ? spacing.xl : top + spacing.lg, paddingBottom: tab ? bottom + sizes.tabBarClearance : footer ? spacing.lg : end },
+          { paddingTop: bleed ? 0 : head ? spacing.xl : top + spacing.lg, paddingBottom: tab ? bottom + sizes.tabBarClearance : footer || bar ? spacing.lg : end },
         ]}>
         {children}
       </ScrollView>
       {footer !== undefined && <View style={[styles.footer, { paddingBottom: tab ? bottom + sizes.tabBarClearance : end }]}>{footer}</View>}
+      {bar !== undefined && <View style={{ backgroundColor: p.bg, paddingBottom: typing ? 0 : bottom }}>{bar}</View>}
     </KeyboardAvoidingView>
   );
 }

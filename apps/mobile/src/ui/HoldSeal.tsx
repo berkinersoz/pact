@@ -25,6 +25,8 @@ type HoldSealProps = {
   /** Drawn over the seal and its amber. */
   outline?: ReactNode;
   disabled?: boolean;
+  /** It is being saved: the seal stays full, and can't be pressed. */
+  busy?: boolean;
   /** Drawn twice: in `ink`, and in `onFill` where the amber has risen over it. */
   children: (tone: 'ink' | 'onFill') => ReactNode;
 };
@@ -39,10 +41,12 @@ const drain = { duration: 200, easing: Easing.bezier(0.23, 1, 0.32, 1), reduceMo
 const TAP = 250;
 
 /** Press and hold. A screen reader does it with one activation. */
-export function HoldSeal({ size, label, onDone, onOpen, outline, disabled = false, children }: HoldSealProps) {
+export function HoldSeal({ size, label, onDone, onOpen, outline, disabled: off = false, busy = false, children }: HoldSealProps) {
   const p = useTheme();
   const still = useReducedMotion();
   const fill = useSharedValue(0);
+  const stay = useSharedValue(false);
+  const disabled = off || busy;
 
   const latest = useRef({ onDone, onOpen, disabled });
   useEffect(() => { latest.current = { onDone, onOpen, disabled }; });
@@ -62,6 +66,14 @@ export function HoldSeal({ size, label, onDone, onOpen, outline, disabled = fals
     latest.current.onDone(x === undefined || y === undefined ? null : { x, y });
   }, []);
 
+  const was = useRef(busy);
+  useEffect(() => {
+    if (was.current === busy) return;
+    was.current = busy;
+    stay.set(busy);
+    fill.set(withTiming(busy ? 1 : 0, drain));
+  }, [busy, fill, stay]);
+
   const hold = useMemo(
     () =>
       Gesture.LongPress()
@@ -79,10 +91,11 @@ export function HoldSeal({ size, label, onDone, onOpen, outline, disabled = fals
           else scheduleOnRN(finish, e.absoluteX - e.x + size / 2, e.absoluteY - e.y + size / 2);
         })
         .onFinalize((_event, held) => {
+          if (stay.get()) return;
           // After a full hold the amber stays until the wipe has covered it.
           fill.set(held ? withDelay(motion.wipe + motion.seal, withTiming(0, drain), ReduceMotion.Never) : withTiming(0, drain));
         }),
-    [arm, disabled, fill, finish, size],
+    [arm, disabled, fill, finish, size, stay],
   );
   const either = useMemo(
     () => Gesture.Exclusive(hold, Gesture.Tap().withTestId('tap').maxDuration(TAP).maxDistance(motion.holdSlop).onEnd((_event, tapped) => {
@@ -105,7 +118,7 @@ export function HoldSeal({ size, label, onDone, onOpen, outline, disabled = fals
 
   return (
     <GestureDetector gesture={either}>
-      <Animated.View accessible accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}
+      <Animated.View accessible accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, busy }}
         accessibilityActions={[{ name: 'activate' }, ...(onOpen ? [{ name: 'details', label: copy.habit.details }] : [])]}
         // A double-tap reaches iOS as a tap and Android as the action.
         onAccessibilityTap={() => { arm(); finish(); }}
