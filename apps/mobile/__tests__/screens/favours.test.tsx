@@ -45,6 +45,12 @@ test('four sections by who said yes, without what was removed', async () => {
   expect(screen.getAllByRole('button', { name: /^Say yes to/ })).toHaveLength(2);
 });
 
+test('your own favour comes before the long list of ideas', async () => {
+  const view = await open();
+  const text = JSON.stringify(view.toJSON());
+  expect(text.indexOf(t.ownLabel)).toBeLessThan(text.indexOf('"Ideas"'));
+});
+
 test('saying yes', async () => {
   const view = await open();
   await press('Say yes to A long walk');

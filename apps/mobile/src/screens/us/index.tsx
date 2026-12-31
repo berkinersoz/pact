@@ -40,9 +40,9 @@ export function Us() {
   const { couple: ours, partner } = couple.data;
   const week = weekOf(weeks.data.weeks, today);
   const first = !weeks.data.weeks.some((w) => w.status === 'final');
-  const settles = week && {
-    day: copy.schedule.weekdays[weekdayOf(localDate(new Date(week.settle_opens_at), ours.timezone))]!.name, time: clockIn(week.settle_opens_at, ours.timezone),
-  };
+  // The running week keeps the day it started with. The first one starts with your first habit.
+  const day = week ? weekdayOf(localDate(new Date(week.settle_opens_at), ours.timezone)) : ours.settle_weekday;
+  const settles = { day: copy.schedule.weekdays[day]!.name, time: week ? clockIn(week.settle_opens_at, ours.timezone) : ours.settle_time.slice(0, 5) };
   const to = (path: string) => () => router.push(path as never);
   return (
     <Screen tab>
@@ -56,7 +56,7 @@ export function Us() {
       </View>
       {failing && <Offline message={copy.offline} />}
       {!partner && <InviteCard onPress={to('/onboarding/invite')} />}
-      {partner && settles && (
+      {partner && (
         <View style={[styles.card, { backgroundColor: p.surface }]}>
           <Text variant="heading" accessibilityRole="header">{first ? t.firstWeek : t.thisWeek}</Text>
           <Text variant="body" tone="muted">{first ? t.firstSettles(settles.day, settles.time) : t.settles(settles.day, settles.time)}</Text>

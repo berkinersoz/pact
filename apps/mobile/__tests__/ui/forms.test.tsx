@@ -76,6 +76,21 @@ test('a row is a button only when it does something', async () => {
   expect(screen.getAllByRole('button')).toHaveLength(2);
 });
 
+test('with large text a row keeps most of its width for its words, and buttons go under them', async () => {
+  const words = () => flat(screen.getByText('Wash the car').parent!);
+  await render(<Row label="Wash the car" end={<Button label="Say yes" kind="pill" onPress={() => {}} />} />);
+  expect(words().flexBasis).not.toBe('60%');
+  Object.assign(mockWindow, { fontScale: 2 });
+  await screen.rerender(<Row label="Wash the car" end={<Button label="Say yes" kind="pill" onPress={() => {}} />} />);
+  expect(words().flexBasis).toBe('60%');
+  expect(flat(screen.getByText('Wash the car').parent!.parent!).flexWrap).toBe('wrap');
+});
+
+test('titles stop growing before a long word breaks', async () => {
+  await render(<Text variant="display">Notifications</Text>);
+  expect(screen.getByText('Notifications').props.maxFontSizeMultiplier).toBe(1.6);
+});
+
 test('the week starts on Monday and says whole day names', async () => {
   const onChange = jest.fn();
   await render(<WeekdayPicker value={0} onChange={onChange} />);
@@ -86,6 +101,17 @@ test('the week starts on Monday and says whole day names', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Friday' }));
   expect(onChange).toHaveBeenCalledWith(5);
   for (const b of all('View').filter((n) => n.props.testID === 'weekday')) expect(flat(b).minHeight).toBeGreaterThanOrEqual(44);
+});
+
+test('on a narrow phone the days that wrap stay together at the start', async () => {
+  Object.assign(mockWindow, { width: 320 });
+  await render(<WeekdayPicker value={0} onChange={() => {}} />);
+  expect(flat(all('View').find((n) => n.props.accessibilityLabel === 'Settle-up day')!).justifyContent).toBe('flex-start');
+});
+
+test('a pill gives way instead of leaving the screen, with room around large words', async () => {
+  await render(<Button label="Edit dream" kind="pill" onPress={() => {}} />);
+  expect(flat(screen.getByRole('button')).flexShrink).toBe(1);
 });
 
 test.each([['18:07', '18:00'], ['18:08', '18:15'], ['18:53', '19:00'], ['23:55', '23:45'], ['00:00', '00:00']])(

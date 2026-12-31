@@ -50,7 +50,7 @@ export function Button({ label, kind, on = 'field', icon, loading = false, disab
 }
 
 const styles = StyleSheet.create({
-  hug: { alignSelf: 'flex-start' },
+  hug: { alignSelf: 'flex-start', flexShrink: 1 },
   box: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   big: { minHeight: sizes.button, borderRadius: sizes.button / 2, paddingHorizontal: spacing.xxl },
   pill: { minHeight: sizes.tap, borderRadius: sizes.tap / 2, paddingHorizontal: spacing.lg },

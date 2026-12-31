@@ -44,6 +44,12 @@ test('the two of you, the first week and the settings with their values', async 
   await goes('Account', '/settings/account');
 });
 
+test('a couple without habits has no week yet, but still sees when it will settle', async () => {
+  world.weeks = { ...world.weeks, weeks: [] };
+  await open();
+  expect(screen.getByText(/^It settles on Sunday at 18:00/)).toBeTruthy();
+});
+
 test('later: the month the second of you joined', async () => {
   world.me = memberRow({ created_at: '2026-08-01T09:00:00Z' });
   samSince('2026-10-04T09:00:00Z');

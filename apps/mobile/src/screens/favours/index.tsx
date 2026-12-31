@@ -49,7 +49,7 @@ export function Favours() {
   const ask = (f: FavourRow) => confirm({
     title: t.removeAsk(f.title), line: t.removeLine, action: t.remove, onConfirm: () => remove.mutate({ favourId: f.id }),
   });
-  const section = (name: string, list: FavourRow[], canSayYes: boolean) => list.length > 0 && (
+  const section = (name: string, list: FavourRow[], canSayYes: boolean, on: 'you' | 'field' = 'you') => list.length > 0 && (
     <View style={styles.part}>
       <Text variant="heading" accessibilityRole="header">{name}</Text>
       <Group>
@@ -57,7 +57,7 @@ export function Favours() {
           <Row key={f.id} label={f.title} end={
             <>
               {canSayYes && (
-                <Button label={t.yes} a11yLabel={t.yesTo(f.title)} kind="pill" on="you" loading={approve.isPending && approve.variables.favourId === f.id}
+                <Button label={t.yes} a11yLabel={t.yesTo(f.title)} kind="pill" on={on} loading={approve.isPending && approve.variables.favourId === f.id}
                   disabled={approve.isPending} onPress={() => approve.mutate({ favourId: f.id })} />
               )}
               <IconButton icon="close" label={t.removeLabel(f.title)} tone="surface" disabled={remove.isPending} onPress={() => ask(f)} />
@@ -74,13 +74,13 @@ export function Favours() {
       {partner && section(t.theySaidYes(partner.display_name), menu.filter((f) => theirs(f) && !mine(f)), true)}
       {partner && section(t.both, menu.filter((f) => theirs(f) && mine(f)), false)}
       {section(partner ? t.waitingFor(partner.display_name) : t.youSaidYes, menu.filter((f) => mine(f) && !theirs(f)), false)}
-      {section(t.ideas, menu.filter((f) => !mine(f) && !theirs(f)), true)}
       <View style={styles.part}>
         <TextField label={t.ownLabel} value={own} onChange={(v) => { setOwn(v); propose.reset(); }} placeholder={FAVOUR_PRESETS[0]} error={problem} maxLength={TEXT_MAX}
           input={{ returnKeyType: 'done' }} />
         <Button label={t.add} kind="primary" loading={propose.isPending} disabled={!title || problem !== undefined}
           onPress={() => propose.mutate({ title }, { onSuccess: () => setOwn('') })} />
       </View>
+      {section(t.ideas, menu.filter((f) => !mine(f) && !theirs(f)), true, 'field')}
     </Sheet>
   );
 }
