@@ -5,6 +5,9 @@ export const copy = {
   appName: 'Pact',
   tagline: 'Bet on each other',
   loading: 'Loading…',
+  nav: { back: 'Back', close: 'Close' },
+  yours: 'Yours',
+  theirs: (name: string) => `${name}'s`,
   signIn: {
     title: 'Sign in to Pact',
     subtitle: "We'll email you a 6-digit code. No password needed.",
@@ -51,7 +54,8 @@ export const copy = {
     haveCode: 'I have an invite code',
   },
   schedule: {
-    dayLabel: 'Day',
+    dayLabel: 'Settle-up day',
+    timeIs: (label: string, time: string) => `${label}, ${time}`,
     hourLabel: 'Hour',
     minuteLabel: 'Minute',
     am: 'AM',
@@ -145,6 +149,9 @@ export const copy = {
   },
   tabs: {
     today: 'Today',
+    dream: 'Dream',
+    jar: 'Jar',
+    us: 'Us',
   },
   errors: {
     network: "Couldn't reach Pact. Check your connection and try again.",

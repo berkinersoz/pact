@@ -8,7 +8,7 @@ import { usePress } from './usePress';
 type Ground = 'field' | 'surface' | 'ink' | 'you' | 'onAmber';
 type ButtonProps = {
   label: string;
-  kind: 'primary' | 'light' | 'dark' | 'pill';
+  kind: 'primary' | 'light' | 'dark' | 'pill' | 'danger';
   /** A pill's colour. */
   on?: Ground;
   icon?: IconName;
@@ -26,6 +26,7 @@ const grounds: Record<Ground, { bg: keyof Palette; tone: Tone; text: keyof Palet
   you: { bg: 'you', tone: 'onFill', text: 'onFill' },
   onAmber: { bg: 'onAmber', tone: 'onFill', text: 'onFill' },
 };
+const danger = { bg: 'field', tone: 'danger', text: 'danger' } as const;
 const dark = { bg: 'darkButton', tone: 'onDark', text: 'onNight' } as const;
 
 /** The big buttons are full width; a pill is as wide as its words. */
@@ -33,7 +34,7 @@ export function Button({ label, kind, on = 'field', icon, loading = false, disab
   const p = useTheme();
   const { style, ...press } = usePress();
   const pill = kind === 'pill';
-  const look = kind === 'dark' ? dark : grounds[pill ? on : kind === 'primary' ? 'ink' : 'surface'];
+  const look = kind === 'dark' ? dark : kind === 'danger' ? danger : grounds[pill ? on : kind === 'primary' ? 'ink' : 'surface'];
   const off = loading || disabled;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={a11yLabel} accessibilityState={{ disabled: off, busy: loading }}

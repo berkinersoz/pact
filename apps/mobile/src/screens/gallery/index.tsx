@@ -6,6 +6,7 @@ import { artFor } from '../../ui/art/favourArt';
 import { BlankInput } from '../../ui/BlankInput';
 import { Button } from '../../ui/Button';
 import { sealsFit } from '../../ui/carousel';
+import { ChoicePair } from '../../ui/ChoicePair';
 import { Chip } from '../../ui/Chip';
 import { DaySeal } from '../../ui/DaySeal';
 import { DreamCard } from '../../ui/DreamCard';
@@ -34,6 +35,11 @@ import { screenMargin, spacing, useTheme } from '../../ui/theme';
 import { Toast } from '../../ui/Toast';
 import { HalfRing, WeekRing } from '../../ui/WeekRing';
 import { Wipe } from '../../ui/Wipe';
+import { Group, Row as Line } from '../../ui/Row';
+import { Screen } from '../../ui/Screen';
+import { TextField } from '../../ui/TextField';
+import { TimeField } from '../../ui/TimeField';
+import { WeekdayPicker } from '../../ui/WeekdayPicker';
 import { samplePhoto } from './photo';
 
 // Every component of the design with its states, to try on a real phone. Never in a release build,
@@ -87,6 +93,7 @@ export function Gallery({ onSheet }: { onSheet: () => void }) {
         <Text variant="hero" accessibilityRole="header" style={styles.margin}>Gallery</Text>
         <Basics />
         <Controls onSheet={onSheet} />
+        <Forms />
         <Section title="Hold">
           <View style={styles.centre}>
             <HoldSeal size={200} label="Seal it. Double-tap to seal." onDone={() => setScene('wipe')}>
@@ -185,6 +192,29 @@ function Controls({ onSheet }: { onSheet: () => void }) {
       <Segmented label="Which jar" value={jar} onChange={setJar} options={[{ value: 'todo', label: 'To do, 3' }, { value: 'done', label: 'Done, 6' }]} />
       <Stepper label="Steps" value={steps} min={4} max={12} say={(n) => `${n} steps`} less="Fewer steps" more="More steps" onChange={setSteps} />
       <NumberRow label="Times a week" value={times} min={1} max={7} say={(n) => `${n} times a week`} onChange={setTimes} />
+    </Section>
+  );
+}
+
+function Forms() {
+  const [email, setEmail] = useState('alex@example');
+  const [day, setDay] = useState(0);
+  const [time, setTime] = useState('18:00');
+  const [side, setSide] = useState<'yours' | 'theirs'>('theirs');
+  return (
+    <Section title="Forms and lists">
+      <TextField label="Your email" value={email} onChange={setEmail} error={email.includes('.') ? undefined : 'Check the address'} />
+      <WeekdayPicker value={day} onChange={setDay} />
+      <TimeField label="Time" detail="London time" value={time} step={15} onChange={setTime} />
+      <Group>
+        <Line label="Settle-up" value="Sun 18:00" onPress={nothing} />
+        <Line label="Sam checked in" detail="When they mark a habit done" end={<Switch label="Sam checked in" value onChange={nothing} />} />
+        <Line label="Delete my account" tone="danger" onPress={nothing} />
+      </Group>
+      <ChoicePair label="Steps" partner="Sam" value={side} onChange={setSide} yoursLabel="8 steps" theirsLabel="6 steps"
+        yours={<Text variant="item">8 steps</Text>} theirs={<Text variant="item">6 steps</Text>} />
+      <Button label="Delete for good" kind="danger" onPress={nothing} />
+      <View style={styles.small}><Screen title="A screen" onBack={nothing} onClose={nothing}><Text variant="body">Its content</Text></Screen></View>
     </Section>
   );
 }
@@ -326,6 +356,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   week: { flexDirection: 'row', justifyContent: 'space-between' },
   centre: { alignItems: 'center' },
+  small: { height: 220 },
   middle: { textAlign: 'center' },
   toast: { position: 'absolute', left: screenMargin, right: screenMargin },
   night: { flex: 1, justifyContent: 'center', gap: spacing.xxxl, padding: screenMargin },
