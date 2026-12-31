@@ -5,7 +5,7 @@ import { useSession } from '../../src/auth';
 import { copy } from '../../src/copy';
 import { normalizeInviteCode, savePendingInvite } from '../../src/invite';
 import { queryKeys } from '../../src/queries';
-import { Loading } from '../../src/ui';
+import { Loading } from '../../src/ui/Loading';
 
 /** https://pact.app/i/<code> and pact://i/<code>: keep the code, then sign in or go to join. */
 export default function InviteLink() {

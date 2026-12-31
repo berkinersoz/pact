@@ -4,14 +4,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSession } from '../src/auth';
-import { copy } from '../src/copy';
-import { useCouple, useMe, usePendingInvite } from '../src/queries';
+import { useCouple, useMe, usePairedSeen, usePendingInvite } from '../src/queries';
 import { guardRedirect, type EntryState } from '../src/routing';
-import { Button, styles } from '../src/ui';
 import { useAppFonts } from '../src/ui/fonts';
+import { LoadFailed } from '../src/ui/LoadFailed';
 import { useTheme } from '../src/ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -34,7 +33,7 @@ export default function RootLayout() {
   );
 }
 
-/** Redirects to where the user belongs: sign-in → onboarding → Today. */
+/** Redirects to where the user belongs: sign-in → onboarding → the tabs. */
 function Gate({ fontsReady }: { fontsReady: boolean }) {
   const theme = useTheme();
   const { session, loading } = useSession();
@@ -55,16 +54,19 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   const couple = useCouple();
   const pending = usePendingInvite();
   const inCouple = !!me.data?.member;
+  const hasPartner = !!couple.data?.partner;
+  const seen = usePairedSeen(hasPartner ? couple.data!.couple.id : null);
 
   let state: EntryState | null = null;
   if (!loading) {
     if (!session) {
-      state = { session: false, inCouple: false, hasPartner: false, pendingInvite: null };
+      state = { session: false, inCouple: false, hasPartner: false, pairedSeen: false, pendingInvite: null };
     } else if (
       // me.data must be this session's user, not rows cached before a sign-in.
-      me.isSuccess && me.data?.userId === userId && pending.isSuccess && (!inCouple || couple.isSuccess)
+      me.isSuccess && me.data?.userId === userId && pending.isSuccess && (!inCouple || couple.isSuccess) &&
+      (!hasPartner || seen.isSuccess)
     ) {
-      state = { session: true, inCouple, hasPartner: !!couple.data?.partner, pendingInvite: pending.data ?? null };
+      state = { session: true, inCouple, hasPartner, pairedSeen: seen.data ?? false, pendingInvite: pending.data ?? null };
     }
   }
 
@@ -89,16 +91,8 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
     <>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }} />
       {failed && (
-        <View style={[StyleSheet.absoluteFill, styles.screen, styles.center]}>
-          <Text style={styles.body}>{copy.errors.loadFailed}</Text>
-          <Button
-            title={copy.errors.retry}
-            onPress={() => {
-              me.refetch();
-              couple.refetch();
-              pending.refetch();
-            }}
-          />
+        <View style={StyleSheet.absoluteFill}>
+          <LoadFailed onRetry={() => { void me.refetch(); void couple.refetch(); void pending.refetch(); }} />
         </View>
       )}
     </>

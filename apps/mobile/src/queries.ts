@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { api, type ActionName, type ApiFailure } from './api';
 import { readPendingInvite } from './invite';
+import { readPairedSeen } from './pairedSeen';
 import { supabase } from './supabase';
 import type { CoupleRow, FavourRow, MemberRow } from './types';
 
@@ -17,6 +18,7 @@ export const queryKeys = {
   jar: ['jar'],
   invite: ['invite'],
   pendingInvite: ['pendingInvite'],
+  pairedSeen: ['pairedSeen'],
 } as const satisfies Record<string, QueryKey>;
 
 /** What catching up with the clock can change: a week opens or settles, a habit rests, a Dream takes a step. */
@@ -125,4 +127,13 @@ export function useFavours() {
 /** An invite code saved from a link opened before sign-in. */
 export function usePendingInvite() {
   return useQuery({ queryKey: queryKeys.pendingInvite, queryFn: readPendingInvite });
+}
+
+/** Whether this phone has shown that you two are paired. Storage that can't be read must not keep anyone out, so it counts as shown. */
+export function usePairedSeen(coupleId: string | null) {
+  return useQuery({
+    queryKey: [...queryKeys.pairedSeen, coupleId],
+    enabled: coupleId !== null,
+    queryFn: () => readPairedSeen(coupleId!).catch(() => true),
+  });
 }

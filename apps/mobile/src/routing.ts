@@ -4,27 +4,23 @@ export type EntryState = {
   inCouple: boolean;
   /** In a couple whose other seat is filled. */
   hasPartner: boolean;
+  /** "You are in this together" has been shown on this phone. Only matters with a partner. */
+  pairedSeen: boolean;
   pendingInvite: string | null;
 };
 
+const TODAY = '/(tabs)/today';
+
 /**
- * Where a user belongs: no session → sign-in; a pending invite and no partner yet (no couple, or a
- * solo couple: the backend lets a solo member join another couple) → join; no couple → onboarding;
- * no partner → invite; else Today.
+ * Where a user belongs: no session → sign-in; a saved invite and no partner yet (the backend lets someone
+ * alone join another couple) → join; no couple → onboarding; a partner who has just joined → paired; else Today.
  */
 export function entryRoute(s: EntryState): string {
   if (!s.session) return '/sign-in';
-  if (s.pendingInvite && (!s.inCouple || !s.hasPartner)) {
-    return `/onboarding/join?code=${encodeURIComponent(s.pendingInvite)}`;
-  }
+  if (s.pendingInvite && !s.hasPartner) return `/onboarding/join?code=${encodeURIComponent(s.pendingInvite)}`;
   if (!s.inCouple) return '/onboarding';
-  if (!s.hasPartner) return '/onboarding/invite';
-  return '/(tabs)/today';
-}
-
-/** The route group each entry stage may move around in. */
-function stageRoot(route: string): string {
-  return route.split(/[/?]/)[1] ?? '';
+  if (s.hasPartner && !s.pairedSeen) return '/onboarding/paired';
+  return TODAY;
 }
 
 /**
@@ -33,22 +29,25 @@ function stageRoot(route: string): string {
  */
 export function guardRedirect(s: EntryState | null, segments: readonly string[], development = __DEV__): string | null {
   if (!s) return null;
-  const [first, second] = segments;
+  const first = segments[0] ?? 'index';
   if (first === 'i') return null;
   // The component gallery needs no account. Its own layout closes it in a release build.
   if (first === 'dev' && development) return null;
 
   const target = entryRoute(s);
-  const root = stageRoot(target);
-  if (root !== '(tabs)') {
-    if (first !== root) return target;
-    // A solo couple has no use for the create screen: send it to its invite.
-    if (target === '/onboarding/invite' && (second === undefined || second === 'index')) return target;
-    return null;
-  }
+  if (!s.session) return first === 'sign-in' ? null : target;
 
-  // Set up: anything but the entry screens.
-  const onEntryScreen =
-    first === undefined || first === 'index' || first === 'sign-in' || first === 'onboarding';
-  return onEntryScreen ? target : null;
+  const onboarding = first === 'onboarding' ? (segments[1] ?? 'index') : null;
+  if (!s.inCouple) return onboarding === 'index' || onboarding === 'join' ? null : target;
+  if (!s.hasPartner) {
+    if (onboarding === 'join') return null;
+    if (s.pendingInvite) return target;
+    if (onboarding === 'index') return '/onboarding/invite'; // the couple has just been made
+    if (onboarding === 'invite') return null;
+  } else if (!s.pairedSeen) {
+    return onboarding === 'paired' ? null : target;
+  } else if (onboarding === 'paired') {
+    return null; // its buttons lead on, one of them past Today
+  }
+  return onboarding !== null || first === 'index' || first === 'sign-in' ? target : null;
 }

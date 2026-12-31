@@ -4,9 +4,9 @@ import type { ReactNode } from 'react';
 
 const clients = new Set<QueryClient>();
 
-/** A fresh QueryClient (no retries, no caching between tests) around `children`. */
+/** A fresh QueryClient (no retries, no caching between tests; no clean-up timer that would keep jest open) around `children`. */
 export function Providers({ children, client }: { children: ReactNode; client?: QueryClient }) {
-  const c = client ?? new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const c = client ?? new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } } });
   clients.add(c);
   return <QueryClientProvider client={c}>{children}</QueryClientProvider>;
 }

@@ -10,6 +10,7 @@ let mockSession: { user: { id: string } } | null = null;
 let mockMe: { userId: string; member: object | null } | null = null;
 let mockPending: string | null = null;
 let mockPartner: object | null = { user_id: 'u2' };
+let mockSeen = true;
 let mockFonts: [boolean, Error | null] = [true, null];
 let mockFontsFinish = () => {};
 
@@ -34,7 +35,8 @@ jest.mock('../src/queries', () => {
   return {
     useMe: () => ok(mockMe),
     usePendingInvite: () => ok(mockPending),
-    useCouple: () => ok(mockMe?.member ? { partner: mockPartner } : null),
+    useCouple: () => ok(mockMe?.member ? { couple: { id: 'c1' }, partner: mockPartner } : null),
+    usePairedSeen: () => ok(mockSeen),
   };
 });
 
@@ -47,6 +49,7 @@ const routes = {
   'onboarding/index': screenStub('onboarding'),
   'onboarding/join': screenStub('join'),
   'onboarding/invite': screenStub('invite-screen'),
+  'onboarding/paired': screenStub('paired'),
   '(tabs)/today': screenStub('today'),
 };
 
@@ -57,6 +60,7 @@ beforeEach(() => {
   mockSession = null;
   mockMe = null;
   mockPending = null;
+  mockSeen = true;
   mockPartner = { user_id: 'u2' };
 });
 
@@ -101,12 +105,20 @@ test('the invite link is left alone', async () => {
   expect(screen).toHavePathname('/i/ABCDEFGH');
 });
 
-test('a couple without a partner goes to the invite screen', async () => {
+test('someone alone lands on Today too', async () => {
   mockSession = { user: { id: 'u1' } };
   mockMe = { userId: 'u1', member: { couple_id: 'c1' } };
   mockPartner = null;
   await renderRouter(routes, { initialUrl: '/' });
-  await waitFor(() => expect(screen).toHavePathname('/onboarding/invite'));
+  await waitFor(() => expect(screen).toHavePathname('/today'));
+});
+
+test('a partner who has just joined opens the paired screen once', async () => {
+  mockSession = { user: { id: 'u1' } };
+  mockMe = { userId: 'u1', member: { couple_id: 'c1' } };
+  mockSeen = false;
+  await renderRouter(routes, { initialUrl: '/' });
+  await waitFor(() => expect(screen).toHavePathname('/onboarding/paired'));
 });
 
 test('a solo couple with a pending invite goes to join', async () => {

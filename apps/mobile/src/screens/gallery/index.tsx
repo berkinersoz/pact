@@ -35,6 +35,10 @@ import { screenMargin, spacing, useTheme } from '../../ui/theme';
 import { Toast } from '../../ui/Toast';
 import { HalfRing, WeekRing } from '../../ui/WeekRing';
 import { Wipe } from '../../ui/Wipe';
+import { Loading } from '../../ui/Loading';
+import { LoadFailed } from '../../ui/LoadFailed';
+import { NightMoment } from '../../ui/NightMoment';
+import { Problem } from '../../ui/Problem';
 import { Group, Row as Line } from '../../ui/Row';
 import { Screen } from '../../ui/Screen';
 import { TextField } from '../../ui/TextField';
@@ -108,6 +112,11 @@ export function Gallery({ onSheet }: { onSheet: () => void }) {
         <Words />
         <Favours />
         <Section title="States">
+          <Problem message="That code has already been used." />
+          <View style={styles.small}><LoadFailed onRetry={nothing} /></View>
+          <View style={styles.small}><Loading /></View>
+          <View style={styles.tall}><NightMoment title="Paired" heading="You and Sam are in this together" line="Next, choose something worth walking towards."
+            art={<Face who="you" size={100} />} actions={<Button label="Choose our Dream" kind="onNight" onPress={nothing} />} /></View>
           <Offline message="You're offline. Check-ins need a connection." />
           <Row>
             <Button label="Toast" kind="pill" onPress={() => setToast('plain')} />
@@ -357,6 +366,7 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row', justifyContent: 'space-between' },
   centre: { alignItems: 'center' },
   small: { height: 220 },
+  tall: { height: 620 },
   middle: { textAlign: 'center' },
   toast: { position: 'absolute', left: screenMargin, right: screenMargin },
   night: { flex: 1, justifyContent: 'center', gap: spacing.xxxl, padding: screenMargin },

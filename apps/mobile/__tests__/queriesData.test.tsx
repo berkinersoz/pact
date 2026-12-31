@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { useCouple, useFavours } from '../src/queries';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCouple, useFavours, usePairedSeen } from '../src/queries';
 import { flushQueryUpdates } from '../test-utils';
 
 afterEach(flushQueryUpdates);
@@ -54,4 +55,10 @@ test('useFavours returns only the current couple’s menu', async () => {
   const { result } = await renderHook(() => useFavours(), { wrapper });
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
   expect(result.current.data?.map((f) => f.id)).toEqual(['f-now']);
+});
+
+test('storage that can’t be read never locks anyone out behind the paired screen', async () => {
+  jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('disk'));
+  const { result } = await renderHook(() => usePairedSeen('now'), { wrapper });
+  await waitFor(() => expect(result.current.data).toBe(true));
 });
