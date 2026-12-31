@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCouple, useDreams, useFavours, useHabits, useLeftPartner, usePairedSeen, useWeeks } from '../src/queries';
+import { useCouple, useDreams, useFavours, useHabitHistory, useHabitOffers, useHabits, useLeftPartner, usePairedSeen, useWeeks } from '../src/queries';
 import type { CoupleRow } from '../src/types';
 import { flushQueryUpdates } from '../test-utils';
 
@@ -13,8 +13,10 @@ const mockDb: Record<string, Row[]> = {};
 function mockBuilder(table: string) {
   const filters: ((r: Row) => boolean)[] = [];
   const rows = () => (mockDb[table] ?? []).filter((r) => filters.every((f) => f(r)));
+  let head = false;
   const b: Record<string, unknown> = {
-    select: () => b,
+    select: (_: string, o?: { head?: boolean }) => { head = !!o?.head; return b; },
+    not: (c: string, _: string, v: unknown) => (filters.push((r) => r[c] !== v), b),
     order: () => b,
     eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), b),
     is: (c: string, v: unknown) => (filters.push((r) => r[c] === v), b),
@@ -24,7 +26,7 @@ function mockBuilder(table: string) {
     maybeSingle: async () =>
       rows().length > 1 ? { data: null, error: new Error('more than one row') } : { data: rows()[0] ?? null, error: null },
     then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) =>
-      Promise.resolve({ data: rows(), error: null }).then(res, rej),
+      Promise.resolve({ data: head ? null : rows(), count: rows().length, error: null }).then(res, rej),
   };
   return b;
 }
@@ -87,6 +89,18 @@ describe('the game’s rows', () => {
     await waitFor(() => expect(dreams.result.current.data).toEqual({ dreams: [mockDb.dreams![1]], offers: [mockDb.dream_offers![1]] }));
     const habits = await renderHook(() => useHabits(), { wrapper });
     await waitFor(() => expect(habits.result.current.data).toEqual([mockDb.habits![1]]));
+  });
+
+  test('versions of habits, for the current couple’s habits', async () => {
+    Object.assign(mockDb, { habit_offers: [{ id: 'x-old', habit_id: 'h-old' }, { id: 'x-now', habit_id: 'h-now' }] });
+    const { result } = await renderHook(() => useHabitOffers(), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual([{ id: 'x-now', habit_id: 'h-now' }]));
+  });
+
+  test('a habit’s history: the total counts more than what is listed, and the running week isn’t judged', async () => {
+    mockDb.habit_weeks = [true, true, false, null].map((kept) => ({ habit_id: 'h-now', kept })).concat({ habit_id: 'h-old', kept: true });
+    const { result } = await renderHook(() => useHabitHistory('h-now', '2026-12-20'), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual({ total: 3, days: ['2026-12-28', '2026-12-21'], kept: 2, weeks: 3 }));
   });
 
   test('weeks come whole; check-ins only for the last two, which are all a screen shows', async () => {

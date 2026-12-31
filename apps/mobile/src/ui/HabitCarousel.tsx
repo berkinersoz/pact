@@ -7,6 +7,7 @@ import {
 import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 import { copy } from '../copy';
+import type { HabitState } from '../habitView';
 import { Button } from './Button';
 import { carouselStops, GAP, nearestStop, sealSize } from './carousel';
 import { HoldSeal } from './HoldSeal';
@@ -25,8 +26,17 @@ export type HabitView = {
   doneToday: boolean;
   /** One more line, such as "Short first week". */
   note?: string;
-  /** Set while the partner hasn't sealed it: it can't be checked in, only taken back. */
-  waiting?: { line: string; detail: string; action: string };
+  /** Set while it can't be checked in: the other half is open, it rests, or its first day lies ahead. */
+  waiting?: { line: string; detail: string; action?: string };
+  state?: HabitState;
+  /** Check-ins beyond the target. */
+  extra?: number;
+  /** Only one half is sealed, but it can be checked in. */
+  half?: string;
+  startsOn?: string;
+  /** The check-in of the day shown. */
+  checkinId?: string;
+  photoPath?: string;
 };
 
 type HabitCarouselProps = {
@@ -119,7 +129,7 @@ function CurrentHabit({ habit: h, size, onDone, onUndo, onTakeBack }: CurrentPro
       <Seal size={size} fill="white">
         <HalfOutline size={size} />
         <Words habit={h} tone="ink">
-          <View><Button kind="pill" label={h.waiting.action} onPress={() => onTakeBack?.(h.id)} /></View>
+          {h.waiting.action !== undefined && <View><Button kind="pill" label={h.waiting.action} onPress={() => onTakeBack?.(h.id)} /></View>}
         </Words>
       </Seal>
     );
