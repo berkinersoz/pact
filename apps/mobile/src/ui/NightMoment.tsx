@@ -5,10 +5,10 @@ import { NightScreen } from './NightScreen';
 import { Text } from './Text';
 import { screenMargin, spacing } from './theme';
 
-type NightMomentProps = { title: string; heading: string; line: string; art: ReactNode; actions: ReactNode };
+type NightMomentProps = { title: string; heading: string; line: string; art: ReactNode; actions: ReactNode; children?: ReactNode };
 
 /** Something the two of you have just agreed: a picture, one sentence, and what comes next. Dark in both modes. */
-export function NightMoment({ title, heading, line, art, actions }: NightMomentProps) {
+export function NightMoment({ title, heading, line, art, actions, children }: NightMomentProps) {
   const { top, bottom } = useSafeAreaInsets();
   return (
     <NightScreen>
@@ -17,6 +17,7 @@ export function NightMoment({ title, heading, line, art, actions }: NightMomentP
         <View style={styles.art}>{art}</View>
         <Text variant="display" tone="onDark" accessibilityRole="header" style={styles.middle}>{heading}</Text>
         <Text variant="body" tone="onDark" style={styles.middle}>{line}</Text>
+        {children}
       </ScrollView>
       <View style={[styles.actions, { paddingBottom: Math.max(bottom, screenMargin) }]}>{actions}</View>
     </NightScreen>

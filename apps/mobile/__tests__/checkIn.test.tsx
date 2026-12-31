@@ -1,5 +1,6 @@
 import { QueryClient, useQuery } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import { ApiFailure, type ErrorCode } from '../src/api';
 import { copy } from '../src/copy';
 import { queryKeys, type WeekRows } from '../src/queries';
@@ -86,6 +87,18 @@ test('a failed undo brings the check-in back with its photo', async () => {
   await press(() => r.act.undo(h, today));
   await calls[0]!.fail('network');
   expect(r.rows()).toMatchObject([{ id: 'k9', photo_path: 'p.jpg' }]);
+});
+
+test('undoing one with a photo asks first', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  server = [checkinRow(today, { id: 'k9', photo_path: 'p.jpg' })];
+  const r = await run();
+  await press(() => r.act.undo({ id: 'h1', name: 'Go for a run', photoPath: 'p.jpg' }, today));
+  expect(alert.mock.calls[0]!.slice(0, 2)).toEqual(['Undo Go for a run?', copy.habit.undoPhotoLine]);
+  expect(api).not.toHaveBeenCalled();
+  await press(() => { alert.mock.calls[0]![2]![1]!.onPress!(); });
+  expect(api).toHaveBeenCalledTimes(1);
+  await calls[0]!.ok({ count: 0 });
 });
 
 test('undo during a save waits for its id', async () => {

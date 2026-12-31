@@ -16,6 +16,7 @@ import { DreamCard } from '../../ui/DreamCard';
 import { DreamPath, type Picture } from '../../ui/DreamPath';
 import { Empty } from '../../ui/Empty';
 import { Face } from '../../ui/Face';
+import { Pair } from '../../ui/Pair';
 import { HabitCarousel, type HabitView } from '../../ui/HabitCarousel';
 import { HabitRow } from '../../ui/HabitRow';
 import { HoldSeal } from '../../ui/HoldSeal';
@@ -166,7 +167,7 @@ function Basics() {
       </Row>
       <Row>
         <Face who="you" size={76} /><Face who="partner" size={76} />
-        <Face who="you" mood="wink" size={42} /><Face who="partner" mood="smile" size={42} /><Face who="you" mood="big" size={30} />
+        <Face who="you" mood="wink" size={42} /><Face who="partner" mood="smile" size={42} /><Face who="you" mood="big" size={30} /><Pair size={42} alone={false} /><Pair size={42} alone />
       </Row>
       {(['display', 'sentence', 'heading', 'item', 'body', 'bodyStrong', 'small', 'tab'] as const).map((v) => (
         <Text key={v} variant={v}>{`${v}: Şule, İpek and Łukasz`}</Text>

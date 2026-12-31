@@ -1,6 +1,7 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { api, ApiFailure } from './api';
+import { confirm } from './confirm';
 import { copy } from './copy';
 import { errorMessage } from './errors';
 import { invalidates, queryKeys, useCouple, useMe, type WeekRows } from './queries';
@@ -78,7 +79,12 @@ export function useCheckIn() {
   const mine = seen?.couple === couple ? seen : null;
   return {
     done: (h: { id: string }, date: string) => { void ask(h.id, date, true); },
-    undo: (h: { id: string }, date: string) => { void ask(h.id, date, false); },
+    /** Asks first when a photo would go with it. */
+    undo: (h: { id: string; name?: string; photoPath?: string }, date: string) => {
+      const go = () => void ask(h.id, date, false);
+      if (h.photoPath) confirm({ title: copy.habit.undoPhoto(h.name ?? ''), line: copy.habit.undoPhotoLine, action: copy.habit.undo, onConfirm: go });
+      else go();
+    },
     /** Adds an uploaded photo to the day, which also marks it done. Resolves to a sentence when it didn't work. */
     photo: async (h: { id: string }, date: string, photoPath: string): Promise<string | null> => {
       try {

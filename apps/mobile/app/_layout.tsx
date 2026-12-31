@@ -17,6 +17,9 @@ import { radius, useTheme } from '../src/ui/theme';
 /** Short tasks over a tab, in the system's own sheet. */
 const sheet = { presentation: 'formSheet', sheetGrabberVisible: true, sheetAllowedDetents: [0.65, 1], sheetCornerRadius: radius.sheet } satisfies ComponentProps<typeof Stack.Screen>['options'];
 
+/** The amber grows over the tab and its bar, so nothing may cover them first. */
+const over = { presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } } satisfies ComponentProps<typeof Stack.Screen>['options'];
+
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Refetch stale queries when the app returns to the foreground.
@@ -103,7 +106,8 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   return (
     <>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
-        {['dream/list', 'dream/counting', 'favours', 'settings/leave', 'settings/delete'].map((name) => <Stack.Screen key={name} name={name} options={sheet} />)}
+        {['dream/list', 'dream/counting', 'favours', 'day/[date]', 'settings/leave', 'settings/delete'].map((name) => <Stack.Screen key={name} name={name} options={sheet} />)}
+        <Stack.Screen name="habit/done" options={over} />
       </Stack>
       {failed && (
         <View style={StyleSheet.absoluteFill}>
