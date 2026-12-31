@@ -31,10 +31,12 @@ function stageRoot(route: string): string {
  * Where to send the user from the current route `segments`, or null to stay.
  * The invite link route (`/i/[code]`) routes itself.
  */
-export function guardRedirect(s: EntryState | null, segments: readonly string[]): string | null {
+export function guardRedirect(s: EntryState | null, segments: readonly string[], development = __DEV__): string | null {
   if (!s) return null;
   const [first, second] = segments;
   if (first === 'i') return null;
+  // The component gallery needs no account. Its own layout closes it in a release build.
+  if (first === 'dev' && development) return null;
 
   const target = entryRoute(s);
   const root = stageRoot(target);

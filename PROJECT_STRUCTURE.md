@@ -73,7 +73,7 @@ pact/
     ├── src/                        everything else (section 4)
     ├── __tests__/                  all app tests
     ├── assets/images/
-    ├── app.json  jest.setup.ts  test-utils.tsx
+    ├── app.json  jest.setup.ts  test-utils.tsx  test-tree.ts
 ```
 
 ## 3. Routes: `apps/mobile/app/`
@@ -99,7 +99,7 @@ app/
 ├── calendar.tsx                    D6
 ├── favours.tsx
 ├── settings.tsx
-└── dev/gallery.tsx                 D1, development builds only
+└── dev/                            the component gallery: gallery, sheet. Development builds only
 ```
 
 **New routes stay thin.** A route reads its URL parameters and renders one screen from `src/screens/`:
@@ -119,8 +119,12 @@ export default function HabitRoute() {
 
 ```
 src/
-├── ui/                             D0, D1  theme.ts, seal.ts, fonts.ts and the shared components of design.md section 4
-├── screens/                        D2 on
+├── ui/                             the shared components of design.md section 4, one file each
+│   ├── theme.ts  fonts.ts          every colour, size and font
+│   ├── seal.ts  arcs.ts            shapes and places as plain numbers, tested without drawing
+│   ├── carousel.ts  dreamPath.ts  photo.ts
+│   └── art/                        pictures copied from the boards, with their own colours
+├── screens/                        D2 on; gallery/ is the component gallery
 │   └── today/                      one folder per screen
 │       ├── index.tsx               exports Today
 │       └── SettleCard.tsx          a part that only Today uses
@@ -172,6 +176,6 @@ Expo's recommended layout is meant for new projects and says not to move an exis
 | --- | --- | --- |
 | `src/app/` | `app/` next to `src/` | Both work. Moving would touch every import and the paths in `design.md`, for no gain |
 | kebab-case file names | PascalCase and camelCase | All existing files use it, and `design.md` names components this way |
-| Tests beside the code | `__tests__/` | 12 test files and the plans already use it |
+| Tests beside the code | `__tests__/` | All test files and the plans already use it |
 
 There is no `app/api/` or `src/server/`. Pact's server is the Supabase Edge Function.

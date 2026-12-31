@@ -1,0 +1,198 @@
+import * as Haptics from 'expo-haptics';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Pressable, ScrollView, StyleSheet, useWindowDimensions, View,
+  type AccessibilityActionEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance,
+} from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
+import { copy } from '../copy';
+import { Button } from './Button';
+import { carouselStops, GAP, nearestStop, sealSize } from './carousel';
+import { HoldSeal } from './HoldSeal';
+import { Seal, unread, useSvgId } from './Seal';
+import { SEAL_BOX, SEAL_PATH } from './seal';
+import { Text, type Tone } from './Text';
+import { gradients, screenMargin, spacing, useTheme } from './theme';
+
+export type HabitView = {
+  id: string;
+  name: string;
+  /** "so that I can become …" */
+  who: string;
+  count: number;
+  target: number;
+  doneToday: boolean;
+  /** One more line, such as "Short first week". */
+  note?: string;
+  /** Set while the partner hasn't sealed it: it can't be checked in, only taken back. */
+  waiting?: { line: string; detail: string; action: string };
+};
+
+type HabitCarouselProps = {
+  habits: HabitView[];
+  index: number;
+  onIndex: (index: number) => void;
+  onDone: (id: string) => void;
+  onUndo: (id: string) => void;
+  onTakeBack?: (id: string) => void;
+};
+
+/** Your habits side by side, the next one always peeking in. Hold the current one when it's done. */
+export function HabitCarousel({ habits, index, onIndex, onDone, onUndo, onTakeBack }: HabitCarouselProps) {
+  const p = useTheme();
+  const { width } = useWindowDimensions();
+  const still = useReducedMotion();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const count = habits.length;
+  const current = Math.max(0, Math.min(index, count - 1));
+  const size = sealSize(width);
+  const stops = carouselStops(count, width);
+  const stop = stops[current] ?? 0;
+
+  /** Only where it opens: iOS jumps to a changed offset, and `scrollTo` would have nothing left to slide. */
+  const [start] = useState({ x: stop, y: 0 });
+
+  /** The habit last asked for, so that one swipe is reported once. */
+  const asked = useRef(current);
+  useEffect(() => {
+    asked.current = current;
+    scroll.current?.scrollTo({ x: stop, animated: !still });
+  }, [current, stop, still]);
+  useEffect(() => {
+    if (count > 0 && index !== current) onIndex(current);
+  }, [count, current, index, onIndex]);
+
+  const go = (next: number) => {
+    if (next < 0 || next >= count || next === asked.current) return;
+    asked.current = next;
+    Haptics.selectionAsync();
+    onIndex(next);
+  };
+  const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => go(nearestStop(stops, e.nativeEvent.contentOffset.x));
+  /** Let go exactly on a stop, nothing scrolls on, so no scroll end follows. */
+  const letGo = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { x } = e.nativeEvent.contentOffset;
+    if (stops.some((s) => Math.abs(s - x) < 1)) settle(e);
+  };
+  const onAction = (e: AccessibilityActionEvent) => {
+    if (e.nativeEvent.actionName === 'increment') go(current + 1);
+    if (e.nativeEvent.actionName === 'decrement') go(current - 1);
+  };
+
+  if (count === 0) return null;
+  return (
+    <View>
+      <ScrollView ref={scroll} testID="carousel" horizontal scrollEnabled={count > 1} showsHorizontalScrollIndicator={false}
+        snapToOffsets={stops} decelerationRate="fast" disableIntervalMomentum contentOffset={start}
+        onMomentumScrollEnd={settle} onScrollEndDrag={letGo} style={styles.scroll} contentContainerStyle={[styles.content, { minWidth: width }]}>
+        {habits.map((h, i) =>
+          i === current ? (
+            <CurrentHabit key={h.id} habit={h} size={size} onDone={onDone} onUndo={onUndo} onTakeBack={onTakeBack} />
+          ) : (
+            <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={copy.habit.show(h.name)} onPress={() => go(i)}>
+              <Seal size={size} fill={h.doneToday ? 'you' : 'white'}>
+                <Words habit={h} tone={h.doneToday ? 'onFill' : 'ink'} />
+              </Seal>
+            </Pressable>
+          ),
+        )}
+      </ScrollView>
+      {count > 1 && (
+        <View accessible accessibilityRole="adjustable" accessibilityLabel={copy.habit.list}
+          accessibilityValue={{ text: copy.habit.position(current + 1, count) }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={onAction} style={styles.dots}>
+          {habits.map((h, i) => (
+            <View key={h.id} style={[styles.dot, { backgroundColor: i === current ? p.ink : p.faint }, i === current && styles.here]} />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+type CurrentProps = { habit: HabitView; size: number } & Pick<HabitCarouselProps, 'onDone' | 'onUndo' | 'onTakeBack'>;
+
+function CurrentHabit({ habit: h, size, onDone, onUndo, onTakeBack }: CurrentProps) {
+  if (h.waiting) {
+    return (
+      <Seal size={size} fill="white">
+        <HalfOutline size={size} />
+        <Words habit={h} tone="ink">
+          <View><Button kind="pill" label={h.waiting.action} onPress={() => onTakeBack?.(h.id)} /></View>
+        </Words>
+      </Seal>
+    );
+  }
+  if (h.doneToday) {
+    return (
+      <Seal size={size} fill="you">
+        <Words habit={h} tone="onFill">
+          <View><Button kind="pill" on="onAmber" icon="undo" label={copy.habit.undo} a11yLabel={copy.habit.undoFor(h.name)} onPress={() => onUndo(h.id)} /></View>
+        </Words>
+      </Seal>
+    );
+  }
+  return (
+    <HoldSeal size={size} label={copy.habit.holdLabel(h.name, h.count, h.target)} onDone={() => onDone(h.id)}>
+      {(tone) => (
+        <Words habit={h} tone={tone}>
+          <Text variant="smallStrong" tone={tone} maxFontSizeMultiplier={1} style={styles.text}>{copy.habit.hold}</Text>
+        </Words>
+      )}
+    </HoldSeal>
+  );
+}
+
+function Words({ habit: h, tone, children }: { habit: HabitView; tone: 'ink' | 'onFill'; children?: ReactNode }) {
+  const quiet: Tone = tone === 'ink' ? 'muted' : tone;
+  const top = h.waiting?.line ?? (h.doneToday ? copy.habit.doneToday : copy.habit.progress(h.count, h.target));
+  // A seal is widest in the middle: the more there is to say, the smaller it is said,
+  // so that the last line still fits where the seal gets narrow.
+  const more = Number(h.note !== undefined) + Number(h.who.length > 24);
+  const lines = h.name.length > 24 ? 2 : h.name.length > 13 ? 1 : 0; // beyond the first, roughly
+  const name = (['display', 'heading', 'item'] as const)[lines === 0 ? 0 : Math.min(2, lines - 1 + more)]!;
+  return (
+    <View style={[styles.words, lines + more > 1 && styles.close]}>
+      <Text variant="smallStrong" tone={tone} maxFontSizeMultiplier={1} style={styles.text}>{top}</Text>
+      <Text variant={name} tone={tone} maxFontSizeMultiplier={1} style={styles.text}>{h.name}</Text>
+      {h.waiting ? (
+        <Text variant="small" tone={quiet} maxFontSizeMultiplier={1} style={styles.text}>{h.waiting.detail}</Text>
+      ) : (
+        <View>
+          <Text variant="small" tone={quiet} maxFontSizeMultiplier={1} style={styles.text}>{copy.habit.become}</Text>
+          <Text variant={h.who.length > 24 ? 'small' : 'item'} tone={tone} maxFontSizeMultiplier={1} style={styles.text}>{h.who}</Text>
+        </View>
+      )}
+      {h.note !== undefined && <Text variant="small" tone={quiet} maxFontSizeMultiplier={1} style={styles.text}>{h.note}</Text>}
+      {children}
+    </View>
+  );
+}
+
+/** Your half sealed in amber, your partner's still a dashed line. */
+function HalfOutline({ size }: { size: number }) {
+  const p = useTheme();
+  const half = useSvgId('half');
+  return (
+    <Svg style={styles.outline} width={size} height={size} viewBox={`0 0 ${SEAL_BOX} ${SEAL_BOX}`} {...unread}>
+      <Defs>
+        <ClipPath id={half}><Rect width={SEAL_BOX / 2} height={SEAL_BOX} /></ClipPath>
+      </Defs>
+      <Path d={SEAL_PATH} fill="none" stroke={p.faint} strokeWidth={1} strokeDasharray="3 3" />
+      <Path d={SEAL_PATH} fill="none" stroke={gradients.youFill.stops[1].color} strokeWidth={2.2} clipPath={`url(#${half})`} />
+    </Svg>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { overflow: 'visible' },
+  content: { paddingHorizontal: screenMargin, gap: GAP, justifyContent: 'center' },
+  words: { alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: 34, paddingVertical: spacing.xxl },
+  close: { gap: spacing.xs },
+  text: { textAlign: 'center' },
+  outline: { position: 'absolute' },
+  dots: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: spacing.sm, padding: spacing.lg },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  here: { width: 22 },
+});

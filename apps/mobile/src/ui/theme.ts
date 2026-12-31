@@ -29,6 +29,17 @@ export const light = {
   /** Only for deleting and leaving. */
   danger: '#B3261E',
   scrim: 'rgba(34,34,34,0.45)',
+  /** On `night`: the fine dots, and the part of a ring still to do. */
+  nightDots: 'rgba(255,255,255,0.085)',
+  ringOff: '#4A4A4A',
+  /** A button on `you` or its gradient; its text is `onFill`. */
+  onAmber: 'rgba(255,255,255,0.55)',
+  /** Dots and outlines of things not reached yet. Decoration only: never text. */
+  faint: '#CFC8BE',
+  /** The half of a past day that nobody sealed. Its number is `onFill`. */
+  dayEmpty: '#EDE6DA',
+  /** The soft edge under a white seal. */
+  sealShade: 'rgba(60,45,25,0.04)',
 };
 
 export type Palette = typeof light;
@@ -46,6 +57,9 @@ export const dark: Palette = {
   partnerSoft: '#4A3155',
   plum: '#271F3D',
   danger: '#FF8A80',
+  faint: '#5C554D',
+  dayEmpty: '#9A9186',
+  sealShade: 'transparent',
 };
 
 /** The colours for the phone's current mode. Re-renders when the mode changes. */
@@ -78,6 +92,7 @@ export const textPairs: readonly TextPair[] = [
   { text: 'onInk', on: 'ink', min: 4.5 },
   { text: 'onFill', on: 'you', min: 4.5 },
   { text: 'onFill', on: 'partner', min: 3 },
+  { text: 'onFill', on: 'dayEmpty', min: 4.5 },
   { text: 'onNight', on: 'night', min: 4.5 },
   { text: 'onNight', on: 'darkButton', min: 4.5 },
   { text: 'onNight', on: 'plum', min: 4.5 },
