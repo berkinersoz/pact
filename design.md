@@ -143,8 +143,7 @@ The boards contain a few in-between sizes. Round them to the nearest token. All 
 
 Floating Liquid Glass bar: 66 high, 20 from the sides and bottom, fully rounded. Tabs: Today, Dream, Jar, Us, each with an icon and a label. The selected tab has a soft grey capsule.
 
-- iOS 26 and later: the system tab bar with real Liquid Glass (Expo Router native tabs; check that API's status before building).
-- Older iOS and Android: a blurred white bar. With Reduce Transparency on, a solid white one.
+- We use the phone's own tab bar everywhere (Expo Router native tabs) with our icons. On iOS 26 and later it is real Liquid Glass and floats as above; on older iOS and Android it is the standard bar of that system.
 - Content scrolls under it. Leave 110 free at the end of every scroll.
 
 ### 2.6 Motion and haptics
@@ -268,8 +267,9 @@ The sentence, times a week, total check-ins since the start with a history grid,
 
 - **Top left, "Dream 2":** opens **Your dreams**: the current one, the ones you reached, and "Save the next dream". This is the only way to past dreams; there is no album. On this sheet, keep the panel above the tab bar.
 - **Top right:** Edit dream.
-- **The path:** name, picture at the end, numbered steps, both characters at the next step. Tapping a step shows its week.
+- **The path:** name, picture at the end, numbered steps, both characters at the next step. Tapping a step shows its week in the steps card.
 - **2 of 8 steps**, with the earliest arrival.
+- **Before it starts:** a saved Dream, one that waits for your partner, or theirs that waits for you has its own card here. **Take it back** is only for whoever sent it, and asks first.
 - **To take step 3:** two panels, yours and your partner's, with the habits that count and a bar each. **Change habits** edits only your own.
 - **Steps you took:** a receipt per step with the week, both counts and the best moment.
 - **How it works:** one good week is one step; a slower week costs nothing; both of you count.
@@ -281,6 +281,8 @@ The sentence, times a week, total check-ins since the start with a history grid,
 2. **How many steps away is it?** The path redraws as the number changes. Minus, plus, and shortcuts: Short 4, Steady 8, Big 12. Shows the earliest arrival.
 3. **What will get you there?** Tick your habits or make a **New habit for this dream** (`-3b`). Sam picks their own.
 4. **Ready to set off?** A summary with both names. **Sign and send to Sam**. Sam can say yes or suggest changes (section 6).
+
+A couple without habits skips step 3 and picks them later on the Dream tab. **New habit for this dream** comes with D3.
 
 A habit made in step 3 still needs a sentence and a favour, so continue into 5.3 with the name filled in.
 
@@ -311,7 +313,8 @@ Two large characters that move closer or apart with the answer, the word (Heavy,
 | On your own, Today | `D-SoloEmpty`, `D-TodaySolo` | From **Start on my own for now** on `D-PairInvite`. An outlined character stands in for the partner. Seals are half outlined and can be held; the violet invite card takes the Dream card's place |
 | On your own, new habit | `D-Solo-1` to `D-Solo-4` | The flow in 5.3 with three blanks: no favour and no Dream switch |
 | The partner joins | `D-PartnerHere`, `D-TodayAsking` | After `D-Paired`, only when there are habits to show. One favour for each habit, then **Send to Sam**. Check-ins go on while waiting |
-| On your own, other tabs | `D-SoloDream`, `D-SoloJar`, `D-SoloUs` | A Dream can be prepared, the Jar waits for two, and Us keeps the settings |
+| Favour menu | the panel in `D-Jar` | A sheet with four parts: **Sam said yes** (yours to answer), **Both said yes**, **Waiting for Sam**, **Ideas**. Taking one off asks first |
+| On your own, other tabs | `D-SoloDream`, `D-SoloJar`, `D-SoloUs` | A Dream can be prepared, the Jar waits for two, and Us keeps the settings. After a partner left, Us says "Sam has left Pact. Your history is safe." |
 | Waiting for a seal | `D-TodayWaiting` | Your unsealed habit is half outlined with **Take it back**. A partner's new habit is a violet card above the habits |
 | Seal the partner's habit | `D-SealAsk`, `D-SealDone` | Same press and hold as your own. **Suggest a change** is the only other answer; there is no "no" |
 | Suggest a change to a habit | `D-HabitSuggest`, `D-HabitSent` | How often, when, favour and a line. What and who can't be changed. With nothing changed, the button reads **Seal it as it is** |
@@ -331,7 +334,7 @@ Two large characters that move closer or apart with the answer, the word (Heavy,
 | After settle-up | `D-Step`, `D-StepRest` | A step, or a slower week in the same calm scene |
 | Arriving | `D-Arrive` | Shown instead of `D-Step` on the last step |
 | Keep the memory | `D-JarKeep` | After the receiver marks a favour done. Photo and line are both optional |
-| Settings | `D-SetSchedule`, `D-SetNotify`, `D-SetAccount`, `D-SetLeave`, `D-SetDelete` | Deleting needs the word DELETE |
+| Settings | `D-SetSchedule`, `D-SetNotify`, `D-SetAccount`, `D-SetLeave`, `D-SetDelete` | Opened from the rows on Us; there is no separate Settings page. Settle times are on quarter hours and a change holds from the next week. Leaving and deleting are sheets; deleting needs the word DELETE |
 | Empty, loading, offline | `D-TodayEmpty`, `D-TodayLoading`, `D-TodayOffline`, `D-DreamEmpty`, `D-JarEmpty`, `D-UsEmpty` | Dream, Jar and Us use the loading and offline patterns from Today |
 
 `D-Settle-3` replaces `D-Reflection`: use its layout, and keep the characters that move closer or apart from 5.10.
@@ -342,15 +345,21 @@ Two large characters that move closer or apart with the answer, the word (Heavy,
 
 ```
 (auth)   sign-in
-(pair)   name and schedule → invite | join → dream/new
+(pair)   name and schedule → invite | join → paired → dream/new
+         or start alone → today
 (tabs)   today | dream | jar | us
 over     habit/new      full screen, own steps
          habit/[id]     details
          calendar       panel over Today
          dream/new      full screen, own steps
+         dream/answer   your partner's Dream, or their idea for yours
+         dream/edit     and dream/suggest
+         dream/list     sheet: your dreams
+         dream/counting sheet: your habits that count
          dream/[id]     a past dream
          settle/[week]  full screen
          favours        sheet from the Jar
+         settings/...   schedule, notifications, account; leave and delete are sheets
 ```
 
 | Journey | Limit |
@@ -400,7 +409,6 @@ Notifications open the matching screen: habit and pace → Today at that habit; 
 ```
 apps/mobile/src/ui/             new: theme.ts, seal path, the components in section 4
 apps/mobile/src/screens/        new: one folder per screen
-apps/mobile/src/ui.tsx          basic shared UI until D2: move over, then delete
 apps/mobile/src/copy.ts         keep, rewrite to section 3
 apps/mobile/app/(tabs)/         today is a placeholder; dream, jar and us are new
 apps/mobile/app/dev/gallery.tsx new, development builds only
@@ -430,9 +438,9 @@ The rules (**M0** in `product_plan.md`) are built. Every task starts with failin
 
 ### D2: Pairing, Dream, favours, settings (M1)
 
-- [ ] Tests: each invite problem shows its own sentence; steps stop at 4 and 12 and the earliest arrival follows; own photo keeps its position and zoom; the Dream starts only after both agree; a favour with a money word can't be saved; leaving and deleting ask for confirmation.
-- [ ] Build 5.6 (path and list), 5.7, the favour menu, and from section 6: sign in to paired, both partner-side Dream screens, settings, the empty Dream and Jar, and the tabs for someone on their own.
-- [ ] Commit `mobile: pairing, dream, favours and settings`
+- [x] Tests: each invite problem shows its own sentence; steps stop at 4 and 12 and the earliest arrival follows; own photo keeps its position and zoom; the Dream starts only after both agree; a favour with a money word can't be saved; leaving and deleting ask for confirmation.
+- [x] Build 5.6 (path and list), 5.7, the favour menu, and from section 6: sign in to paired, both partner-side Dream screens, settings, the empty Dream and Jar, and the tabs for someone on their own.
+- [x] Commit `mobile: pairing, dream, favours and settings`
 
 ### D3: New habit and Today (M2)
 

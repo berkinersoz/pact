@@ -304,14 +304,14 @@ Good news only: sealed your habit, checked in (can be switched off), marked a fa
 
 ### 9.1 What already exists
 
-**M0 is built.** The rules package, the database and the API follow sections 3 and 7. The mobile app has sign-in, pairing, the favour menu and settings. The game screens come with `design.md`.
+**M0 is built.** The rules package, the database and the API follow sections 3 and 7. The mobile app has pairing, the Dream, the favour menu and settings (`design.md`, D0 to D2). Habits, settle-up and the full Jar come with D3 to D6.
 
 | Part | Today | Needs |
 | --- | --- | --- |
 | `packages/core` | Weeks, habits, pace, settlement per habit, Dreams of 4 to 12 steps | Nothing for the first release |
 | Tables | Habits that carry over, offers, weekly snapshots, one Jar entry per habit, feelings, an archive for couples that ended | Notification tokens (M4) |
 | API | Make, seal, change and end a habit; check in; agree on a Dream; settle-up; the Jar; leave; delete account | Sending notifications (M4) |
-| Mobile screens | Sign-in, pairing, favours, settings | `design.md` D0 to D6 |
+| Mobile screens | Sign-in, pairing, playing alone, Dreams and agreeing on them, favour menu, settings | `design.md` D3 to D6 |
 
 ### 9.2 Milestones
 

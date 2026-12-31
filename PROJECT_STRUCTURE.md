@@ -73,7 +73,7 @@ pact/
     ├── src/                        everything else (section 4)
     ├── __tests__/                  all app tests
     ├── assets/images/
-    ├── app.json  jest.setup.ts  test-utils.tsx  test-tree.ts
+    ├── app.json  jest.setup.ts  test-utils.tsx  test-tree.ts  test-rows.ts  test-world.ts
 ```
 
 ## 3. Routes: `apps/mobile/app/`
@@ -85,20 +85,20 @@ app/
 ├── _layout.tsx                     providers, and who may be where (src/routing.ts)
 ├── index.tsx
 ├── sign-in.tsx
-├── onboarding/                     index, invite, join
+├── onboarding/                     index, invite, join, paired
 ├── i/[code].tsx                    invite links
 ├── (tabs)/
 │   ├── _layout.tsx
-│   ├── today.tsx                   placeholder, built in D3
-│   ├── dream.tsx                   D2
-│   ├── jar.tsx                     D2 empty, D4 full
-│   └── us.tsx                      D2 for someone on their own, D6 full
+│   ├── today.tsx                   the Dream card until D3 brings the habits
+│   ├── dream.tsx
+│   ├── jar.tsx                     D4 adds marking favours done
+│   └── us.tsx                      D6 adds your history
 ├── habit/new.tsx  habit/[id].tsx   D3
-├── dream/new.tsx  dream/[id].tsx   D2, D6
+├── dream/                          new, list, counting, answer, edit, suggest; [id] in D6
 ├── settle/[week].tsx               D4
 ├── calendar.tsx                    D6
 ├── favours.tsx
-├── settings.tsx
+├── settings/                       schedule, notifications, account, leave, delete
 └── dev/                            the component gallery: gallery, sheet. Development builds only
 ```
 
@@ -113,8 +113,6 @@ export default function HabitRoute() {
 }
 ```
 
-`sign-in`, `onboarding` and `settings` stay as they are until D2 redesigns them.
-
 ## 4. App code: `apps/mobile/src/`
 
 ```
@@ -124,18 +122,23 @@ src/
 │   ├── seal.ts  arcs.ts            shapes and places as plain numbers, tested without drawing
 │   ├── carousel.ts  dreamPath.ts  photo.ts
 │   └── art/                        pictures copied from the boards, with their own colours
-├── screens/                        D2 on; gallery/ is the component gallery
+├── screens/                        gallery/ is the component gallery
 │   └── today/                      one folder per screen
 │       ├── index.tsx               exports Today
 │       └── SettleCard.tsx          a part that only Today uses
 ├── api.ts                          api(): the only way to write
-├── queries.ts                      React Query hooks: the only place that reads tables
+├── queries/                        React Query hooks by subject: the only place that reads tables
+│   ├── index.ts                    import from here
+│   ├── keys.ts                     query keys, and what each action changes
+│   ├── mutation.ts                 useApiMutation
+│   └── couple.ts  favours.ts  dreams.ts  weeks.ts  jar.ts
+├── dreamView.ts  dreamOffers.ts    turn Dream rows into what a screen says
+├── picture.ts  postcards.ts  choosePhoto.ts  photoUrl.ts
 ├── types.ts                        row types, matching the migrations
 ├── supabase.ts  auth.ts  routing.ts
 ├── copy.ts                         every word the app shows
 ├── errors.ts  invite.ts  schedule.ts  uploadProof.ts  demo.ts
-├── SchedulePicker.tsx              joins ui/ or a screen folder in D2
-└── ui.tsx                          first shared UI; emptied and deleted in D0 to D2
+└── use*.ts                         hooks more than one screen uses, such as useDreamWorld, useToday, useSync
 ```
 
 | You are adding | Put it in |
@@ -144,10 +147,10 @@ src/
 | A component one screen uses | that screen's folder |
 | A colour, size, spacing or font | `src/ui/theme.ts`, never a literal in a screen |
 | Text | `src/copy.ts` |
-| A read | a hook in `queries.ts`. Past about 400 lines, split it into `src/queries/` by subject: `habits.ts`, `dreams.ts`, `weeks.ts`, `favours.ts` |
-| A write | `useApiMutation('actionName')`, with its entry in `invalidates` |
+| A read | a hook in `src/queries/`, in the file of its subject |
+| A write | `useApiMutation('actionName')`, with its entry in `invalidates` (`queries/keys.ts`) |
 
-While `ui.tsx` and `ui/` both exist, `'../src/ui'` means the old **file**. Import new components by their own path, such as `'../src/ui/Seal'`.
+Import components by their own path, such as `'../src/ui/Seal'`.
 
 ## 5. Naming and tests
 

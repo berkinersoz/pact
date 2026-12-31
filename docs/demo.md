@@ -4,9 +4,8 @@ One command seeds a couple on a local Supabase: habits, a Dream with one step ta
 Jar. In a dev build the app offers one-tap sign-in as either partner and a quick partner switch, so one
 person can be both sides on one simulator, skipping onboarding.
 
-**The game screens aren't built yet.** Today arrives with D3 in `design.md`, settle-up and the Jar with D4.
-Until then the app shows sign-in, pairing, the favour menu and settings, and the seeded week can only be
-seen in the database.
+**Part of the game is still to come.** The app shows pairing, the Dream, the favour menu, what is in the Jar,
+and settings. Habits on Today arrive with D3 in `design.md`, settle-up and marking favours done with D4.
 
 The demo accounts are **local-only demo credentials**: `alex@demo.pact` and `sam@demo.pact`, password
 `pact-demo-1`. Never seed a real project; the seed refuses non-local Supabase URLs.
@@ -83,7 +82,7 @@ All commands from the repo root unless stated.
 ## Using it
 
 - On the sign-in screen tap **Demo: sign in as Alex** (or Sam). Onboarding is skipped.
-- Settings has **Demo: switch to Sam** (or Alex): it signs out, signs in as the other partner and
+- **Us** ends with **Demo: switch to Sam** (or Alex): it signs out, signs in as the other partner and
   refreshes the data, so you can act as both sides.
 - To start over, run `npm run demo:seed` again, then switch partners or sign in again.
 
