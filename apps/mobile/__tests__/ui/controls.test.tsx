@@ -49,6 +49,7 @@ test('Chip says whether it is selected', async () => {
   await render(<Chip label="after dinner" selected onPress={fn} />);
   await fireEvent.press(screen.getByRole('button', { name: 'after dinner', selected: true }));
   expect(fn).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button')).toHaveStyle({ maxWidth: '100%' });
   await screen.rerender(<Chip label="after dinner" selected={false} onPress={fn} />);
   expect(screen.getByRole('button', { selected: false })).toBeTruthy();
 });

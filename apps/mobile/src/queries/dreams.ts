@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../supabase';
-import type { DreamOfferRow, DreamRow, HabitRow } from '../types';
+import type { DreamOfferRow, DreamRow } from '../types';
 import { useCouple } from './couple';
 import { queryKeys } from './keys';
 
@@ -32,18 +32,4 @@ export function useFreshDreams(): () => Promise<DreamRows> {
   const client = useQueryClient();
   const coupleId = useCouple().data?.couple.id;
   return () => client.fetchQuery({ queryKey: [...queryKeys.dreams, coupleId], queryFn: () => readDreams(coupleId!), staleTime: 0, retry: false });
-}
-
-/** Every habit of the current couple, in the order they were made. */
-export function useHabits() {
-  const coupleId = useCouple().data?.couple.id;
-  return useQuery({
-    queryKey: [...queryKeys.habits, coupleId],
-    enabled: !!coupleId,
-    queryFn: async (): Promise<HabitRow[]> => {
-      const { data, error } = await supabase.from('habits').select('*').eq('couple_id', coupleId!).order('created_at');
-      if (error) throw error;
-      return (data ?? []) as HabitRow[];
-    },
-  });
 }

@@ -25,7 +25,7 @@ export function FaceShape({ who, mood = who === 'you' ? 'smile' : 'big' }: FaceP
 }
 
 /** A character. The name beside it, or the button around it, is what screen readers read. */
-export function Face({ size, ...face }: FaceProps & { size: 30 | 42 | 76 | 100 }) {
+export function Face({ size, ...face }: FaceProps & { size: 30 | 42 | 76 | 100 | 136 }) {
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${SEAL_BOX} ${SEAL_BOX}`} {...unread}>
       <FaceShape {...face} />

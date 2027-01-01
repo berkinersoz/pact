@@ -3,7 +3,9 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '../../copy';
 import { artFor } from '../../ui/art/favourArt';
+import { AmberCard } from '../../ui/AmberCard';
 import { BlankInput } from '../../ui/BlankInput';
+import { Bubble } from '../../ui/Bubble';
 import { Button } from '../../ui/Button';
 import { sealsFit } from '../../ui/carousel';
 import type { HabitRow as HabitRecord } from '../../types';
@@ -16,8 +18,10 @@ import { DreamCard } from '../../ui/DreamCard';
 import { DreamPath, type Picture } from '../../ui/DreamPath';
 import { Empty } from '../../ui/Empty';
 import { Face } from '../../ui/Face';
+import { Pair } from '../../ui/Pair';
 import { HabitCarousel, type HabitView } from '../../ui/HabitCarousel';
 import { HabitRow } from '../../ui/HabitRow';
+import { FavourPicker } from '../../ui/FavourPicker';
 import { HoldSeal } from '../../ui/HoldSeal';
 import { Icon } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
@@ -32,6 +36,10 @@ import { PlacePhoto } from '../../ui/PlacePhoto';
 import { Postcard } from '../../ui/Postcard';
 import { Seal } from '../../ui/Seal';
 import { Segmented } from '../../ui/Segmented';
+import { LinkButton } from '../../ui/LinkButton';
+import { ReminderField } from '../../ui/ReminderField';
+import { RepeatField } from '../../ui/RepeatField';
+import { SealPromise } from '../../ui/SealPromise';
 import { Sentence, type SentencePart } from '../../ui/Sentence';
 import { StepReceipt } from '../../ui/StepReceipt';
 import { NumberRow, Stepper } from '../../ui/Stepper';
@@ -116,11 +124,14 @@ export function Gallery({ onSheet }: { onSheet: () => void }) {
         <Week />
         <Dream />
         <Words />
+        <HabitForms />
         <Favours />
         <Section title="States">
           <Problem message="That code has already been used." />
           <View style={styles.small}><LoadFailed onRetry={nothing} /></View>
           <View style={styles.small}><Loading /></View>
+          <View style={styles.tall}><SealPromise title="Seal it" heading="Make it a promise" what="read 10 pages" cue="after dinner" identity="a reader" who="you"
+            problem={null} onClose={nothing} onSeal={async () => false} onCovered={nothing} /></View>
           <View style={styles.tall}><NightMoment title="Paired" heading="You and Sam are in this together" line="Next, choose something worth walking towards."
             art={<Face who="you" size={100} />} actions={<Button label="Choose our Dream" kind="onNight" onPress={nothing} />} /></View>
           <Offline message="You're offline. Check-ins need a connection." />
@@ -166,7 +177,7 @@ function Basics() {
       </Row>
       <Row>
         <Face who="you" size={76} /><Face who="partner" size={76} />
-        <Face who="you" mood="wink" size={42} /><Face who="partner" mood="smile" size={42} /><Face who="you" mood="big" size={30} />
+        <Face who="you" mood="wink" size={42} /><Face who="partner" mood="smile" size={42} /><Face who="you" mood="big" size={30} /><Pair size={42} alone={false} /><Pair size={42} alone />
       </Row>
       {(['display', 'sentence', 'heading', 'item', 'body', 'bodyStrong', 'small', 'tab'] as const).map((v) => (
         <Text key={v} variant={v}>{`${v}: Şule, İpek and Łukasz`}</Text>
@@ -244,7 +255,7 @@ function Habits() {
     <Section title="Habits" wide>
       {fit && <HabitCarousel habits={habits} index={index} onIndex={setIndex} onDone={(id) => set(id, true)} onUndo={(id) => set(id, false)} onTakeBack={nothing} />}
       <View style={[styles.margin, styles.tight]}>
-        {habits.map((h) => <HabitRow key={h.id} habit={h} onToggle={() => set(h.id, !h.doneToday)} />)}
+        {habits.map((h) => <HabitRow key={h.id} habit={h} onDone={(id) => set(id, true)} onUndo={(id) => set(id, false)} />)}
       </View>
     </Section>
   );
@@ -333,9 +344,25 @@ function Words() {
   return (
     <Section title="Sentence" wide>
       <View style={styles.margin}><Sentence parts={parts} active={active} onPart={setActive} /></View>
-      <BlankInput label={active} value={values[active]!} placeholder="Type here" hint="Yours to word" ideas={['after breakfast', 'after work', 'after dinner']}
+      <BlankInput label={active} value={values[active]!} placeholder="Type here" hint="Yours to word"
         canBack={at > 0} canNext={at < 2 && values[active] !== ''} backLabel="Previous blank" nextLabel="Next blank"
         onChange={(v) => setValues((all) => ({ ...all, [active]: v }))} onBack={() => setActive(order[at - 1]!)} onNext={() => setActive(order[at + 1]!)} />
+    </Section>
+  );
+}
+
+function HabitForms() {
+  const [favour, setFavour] = useState('Foot rub');
+  const [times, setTimes] = useState(4);
+  const [reminder, setReminder] = useState<string | null>('20:30');
+  return (
+    <Section title="Habit forms">
+      <RepeatField value={times} onChange={setTimes} />
+      <ReminderField value={reminder} usual="20:30" onChange={setReminder} />
+      <FavourPicker value={favour} menu={[]} partner={null} onChange={setFavour} />
+      <AmberCard><Text variant="body" tone="onFill">There it is.</Text></AmberCard>
+      <Bubble words="Start with 3 and see?" />
+      <LinkButton label="Tap instead" onPress={nothing} />
     </Section>
   );
 }

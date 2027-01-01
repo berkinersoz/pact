@@ -7,16 +7,26 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Path } from 'react-native-svg';
+import { copy } from '../copy';
 import { Seal, unread } from './Seal';
 import { SEAL_BOX, SEAL_PATH } from './seal';
 import { motion, useTheme } from './theme';
+
+export type Point = { x: number; y: number };
 
 type HoldSealProps = {
   size: number;
   /** Read as a button: "Morning walk, 1 of 3 this week. Double-tap when done." */
   label: string;
-  onDone: () => void;
+  /** `at` is the seal's middle in the window; a screen reader has none. */
+  onDone: (at: Point | null) => void;
+  /** A short tap, or the second action of a screen reader. */
+  onOpen?: () => void;
+  /** Drawn over the seal and its amber. */
+  outline?: ReactNode;
   disabled?: boolean;
+  /** It is being saved: the seal stays full, and can't be pressed. */
+  busy?: boolean;
   /** Drawn twice: in `ink`, and in `onFill` where the amber has risen over it. */
   children: (tone: 'ink' | 'onFill') => ReactNode;
 };
@@ -27,14 +37,19 @@ const thud = () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); };
 const rise = { duration: motion.hold, easing: Easing.linear, reduceMotion: ReduceMotion.Never };
 const drain = { duration: 200, easing: Easing.bezier(0.23, 1, 0.32, 1), reduceMotion: ReduceMotion.Never };
 
+/** Longer than this is a hold let go early, which does nothing. */
+const TAP = 250;
+
 /** Press and hold. A screen reader does it with one activation. */
-export function HoldSeal({ size, label, onDone, disabled = false, children }: HoldSealProps) {
+export function HoldSeal({ size, label, onDone, onOpen, outline, disabled: off = false, busy = false, children }: HoldSealProps) {
   const p = useTheme();
   const still = useReducedMotion();
   const fill = useSharedValue(0);
+  const stay = useSharedValue(false);
+  const disabled = off || busy;
 
-  const latest = useRef({ onDone, disabled });
-  useEffect(() => { latest.current = { onDone, disabled }; });
+  const latest = useRef({ onDone, onOpen, disabled });
+  useEffect(() => { latest.current = { onDone, onOpen, disabled }; });
   const ready = useRef(false);
   const mounted = useRef(true);
   useEffect(() => {
@@ -43,12 +58,21 @@ export function HoldSeal({ size, label, onDone, disabled = false, children }: Ho
   }, []);
 
   const arm = useCallback(() => { ready.current = true; }, []);
-  const finish = useCallback(() => {
+  const open = useCallback(() => { if (mounted.current) latest.current.onOpen?.(); }, []);
+  const finish = useCallback((x?: number, y?: number) => {
     if (!ready.current || !mounted.current || latest.current.disabled) return;
     ready.current = false;
     thud();
-    latest.current.onDone();
+    latest.current.onDone(x === undefined || y === undefined ? null : { x, y });
   }, []);
+
+  const was = useRef(busy);
+  useEffect(() => {
+    if (was.current === busy) return;
+    was.current = busy;
+    stay.set(busy);
+    fill.set(withTiming(busy ? 1 : 0, drain));
+  }, [busy, fill, stay]);
 
   const hold = useMemo(
     () =>
@@ -61,14 +85,23 @@ export function HoldSeal({ size, label, onDone, disabled = false, children }: Ho
           scheduleOnRN(arm);
           fill.set(withTiming(1, rise));
         })
-        .onStart(() => {
-          scheduleOnRN(finish);
+        .onStart((e) => {
+          // Where the finger is, less where it is on the seal.
+          if (e.absoluteX === undefined) scheduleOnRN(finish);
+          else scheduleOnRN(finish, e.absoluteX - e.x + size / 2, e.absoluteY - e.y + size / 2);
         })
         .onFinalize((_event, held) => {
+          if (stay.get()) return;
           // After a full hold the amber stays until the wipe has covered it.
           fill.set(held ? withDelay(motion.wipe + motion.seal, withTiming(0, drain), ReduceMotion.Never) : withTiming(0, drain));
         }),
-    [arm, disabled, fill, finish],
+    [arm, disabled, fill, finish, size, stay],
+  );
+  const either = useMemo(
+    () => Gesture.Exclusive(hold, Gesture.Tap().withTestId('tap').maxDuration(TAP).maxDistance(motion.holdSlop).onEnd((_event, tapped) => {
+      if (tapped) scheduleOnRN(open);
+    })),
+    [hold, open],
   );
 
   useAnimatedReaction(
@@ -84,12 +117,12 @@ export function HoldSeal({ size, label, onDone, disabled = false, children }: Ho
   const drawing = useAnimatedStyle(() => ({ transform: [{ translateY: (fill.get() - 1) * size }] }));
 
   return (
-    <GestureDetector gesture={hold}>
-      <Animated.View accessible accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}
-        accessibilityActions={[{ name: 'activate' }]}
+    <GestureDetector gesture={either}>
+      <Animated.View accessible accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, busy }}
+        accessibilityActions={[{ name: 'activate' }, ...(onOpen ? [{ name: 'details', label: copy.habit.details }] : [])]}
         // A double-tap reaches iOS as a tap and Android as the action.
         onAccessibilityTap={() => { arm(); finish(); }}
-        onAccessibilityAction={() => { arm(); finish(); }}
+        onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'details') open(); else { arm(); finish(); } }}
         style={[{ width: size, height: size }, grow]}>
         <Svg style={styles.shade} width={size} height={size} viewBox={`0 0 ${SEAL_BOX} ${SEAL_BOX}`} {...unread}>
           {[1, 2, 3, 4].map((y) => <Path key={y} d={SEAL_PATH} fill={p.sealShade} transform={`translate(0 ${y})`} />)}
@@ -100,6 +133,7 @@ export function HoldSeal({ size, label, onDone, disabled = false, children }: Ho
             <Seal size={size} fill="you">{children('onFill')}</Seal>
           </Animated.View>
         </Animated.View>
+        {outline}
       </Animated.View>
     </GestureDetector>
   );

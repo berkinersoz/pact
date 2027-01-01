@@ -11,6 +11,9 @@ const parts = (date: string) => date.split('-').map(Number) as [number, number, 
 const yearOf = (date: string, today: string) => (date.slice(0, 4) === today.slice(0, 4) ? '' : `, ${date.slice(0, 4)}`);
 const short = (date: string) => { const [, m, d] = parts(date); return `${months[m - 1]} ${d}`; };
 
+/** 'Feb'. */
+export const sayShortMonth = (date: string) => months[parts(date)[1] - 1]!;
+
 /** 'Feb 7', or 'Feb 7, 2027' when that isn't this year. */
 export function sayDay(date: string, today: string): string {
   return short(date) + yearOf(date, today);

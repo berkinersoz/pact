@@ -1,6 +1,6 @@
+import { MAX_HABITS } from '@pact/core';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { BackHandler } from 'react-native';
+import { useRef, useState } from 'react';
 import { copy } from '../../copy';
 import { sayDay } from '../../dates';
 import { arrival } from '../../dreamView';
@@ -14,6 +14,7 @@ import { PhotoProblem } from '../../ui/PicturePicker';
 import { PlacePhoto } from '../../ui/PlacePhoto';
 import { Screen } from '../../ui/Screen';
 import { Steps } from '../../ui/Steps';
+import { useBackButton } from '../../useBackButton';
 import { canCount, useCountingToggle } from '../../useCountingToggle';
 import { useDreamWorld, type DreamWorld } from '../../useDreamWorld';
 import { usePhotoChoice } from '../../usePhotoChoice';
@@ -52,16 +53,7 @@ function Flow({ world }: { world: DreamWorld }) {
   const toDream = () => router.dismissTo('/(tabs)/dream' as never);
 
   const back = placing ? () => setPlacing(null) : sending.sent ? toDream : at > 0 ? () => { if (!sending.busy) go(-1); } : null;
-  const latestBack = useRef(back);
-  useEffect(() => { latestBack.current = back; });
-  useEffect(() => {
-    // Android's back button goes one step back too, instead of dropping the whole Dream.
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      latestBack.current?.();
-      return latestBack.current !== null;
-    });
-    return () => sub.remove();
-  }, []);
+  useBackButton(back);
 
   if (placing) {
     return (
@@ -96,7 +88,8 @@ function Flow({ world }: { world: DreamWorld }) {
       {parts[at] === 'name' && <Name draft={draft} onChange={setDraft} photo={photo}
         onPhoto={() => { if (draft.picture?.kind === 'photo') setPlacing(draft.picture); else void photo.choose(); }} />}
       {parts[at] === 'steps' && <HowFar draft={draft} arrives={arrives} onChange={(steps) => setDraft({ ...draft, steps })} />}
-      {parts[at] === 'counting' && <Counting habits={mine} partner={partner!} counting={counting} />}
+      {parts[at] === 'counting' && <Counting habits={mine} partner={partner!} counting={counting}
+        onNew={mine.length < MAX_HABITS ? () => router.push(`/habit/new?dream=${encodeURIComponent(name)}` as never) : undefined} />}
       {parts[at] === 'sign' && (
         <Sign name={name} picture={draft.picture!} steps={draft.steps} arrives={arrives} counting={[count(mine), count(theirs)]}
           you={world.members.find((m) => m.user_id === world.userId)?.display_name ?? copy.dream.you} partner={partner} sent={sending.sent} problem={sending.problem} />

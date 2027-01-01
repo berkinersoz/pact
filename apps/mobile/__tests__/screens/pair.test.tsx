@@ -9,6 +9,7 @@ import { AboutYou } from '../../src/screens/pair/AboutYou';
 import { Invite } from '../../src/screens/pair/Invite';
 import { Join } from '../../src/screens/pair/Join';
 import { Paired } from '../../src/screens/pair/Paired';
+import { habitRow } from '../../test-rows';
 import { flushQueryUpdates, Providers } from '../../test-utils';
 
 jest.mock('expo-haptics');
@@ -19,11 +20,14 @@ jest.mock('../../src/supabase', () => ({ supabase: { auth: { signOut: jest.fn(as
 jest.mock('../../src/api', () => ({ ...jest.requireActual('../../src/api'), api: jest.fn() }));
 let mockCouple: unknown;
 let mockMe: unknown;
+let mockHabits: unknown[];
 const mockUseCouple = jest.fn((_: unknown) => ({ data: mockCouple }));
 jest.mock('../../src/queries', () => ({
   ...jest.requireActual('../../src/queries'),
   useCouple: (o: unknown) => mockUseCouple(o),
   useMe: () => ({ data: mockMe }),
+  useHabits: () => ({ data: mockHabits }),
+  useHabitOffers: () => ({ data: [] }),
 }));
 const { api } = jest.requireMock('../../src/api') as { api: jest.Mock };
 const { supabase } = jest.requireMock('../../src/supabase');
@@ -37,6 +41,7 @@ beforeEach(async () => {
   api.mockReset();
   mockRouter.canGoBack.mockReturnValue(false);
   mockCouple = couple(null);
+  mockHabits = [];
   mockMe = { userId: 'u1', email: null, member: null };
   await AsyncStorage.clear();
 });
@@ -222,5 +227,13 @@ describe('paired', () => {
     await waitFor(() => expect([...mockRouter.dismissTo.mock.calls, ...mockRouter.push.mock.calls]).toEqual(places));
     expect(await readPairedSeen('c1')).toBe(true);
     expect(await readPairedSeen('c2')).toBe(false);
+  });
+  test('habits begun alone come before the Dream', async () => {
+    mockHabits = [habitRow({ user_id: 'u1', sealed: false, favour_id: null })];
+    await ui(<Paired />);
+    expect(screen.getByText(t.habitsLine)).toBeTruthy();
+    await fireEvent.press(button('Show Sam your habits'));
+    await waitFor(() => expect(mockRouter.push.mock.calls).toEqual([['/habit/show']]));
+    expect(mockRouter.dismissTo.mock.calls).toEqual([['/(tabs)/today']]);
   });
 });

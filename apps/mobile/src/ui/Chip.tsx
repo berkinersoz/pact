@@ -20,6 +20,6 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
 }
 
 const styles = StyleSheet.create({
-  hug: { alignSelf: 'flex-start' },
+  hug: { alignSelf: 'flex-start', maxWidth: '100%' },
   box: { minHeight: sizes.tap, justifyContent: 'center', borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 18, paddingVertical: spacing.sm },
 });

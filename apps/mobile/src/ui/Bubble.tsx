@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
-import { Face } from '../../ui/Face';
-import { Text } from '../../ui/Text';
-import { curve, radius, spacing, useTheme } from '../../ui/theme';
+import { Face } from './Face';
+import { Text } from './Text';
+import { curve, radius, spacing, useTheme } from './theme';
 
 /** What your partner wrote with it. */
 export function Bubble({ words }: { words: string }) {

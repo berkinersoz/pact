@@ -1,4 +1,5 @@
 import { copy } from '../copy';
+import { habitName } from '../habitView';
 import type { HabitRow } from '../types';
 import { Group, Row } from './Row';
 import { Switch } from './Switch';
@@ -15,8 +16,8 @@ export function CountingHabits({ habits, busy, onToggle }: CountingHabitsProps) 
   return (
     <Group>
       {habits.map((h) => (
-        <Row key={h.id} label={h.what} detail={copy.dream.aWeek(h.target)}
-          end={<Switch label={h.what} value={h.counts_toward_dream !== (busy === h.id)} disabled={busy !== null} onChange={() => onToggle(h)} />} />
+        <Row key={h.id} label={habitName(h)} detail={copy.dream.aWeek(h.target)}
+          end={<Switch label={habitName(h)} value={h.counts_toward_dream !== (busy === h.id)} disabled={busy !== null} onChange={() => onToggle(h)} />} />
       ))}
     </Group>
   );

@@ -46,22 +46,16 @@ describe('Sentence', () => {
 describe('BlankInput', () => {
   const onChange = jest.fn(), onBack = jest.fn(), onNext = jest.fn();
   const bar = (over: Partial<Parameters<typeof BlankInput>[0]> = {}) => (
-    <BlankInput label="After what?" value="after" placeholder="after dinner" ideas={['after dinner', 'after work']} canBack canNext
+    <BlankInput label="After what?" value="after" placeholder="after dinner" canBack canNext
       backLabel="Previous" nextLabel="Next" onChange={onChange} onBack={onBack} onNext={onNext} {...over} />
   );
-  test('typing, an idea and the arrows', async () => {
+  test('typing and the arrows', async () => {
     await render(bar());
     await fireEvent.changeText(screen.getByLabelText('After what?'), 'after lunch');
-    await fireEvent.press(screen.getByRole('button', { name: 'after work' }));
-    expect(onChange.mock.calls).toEqual([['after lunch'], ['after work']]);
+    expect(onChange.mock.calls).toEqual([['after lunch']]);
     await fireEvent.press(screen.getByRole('button', { name: 'Previous' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
     expect([onBack, onNext].map((f) => f.mock.calls.length)).toEqual([1, 1]);
-  });
-  test('the idea in use is marked', async () => {
-    await render(bar({ value: 'after work' }));
-    expect(screen.getByRole('button', { name: 'after work', selected: true })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'after dinner', selected: false })).toBeTruthy();
   });
   test('the keyboard\'s own next key goes on only when it may', async () => {
     await render(bar({ canNext: false }));

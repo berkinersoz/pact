@@ -4,7 +4,7 @@ import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { SEAL_BOX, SEAL_PATH } from './seal';
 import { gradients, light, useTheme, type Palette } from './theme';
 
-export type SealFill = 'white' | 'you' | 'partner' | 'dark' | 'next' | 'ahead';
+export type SealFill = 'white' | 'you' | 'partner' | 'dark' | 'off' | 'next' | 'ahead';
 
 /** The outlined states are paper on the Dream's hills: the same in both modes. */
 const paint = (fill: SealFill, p: Palette, amber: string) =>
@@ -13,6 +13,7 @@ const paint = (fill: SealFill, p: Palette, amber: string) =>
     you: { fill: amber },
     partner: { fill: p.partner },
     dark: { fill: p.night },
+    off: { fill: p.ringOff },
     next: { fill: light.youSoft, stroke: light.onFill, strokeWidth: 4 },
     ahead: { fill: light.bg, stroke: light.muted, strokeWidth: 4, strokeDasharray: '8 7' },
   })[fill];

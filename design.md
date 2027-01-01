@@ -190,7 +190,11 @@ A sideways move of more than 10 during a hold cancels the hold.
 | `DreamCard` | `{ label; line; steps; taken; picture; onPress }` | Landscape with path, all steps, both characters, one line of text |
 | `DreamPath` | `{ name; steps; taken; picture; onStep? }` | Places 4 to 12 steps evenly along one curve |
 | `Sentence` | `{ parts; active?; size?; onPart? }` | The fill-in sentence with `promise` underlines. Without `onPart` it is only read |
-| `BlankInput` | `{ label; value; placeholder; ideas; hint?; maxLength?; canBack; canNext; backLabel; nextLabel; onChange; onBack; onNext }` | Above the system keyboard, with idea chips |
+| `BlankInput` | `{ label; value; placeholder; hint?; autoFocus?; maxLength?; canBack; canNext; backLabel; nextLabel; onChange; onBack; onNext }` | Above the system keyboard. The ideas stand on the page |
+| `SealPromise` | `{ title; heading; what; cue; identity; who; problem; onSeal; onCovered; onBack?; onClose; children?; aside? }` | A whole screen: hold the seal, or **Tap instead**, then the `Wipe` |
+| `RepeatField`, `ReminderField`, `FavourPicker` | `{ value; onChange; ... }` | The settings of a habit, the same in every form |
+| `ChoicePair` | `{ label; yours; theirs; partner; value; onChange }` | Two versions side by side |
+| `Bubble`, `AmberCard`, `LinkButton`, `Pair` | | A partner's line, words on amber, a quiet button, both faces |
 | `Chip`, `Switch`, `Segmented` | standard | Selected: `youSoft` chip, amber switch |
 | `Stepper`, `NumberRow` | `{ label; value; min; max; say; onChange }` | `Stepper` also takes `less` and `more`, the words for its two buttons |
 | `WeekRing`, `HalfRing` | `{ count; target; label; size?; children? }`, `{ you; partner; size?; children? }` | One arc per time in the week; one half each |
@@ -229,12 +233,18 @@ Top to bottom: both faces (open Us) and **New habit**; the seven dates with toda
 - **Collapsed:** one row per habit with **+**. One tap marks it done, and the same place undoes it. The button now says **Expand**. Remember the choice on the device.
 - **Done today:** the seal is amber with "Done for today" and **Undo**.
 - **Dream card:** "Two good weeks and you both take **step 3** to Lisbon." Steps taken have a tick, the next one glows, and the picture stands at the end of the path. With the couple's own photo, show it as a small framed picture there.
-- Tap a date to open the calendar over Today.
+- Tap today or an earlier date to fill in that day (`D-DayEdit`). From D6 on a date opens the calendar, with **Fill in this day** inside. While last week isn't settled, one line under the dates opens it: "Last week is open until Monday at 12:00".
+- A short tap on a seal, or on a row's words, opens habit details. A screen reader has it as a second action, "Details".
+- **A habit's name** is its first blank with a capital: "Read 10 pages". Totals say "check-ins".
+- **The count stops at the target.** A fourth of three still says "3 of 3", with "One more than you promised."
+- **The Dream line's "two good weeks"** are yours and your partner's. Once one of you has kept every counting habit it says "One more good week"; once both have, "Step 3 is yours at settle-up on Sunday".
+- **With three habits** New habit stays and says "Three habits at a time. End one to make room."
+- What your partner asks is one violet card, oldest first, with "2 more after this". A resting habit is a seal at the end of the row and takes none of the three places.
 - Other cases are in product_plan 5.2. Each is one line or one seal; never add a new section to Today.
 
 ### 5.2 Habit done · `D-TodayDone`
 
-Dark screen: habit name, `WeekRing` with the count in the middle, a line ("One more to go", "Two more to go", "Your week is kept"), "2 of 3 this week. Sam can see it too.", the seven days, **Back to Today**, **View habit details**. The **+** in the collapsed list skips this screen.
+Dark screen: habit name, `WeekRing` with the count in the middle, a line ("One more to go", "Two more to go", "Your week is kept"), "2 of 3 this week. Sam can see it too.", the seven days, **Back to Today**, **View habit details**. The **+** in the collapsed list skips this screen. The amber and this screen are one transparent route over the tab bar. If saving fails it closes and the toast shows.
 
 ### 5.3 New habit · `D-Habit-1` to `D-Habit-9`
 
@@ -253,7 +263,7 @@ Dark screen: habit name, `WeekRing` with the count in the middle, a line ("One m
 5. **Make it a promise:** press and hold the seal, or "Tap instead".
 6. **Your half is sealed:** half the ring is amber, the other half waits in violet. "Sam seals the other half. Then it belongs to your week together."
 
-Use the system keyboard; the keyboard on the board is only a drawing. The line about the reader is for reading habits: use "The goal is not the habit. The goal is who you become." for the rest. Closing a half-filled sentence keeps it as a draft.
+Use the system keyboard; the keyboard on the board is only a drawing. The line about the reader is for reading habits: use "The goal is not the habit. The goal is who you become." for the rest. Closing a half-filled sentence keeps it as a draft: one on the phone for each person, until the habit is made. If the answer to the seal gets lost, trying again looks for the habit first and sends only what changed since. The reminder starts at the person's own reminder time; reminders are sent from D5 on.
 
 ### 5.4 Calendar · `D-Calendar`
 
@@ -261,7 +271,7 @@ Panel over Today: month name, arrows, close; **Both / You / Sam**; days as `DayS
 
 ### 5.5 Habit details · `D-HabitDetail`
 
-The sentence, times a week, total check-ins since the start with a history grid, this week, weeks kept, and the favour with **Open Jar**. The board also shows a note from Sam. Notes belong to Cheers, which is on hold (product_plan 4.2), so leave that card out of the first release.
+The sentence, times a week, total check-ins since the start with a history grid, this week, weeks kept, and the favour with **Open Jar**. The board also shows a note from Sam. Notes belong to Cheers, which is on hold (product_plan 4.2), so leave that card out of the first release. **See your weeks together** comes in D6. The grid starts with the week the habit began and shows 12 weeks at most. A change that waits for your partner has a violet card with **Keep it as it was**.
 
 ### 5.6 Dream · `D-Dream`, `D-DreamFull`, `D-DreamList`, `D-DreamOld`, `D-DreamPhoto`
 
@@ -282,9 +292,7 @@ The sentence, times a week, total check-ins since the start with a history grid,
 3. **What will get you there?** Tick your habits or make a **New habit for this dream** (`-3b`). Sam picks their own.
 4. **Ready to set off?** A summary with both names. **Sign and send to Sam**. Sam can say yes or suggest changes (section 6).
 
-A couple without habits skips step 3 and picks them later on the Dream tab. **New habit for this dream** comes with D3.
-
-A habit made in step 3 still needs a sentence and a favour, so continue into 5.3 with the name filled in.
+A couple without habits skips step 3 and picks them later on the Dream tab. **New habit for this dream** opens 5.3 and comes back to this step. It is gone once you have three habits.
 
 ### 5.8 Jar · `D-Jar`, `D-JarDone`, `D-JarMemory`
 
@@ -312,7 +320,7 @@ Two large characters that move closer or apart with the answer, the word (Heavy,
 | Invite, join, paired | `D-PairInvite`, `D-PairJoin`, `D-Paired` | Half a ring until the partner joins. Invite problems appear under the code |
 | On your own, Today | `D-SoloEmpty`, `D-TodaySolo` | From **Start on my own for now** on `D-PairInvite`. An outlined character stands in for the partner. Seals are half outlined and can be held; the violet invite card takes the Dream card's place |
 | On your own, new habit | `D-Solo-1` to `D-Solo-4` | The flow in 5.3 with three blanks: no favour and no Dream switch |
-| The partner joins | `D-PartnerHere`, `D-TodayAsking` | After `D-Paired`, only when there are habits to show. One favour for each habit, then **Send to Sam**. Check-ins go on while waiting |
+| The partner joins | `D-PartnerHere`, `D-TodayAsking` | After `D-Paired`, only when there are habits to show. One favour for each habit, then **Send to Sam**. Check-ins go on while waiting. Closed early, a violet card on Today leads back. Each habit starts with a different favour you both said yes to |
 | Favour menu | the panel in `D-Jar` | A sheet with four parts: **Sam said yes** (yours to answer), **Both said yes**, **Waiting for Sam**, **Ideas**. Taking one off asks first |
 | On your own, other tabs | `D-SoloDream`, `D-SoloJar`, `D-SoloUs` | A Dream can be prepared, the Jar waits for two, and Us keeps the settings. After a partner left, Us says "Sam has left Pact. Your history is safe." |
 | Waiting for a seal | `D-TodayWaiting` | Your unsealed habit is half outlined with **Take it back**. A partner's new habit is a violet card above the habits |
@@ -320,7 +328,7 @@ Two large characters that move closer or apart with the answer, the word (Heavy,
 | Suggest a change to a habit | `D-HabitSuggest`, `D-HabitSent` | How often, when, favour and a line. What and who can't be changed. With nothing changed, the button reads **Seal it as it is** |
 | Answer a suggestion | `D-TodaySuggested`, `D-HabitReply`, `D-HabitAgreed` | One row for each change, "Yours" beside "Sam's", Sam's chosen at first. All Sam's: **Seal it with Sam's idea**. Any of yours: **Send back to Sam** |
 | A resting habit | `D-HabitRest` | After 7 days without both halves. Ask again, change it, or let it go |
-| Edit or end a habit | `D-HabitEdit`, `D-HabitEnd` | Opens from **Edit** on habit details. A new target or favour goes to the partner first |
+| Edit or end a habit | `D-HabitEdit`, `D-HabitEnd` | Opens from **Edit** on habit details. Words, reminder and Dream switch hold at once; a new target or favour goes to the partner first. One button does both |
 | An earlier day | `D-DayEdit` | Opens from **Fill in this day** in the calendar, shown for earlier days of the open week only |
 | Past weeks | `D-Weeks`, `D-Week`, `D-WeekSlow` | From **See all** on Us. Grouped by Dream, with the step number or a dashed seal for a slower week. A week shows both feelings and best moments, the habits, and what went in the Jar |
 | The partner's habits | `D-SamHabit` | From the partner's name on the Dream tab. The same facts as your own habit, in violet, to read only |
@@ -349,7 +357,13 @@ Two large characters that move closer or apart with the answer, the word (Heavy,
          or start alone → today
 (tabs)   today | dream | jar | us
 over     habit/new      full screen, own steps
-         habit/[id]     details
+         habit/[id]     details; habit/edit
+         habit/done     the amber and the dark screen after a check-in
+         habit/answer   your partner's promise, idea or change
+         habit/show     your habits for a new partner
+         habit/photo    a photo for a check-in
+         habit/rest     and habit/end: sheets
+         day/[date]     sheet: fill in a day
          calendar       panel over Today
          dream/new      full screen, own steps
          dream/answer   your partner's Dream, or their idea for yours
@@ -446,9 +460,9 @@ The rules (**M0** in `product_plan.md`) are built. Every task starts with failin
 
 ### D3: New habit and Today (M2)
 
-- [ ] Tests: next stays off until a blank is filled; a new favour shows as waiting for the partner; an unsealed habit can't be checked in unless it was started before the partner joined; hold, + and undo change the count by one; a failed save returns to the earlier state with the toast; Collapse is remembered; a fourth habit can't be added; the ring and the line match the count, including "Your week is kept".
-- [ ] Build 5.1, 5.2, 5.3 and 5.5, and from section 6: starting alone, showing habits to a new partner, waiting, sealing, suggesting and answering, resting, editing, earlier day, photo, and the empty, loading and offline states of Today.
-- [ ] Commit `mobile: new habit and today`
+- [x] Tests: next stays off until a blank is filled; a new favour shows as waiting for the partner; an unsealed habit can't be checked in unless it was started before the partner joined; hold, + and undo change the count by one; a failed save returns to the earlier state with the toast; Collapse is remembered; a fourth habit can't be added; the ring and the line match the count, including "Your week is kept".
+- [x] Build 5.1, 5.2, 5.3 and 5.5, and from section 6: starting alone, showing habits to a new partner, waiting, sealing, suggesting and answering, resting, editing, earlier day, photo, and the empty, loading and offline states of Today.
+- [x] Commit `mobile: new habit and today`
 
 ### D4: Settle-up and Jar (M3)
 

@@ -102,6 +102,12 @@ export function arrival(
   return more === 0 ? weekEnd(first) : earliestArrival({ steps: more, taken: 0, currentWeekStart: from(addWeeks(first, 1)) });
 }
 
+/** The first day of the week around today, or of the next one when an earlier week still covers today. */
+export function weekStartNow(couple: CoupleRow, weeks: WeekRow[], today: string): string {
+  const last = weeks.reduce<string | null>((max, w) => (max === null || w.week_start > max ? w.week_start : max), null);
+  return weekOf(weeks, today)?.week_start ?? startAround(today, last === null ? null : addWeeks(last, 1), couple.settle_weekday);
+}
+
 /** The start of the week around today, unless an earlier week still covers part of it. */
 function startAround(today: string, free: string | null, weekday: number): string {
   const start = weekStartFor(today, weekday);
